@@ -1,62 +1,54 @@
-/*
- * This file is auto-generated.  DO NOT MODIFY.
- * Using: aidl -p/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/framework.aidl -o/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/out_aidl -I/storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl /storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl/af/shizuku/server/IActivityManagerPlus.aidl
- *
- * DO NOT CHECK THIS FILE INTO A CODE TREE (e.g. git, etc..).
- * ALWAYS GENERATE THIS FILE FROM UPDATED AIDL COMPILER
- * AS A BUILD INTERMEDIATE ONLY. THIS IS NOT SOURCE CODE.
- */
 package af.shizuku.server;
 public interface IActivityManagerPlus extends android.os.IInterface
 {
-  /** Default implementation for IActivityManagerPlus. */
+
   public static class Default implements af.shizuku.server.IActivityManagerPlus
   {
-    /** Force stop a package and clear its background tasks deeply. */
+
     @Override public boolean deepForceStop(java.lang.String packageName) throws android.os.RemoteException
     {
       return false;
     }
-    /** Set the standby bucket for an app (e.g., ACTIVE, WORKING_SET, FREQUENT, RARE, RESTRICTED). */
+
     @Override public boolean setAppStandbyBucket(java.lang.String packageName, int bucket) throws android.os.RemoteException
     {
       return false;
     }
-    /** Kill all background processes for memory optimization. */
+
     @Override public boolean killAllBackgroundProcesses() throws android.os.RemoteException
     {
       return false;
     }
-    /** Freeze (disable) an application. */
+
     @Override public boolean freezeApp(java.lang.String packageName) throws android.os.RemoteException
     {
       return false;
     }
-    /** Unfreeze (enable) an application. */
+
     @Override public boolean unfreezeApp(java.lang.String packageName) throws android.os.RemoteException
     {
       return false;
     }
-    /** Check if an application is currently frozen (disabled). */
+
     @Override public boolean isAppFrozen(java.lang.String packageName) throws android.os.RemoteException
     {
       return false;
     }
-    /** Set the maximum number of background processes the system should maintain. */
+
     @Override public void setAppProcessLimit(int limit) throws android.os.RemoteException
     {
     }
-    /** Get a list of currently running processes with their importance. */
+
     @Override public java.util.List<java.lang.String> getRunningProcesses() throws android.os.RemoteException
     {
       return null;
     }
-    /** Clear the cache of a specific application. */
+
     @Override public boolean clearAppCache(java.lang.String packageName) throws android.os.RemoteException
     {
       return false;
     }
-    /** Clear all data of a specific application. */
+
     @Override public boolean clearAppData(java.lang.String packageName) throws android.os.RemoteException
     {
       return false;
@@ -66,19 +58,16 @@ public interface IActivityManagerPlus extends android.os.IInterface
       return null;
     }
   }
-  /** Local-side IPC implementation stub class. */
+
   public static abstract class Stub extends android.os.Binder implements af.shizuku.server.IActivityManagerPlus
   {
-    /** Construct the stub and attach it to the interface. */
+
     @SuppressWarnings("this-escape")
     public Stub()
     {
       this.attachInterface(this, DESCRIPTOR);
     }
-    /**
-     * Cast an IBinder object into an af.shizuku.server.IActivityManagerPlus interface,
-     * generating a proxy if needed.
-     */
+
     public static af.shizuku.server.IActivityManagerPlus asInterface(android.os.IBinder obj)
     {
       if ((obj==null)) {
@@ -215,7 +204,7 @@ public interface IActivityManagerPlus extends android.os.IInterface
       {
         return DESCRIPTOR;
       }
-      /** Force stop a package and clear its background tasks deeply. */
+
       @Override public boolean deepForceStop(java.lang.String packageName) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -234,7 +223,7 @@ public interface IActivityManagerPlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Set the standby bucket for an app (e.g., ACTIVE, WORKING_SET, FREQUENT, RARE, RESTRICTED). */
+
       @Override public boolean setAppStandbyBucket(java.lang.String packageName, int bucket) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -254,7 +243,7 @@ public interface IActivityManagerPlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Kill all background processes for memory optimization. */
+
       @Override public boolean killAllBackgroundProcesses() throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -272,7 +261,7 @@ public interface IActivityManagerPlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Freeze (disable) an application. */
+
       @Override public boolean freezeApp(java.lang.String packageName) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -291,7 +280,7 @@ public interface IActivityManagerPlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Unfreeze (enable) an application. */
+
       @Override public boolean unfreezeApp(java.lang.String packageName) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -310,7 +299,7 @@ public interface IActivityManagerPlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Check if an application is currently frozen (disabled). */
+
       @Override public boolean isAppFrozen(java.lang.String packageName) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -329,7 +318,7 @@ public interface IActivityManagerPlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Set the maximum number of background processes the system should maintain. */
+
       @Override public void setAppProcessLimit(int limit) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -345,7 +334,7 @@ public interface IActivityManagerPlus extends android.os.IInterface
           _data.recycle();
         }
       }
-      /** Get a list of currently running processes with their importance. */
+
       @Override public java.util.List<java.lang.String> getRunningProcesses() throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -363,7 +352,7 @@ public interface IActivityManagerPlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Clear the cache of a specific application. */
+
       @Override public boolean clearAppCache(java.lang.String packageName) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -382,7 +371,7 @@ public interface IActivityManagerPlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Clear all data of a specific application. */
+
       @Override public boolean clearAppData(java.lang.String packageName) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -413,26 +402,26 @@ public interface IActivityManagerPlus extends android.os.IInterface
     static final int TRANSACTION_clearAppCache = (android.os.IBinder.FIRST_CALL_TRANSACTION + 8);
     static final int TRANSACTION_clearAppData = (android.os.IBinder.FIRST_CALL_TRANSACTION + 9);
   }
-  /** @hide */
+
   public static final java.lang.String DESCRIPTOR = "af.shizuku.server.IActivityManagerPlus";
-  /** Force stop a package and clear its background tasks deeply. */
+
   public boolean deepForceStop(java.lang.String packageName) throws android.os.RemoteException;
-  /** Set the standby bucket for an app (e.g., ACTIVE, WORKING_SET, FREQUENT, RARE, RESTRICTED). */
+
   public boolean setAppStandbyBucket(java.lang.String packageName, int bucket) throws android.os.RemoteException;
-  /** Kill all background processes for memory optimization. */
+
   public boolean killAllBackgroundProcesses() throws android.os.RemoteException;
-  /** Freeze (disable) an application. */
+
   public boolean freezeApp(java.lang.String packageName) throws android.os.RemoteException;
-  /** Unfreeze (enable) an application. */
+
   public boolean unfreezeApp(java.lang.String packageName) throws android.os.RemoteException;
-  /** Check if an application is currently frozen (disabled). */
+
   public boolean isAppFrozen(java.lang.String packageName) throws android.os.RemoteException;
-  /** Set the maximum number of background processes the system should maintain. */
+
   public void setAppProcessLimit(int limit) throws android.os.RemoteException;
-  /** Get a list of currently running processes with their importance. */
+
   public java.util.List<java.lang.String> getRunningProcesses() throws android.os.RemoteException;
-  /** Clear the cache of a specific application. */
+
   public boolean clearAppCache(java.lang.String packageName) throws android.os.RemoteException;
-  /** Clear all data of a specific application. */
+
   public boolean clearAppData(java.lang.String packageName) throws android.os.RemoteException;
 }
