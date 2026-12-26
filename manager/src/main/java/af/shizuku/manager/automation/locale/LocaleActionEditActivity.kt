@@ -11,12 +11,6 @@ import android.content.Intent
 import android.os.Bundle
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
-/**
- * com.twofortyfouram.locale.intent.action.EDIT_SETTING handler: lets Tasker/Locale-compatible
- * apps configure which action (start or stop the Shizuku+ service) their plugin instance fires.
- * Extends AppActivity (not plain AppCompatActivity) so onApplyUserThemeResource/
- * computeUserThemeKey actually run - see AdbPairingDialogActivity for the full explanation.
- */
 class LocaleActionEditActivity : AppActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
