@@ -41,8 +41,6 @@ class BehaviorSettingsFragment :
     private lateinit var networkCategory: CollapsiblePreferenceCategory
     private lateinit var startupCategory: CollapsiblePreferenceCategory
 
-    // True when TCP mode is logically available on this device (TLS-capable or TV).
-    // The Wireless ADB card is hidden otherwise, and always in root mode.
     private var tcpModeAvailable = false
 
     private val watchdogRunningListener: (Boolean) -> Unit = {
@@ -60,7 +58,7 @@ class BehaviorSettingsFragment :
         watchdogPreference = requireNotNull(findPreference(KEY_WATCHDOG))
         deviceHardeningPreference = requireNotNull(findPreference(KEY_DEVICE_HARDENING_ENABLED))
         wirelessAdbPreference = requireNotNull(findPreference("wireless_adb_card"))
-        // Wireless & ADB group (key kept from the old "ADB connection" category).
+
         networkCategory = requireNotNull(findPreference("category_adb_connection"))
         startupCategory = requireNotNull(findPreference("category_startup"))
 
@@ -80,7 +78,7 @@ class BehaviorSettingsFragment :
                             }
                         }
                     }
-                    // https://r.android.com/2128832
+
                     if (newValue &&
                         !EnvironmentUtils.isTelevision() &&
                         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
@@ -173,7 +171,7 @@ class BehaviorSettingsFragment :
                     af.shizuku.manager.utils.AssistantLevel
                         .of(newValue as? String)
                 level.apply(prefs)
-                // The switches below read their own keys; refresh them to match the preset.
+
                 findPreference<androidx.preference.ListPreference>("helper_notifications")?.value = ShizukuSettings.getHelperNotificationLevel()
                 findPreference<androidx.preference.TwoStatePreference>("problems_on_home")?.isChecked = ShizukuSettings.isProblemsOnHomeEnabled()
                 val app = requireContext().applicationContext
@@ -191,7 +189,7 @@ class BehaviorSettingsFragment :
                 androidx.preference.ListPreference.SimpleSummaryProvider
                     .getInstance()
             setOnPreferenceChangeListener { _, _ ->
-                // Applied after the new value is stored.
+
                 val app = requireContext().applicationContext
                 view?.post {
                     af.shizuku.manager.utils.ShizukuIssues
@@ -236,7 +234,7 @@ class BehaviorSettingsFragment :
                         }.show()
                     false
                 } else {
-                    // Persist first (return true), then push to the server.
+
                     view?.post { ShizukuSettings.syncAllPlusFeaturesToServer() }
                     true
                 }
@@ -270,7 +268,6 @@ class BehaviorSettingsFragment :
             true
         }
 
-        // A Plus row: it syncs the firewall to the server itself.
         findPreference<TwoStatePreference>("binder_firewall_enabled")?.setOnPreferenceChangeListener { _, newValue ->
             syncTrustedNetworksAvailability((newValue as? Boolean) == true)
             true
@@ -281,8 +278,6 @@ class BehaviorSettingsFragment :
 
         syncModeVisibility()
 
-        // App safety check: attached last so nothing later replaces their change listeners (the
-        // API key veto).
         VerifiedInstallPrefs.attach(this)
         bindToggleGroup(
             groupKey = "verify_apk_group",
@@ -297,11 +292,6 @@ class BehaviorSettingsFragment :
         )
     }
 
-    /**
-     * Wires the Wireless ADB card's restart-sensitive changes (TCP mode, port) through the same
-     * restart / close-port prompts the individual rows used. Everything else the card writes
-     * straight to prefs; TcpNetworkGuard picks those up via onSharedPreferenceChanged.
-     */
     private fun setupWirelessAdbCard() {
         val context = requireContext()
         wirelessAdbPreference.apply {
@@ -349,29 +339,16 @@ class BehaviorSettingsFragment :
         }
     }
 
-    /**
-     * Show/hide preferences that are only relevant to the current connection mode (#433).
-     *
-     * ADB-only: the Wireless ADB card and auto_reconnect_mdns (both under Wireless ADB) -- meaningless in root mode since root
-     *   starts the server directly without a TCP/wireless ADB connection.
-     *
-     * When in root mode the "Network" and "Startup & Recovery" category headers gain an
-     * explanatory summary so users understand why those options are absent.
-     * Mode is refreshed on every onResume() so it updates if the user switches modes.
-     */
     private fun syncModeVisibility() {
         val isRootMode =
             EnvironmentUtils.isRootAvailableNow() ||
                 ShizukuSettings.getLastLaunchMode() == ShizukuSettings.LaunchMethod.ROOT
         val isAdbMode = !isRootMode
 
-        // Route through setChildAvailable so the category's expand/collapse cycle
-        // does not restore preferences that should stay hidden in root mode.
         findPreference<Preference>("wireless_adb_card")?.setAvailable(tcpModeAvailable && !isRootMode)
         val mdnsSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
         findPreference<Preference>(KEY_AUTO_RECONNECT_MDNS)?.setAvailable(isAdbMode && mdnsSupported)
 
-        // Category summaries as mode indicators
         networkCategory.setCustomSummary(if (isRootMode) getString(R.string.settings_mode_indicator_root) else null)
         startupCategory.setCustomSummary(if (isRootMode) getString(R.string.settings_mode_indicator_root) else null)
     }
@@ -385,7 +362,6 @@ class BehaviorSettingsFragment :
             "diagnostics_enabled",
         )
 
-    /** Shows the preset the switches add up to, or "Custom" (display only) once they've been set one by one. */
     private fun refreshAssistantLevel() {
         val pref = findPreference<androidx.preference.ListPreference>("assistant_level") ?: return
         val level =
@@ -405,7 +381,7 @@ class BehaviorSettingsFragment :
         syncWatchdogPreference()
         af.shizuku.manager.utils.AdaptiveRecommendationManager
             .maybeRecommendBatterySaver(requireContext())
-        // Pick up changes made outside the card (e.g. TcpNetworkGuard, quick settings tile).
+
         wirelessAdbPreference.reload()
         VerifiedInstallPrefs.refresh(this)
     }
@@ -431,11 +407,6 @@ class BehaviorSettingsFragment :
         }
     }
 
-    /**
-     * Trusted networks only tune the App connection firewall - hide them while it's off. A saved
-     * list keeps the row: joining a trusted Wi-Fi turns the firewall off, and the list must stay
-     * editable then.
-     */
     private fun syncTrustedNetworksAvailability(firewallOn: Boolean) {
         findPreference<Preference>("automation_trusted_networks")
             ?.setAvailable(firewallOn || ShizukuSettings.getTrustedNetworks().isNotBlank())
@@ -451,8 +422,6 @@ class BehaviorSettingsFragment :
         }
     }
 
-    // A new install's Watchdog is on by default from its first server start; until then the
-    // switch shows that default, and turning it off stores the choice.
     private fun watchdogShownOn(): Boolean =
         ShizukuSettings.getWatchdog() || ShizukuSettings.isWatchdogDefaultPending()
 }
