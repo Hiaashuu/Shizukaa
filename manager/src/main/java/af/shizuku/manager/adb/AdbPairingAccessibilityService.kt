@@ -23,29 +23,17 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.net.ConnectException
 
-/**
- * Optional pairing-code auto-fill: reads the six-digit code (and the port) from the system
- * "Pair device with pairing code" dialog and pairs with it, then starts the server.
- *
- * <p>Reading another app's screen before Shizuku runs is only possible through accessibility, so
- * this stays opt-in; the default flow is the heads-up notification from [AdbPairingService],
- * where the code is typed in. Only Settings windows are read (see accessibility_service_config),
- * and the service turns itself off after pairing or after a minute without Settings activity.
- */
 class AdbPairingAccessibilityService : AccessibilityService() {
     companion object {
         private const val TAG = "AdbAccessibility"
 
-        // Idle time (no Settings events) before the service turns itself off, and the hard cap.
         private const val IDLE_TIMEOUT_MS = 60_000L
         private const val MAX_LIFETIME_MS = 5 * 60_000L
 
         private val ipPortRegex = Regex("""(?:\d{1,3}\.){3}\d{1,3}:(\d{2,5})""")
 
-        // The code is shown on its own as six digits; some OEMs space it out ("123 456").
         private val codeRegex = Regex("""^\d{3}\s?\d{3}$""")
 
-        /** True while a code read from the screen is being paired; the notification stays quiet. */
         @Volatile
         var isPairing: Boolean = false
             private set
@@ -90,19 +78,15 @@ class AdbPairingAccessibilityService : AccessibilityService() {
                 }
             startActivity(intent)
         }
-        // No "monitoring" toast: the service can be switched on from outside Shizuku+, and the
-        // pairing notification already says it is waiting for a code.
 
         connectedAt = SystemClock.elapsedRealtime()
         lastEventAt = connectedAt
-        // Turn off when the user stops using Settings for a minute (or after five minutes at most),
-        // so the service never lingers in the background.
+
         serviceScope.launch(Dispatchers.Main) {
             while (true) {
                 delay(5_000)
                 if (pairingStarted) return@launch
-                // The dialog may show the code before mDNS resolves its port and then send no
-                // further events: look again once the port is known.
+
                 if (AdbPairingService.discoveredPairingPort > 0) {
                     rootInActiveWindow?.let { scan(it) }
                     if (pairingStarted) return@launch
@@ -116,7 +100,7 @@ class AdbPairingAccessibilityService : AccessibilityService() {
                             level = SentryLevel.WARNING
                         },
                     )
-                    // No toast: by now the user has left Settings, so it would land on another app.
+
                     disableSelf()
                     return@launch
                 }
@@ -128,8 +112,6 @@ class AdbPairingAccessibilityService : AccessibilityService() {
         if (event == null || pairingStarted) return
         lastEventAt = SystemClock.elapsedRealtime()
 
-        // Look at the whole window the event came from: the code and the IP:port are separate
-        // views of the same dialog, and both must come from it.
         val root = event.source?.let { rootOf(it) } ?: rootInActiveWindow ?: return
         scan(root)
     }
@@ -155,8 +137,7 @@ class AdbPairingAccessibilityService : AccessibilityService() {
         }
 
         val foundCode = code ?: return
-        // The port mDNS discovered for the open dialog is authoritative; the on-screen one is the
-        // fallback when the notification flow is not running.
+
         val pairingPort =
             AdbPairingService.discoveredPairingPort.takeIf { it > 0 } ?: port ?: return
         pairingStarted = true
@@ -210,7 +191,7 @@ class AdbPairingAccessibilityService : AccessibilityService() {
                                 },
                             )
                             toastMsg = getString(R.string.notification_adb_pairing_succeed_title)
-                            // The notification flow has nothing left to do.
+
                             AdbPairingService.dismiss(this@AdbPairingAccessibilityService)
                             val queued = AdbPairingService.onPaired(this@AdbPairingAccessibilityService)
                             succeeded = true
@@ -218,9 +199,7 @@ class AdbPairingAccessibilityService : AccessibilityService() {
                                 if (queued) AdbPairingService.Phase.STARTING else AdbPairingService.Phase.PAIRED,
                             )
                             if (!queued) {
-                                // An accessibility service may start activities from the
-                                // background; Home starts the server from this extra. If the
-                                // platform still blocks it, the pairing screen starts it on return.
+
                                 val intent =
                                     Intent(this@AdbPairingAccessibilityService, MainActivity::class.java).apply {
                                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -270,13 +249,12 @@ class AdbPairingAccessibilityService : AccessibilityService() {
         return current
     }
 
-    /** Depth-first walk over node texts; stops as soon as [visit] returns true. */
     private fun walk(
         node: AccessibilityNodeInfo?,
         depth: Int,
         visit: (String) -> Boolean,
     ): Boolean {
-        if (node == null || depth > 15) return false // bounded: some OEM trees are deep
+        if (node == null || depth > 15) return false
         val text = node.text?.toString()
         if (!text.isNullOrEmpty() && visit(text)) return true
         for (i in 0 until node.childCount) {
