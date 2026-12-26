@@ -18,7 +18,7 @@ import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.recyclerview.widget.RecyclerView
 
 object HomeEditMode {
-    /** Drag handle / remove button appearing: grows in on the spatial spring, fades in without overshoot. */
+
     private fun springIn(view: android.view.View) {
         listOf(SpringAnimation.SCALE_X, SpringAnimation.SCALE_Y, SpringAnimation.ALPHA).forEach { view.cancelSpring(it) }
         view.scaleX = 0.5f
@@ -29,7 +29,6 @@ object HomeEditMode {
         view.springTo(SpringAnimation.ALPHA, 1f, com.google.android.material.R.attr.motionSpringFastEffects)
     }
 
-    /** Leaving: shrinks and fades on the no-bounce effects spring, then hides and resets. */
     private fun springOut(view: android.view.View) {
         val effects = com.google.android.material.R.attr.motionSpringFastEffects
         view.springTo(SpringAnimation.SCALE_X, 0.5f, effects)
@@ -66,35 +65,19 @@ object HomeEditMode {
 
     var startDragCallback: ((RecyclerView.ViewHolder) -> Unit)? = null
 
-    /** Called when a hold put Home into edit mode itself (the drag waits for the cards to shrink). */
     var holdToDragCallback: ((RecyclerView.ViewHolder) -> Unit)? = null
     var removeCardCallback: ((Long) -> Unit)? = null
 
-    /** Moves the card hosting the given view by [delta] positions (-1 up, +1 down); false if not possible. */
     var moveCardCallback: ((android.view.View, Int) -> Boolean)? = null
 
-    /**
-     * True when the current hold put Home into edit mode: with Quick card moves on, dropping a
-     * card that actually moved leaves edit mode again. The card's long-click and the drag's
-     * long-press fire in either order (and the drag can cancel the long-click), so a hold also
-     * counts when edit mode came on within the last second.
-     */
     var enteredByHold: Boolean = false
         private set
     private var enteredAt = 0L
 
-    /** Call as a held card is picked up, before [enter]. */
     fun beginHold() {
         enteredByHold = !isActive || android.os.SystemClock.uptimeMillis() - enteredAt < 1000
     }
 
-    /**
-     * The gestures every draggable Home card shares: hold a card to pick it up (and enter edit
-     * mode), press the handle to drag straight away, springy touch feedback. In edit mode only
-     * the handle starts a drag on touch: the card body still needs a hold, so a scroll that
-     * starts on a card scrolls instead of grabbing it. The system long-press haptic is off on
-     * both, since the drag that follows plays its own and they buzzed twice together.
-     */
     fun bindCardGestures(
         container: HomeItemContainerBinding,
         holder: RecyclerView.ViewHolder,
@@ -108,7 +91,7 @@ object HomeEditMode {
                 true
             }
         container.root.apply {
-            // Its touch listener is the press feedback; the hold-to-drag comes from ItemTouchHelper.
+
             applySpringTouch()
             isHapticFeedbackEnabled = false
             setOnLongClickListener(enterEditMode)
@@ -155,11 +138,6 @@ object HomeEditMode {
         if (isActive) exit() else enter()
     }
 
-    /**
-     * Lightweight overlay apply for mid-drag use — finds handle/remove views directly by ID and
-     * shows them with a spring animation. Backgrounds and tints are already set at bind time, so
-     * only visibility + animation needs to be handled here.
-     */
     fun applyOverlayDirect(itemView: android.view.View) {
         (itemView as? com.google.android.material.card.MaterialCardView)?.let { CardBorder.apply(it) }
         val removeBtn = itemView.findViewById<android.view.View>(R.id.remove_btn) ?: return
@@ -179,8 +157,6 @@ object HomeEditMode {
         }
     }
 
-    /** Toggle drag handle / remove button visibility AND reserve end-padding so
-     *  the overlay icons don't sit on top of card title/summary text. */
     fun applyOverlay(binding: HomeItemContainerBinding) {
         CardBorder.apply(binding.root)
         val wasVisible = binding.removeBtn.isVisible
@@ -189,7 +165,6 @@ object HomeEditMode {
             binding.dragHandle.isVisible = true
         }
 
-        // Spring-in when controls first appear; scale-out when they leave.
         if (isActive && !wasVisible) {
             listOf(binding.dragHandle, binding.removeBtn).forEach(::springIn)
         } else if (!isActive && wasVisible) {
@@ -221,8 +196,6 @@ object HomeEditMode {
         val onSurfaceVariant = attrColor(com.google.android.material.R.attr.colorOnSurfaceVariant)
         val outlineVariant = attrColor(com.google.android.material.R.attr.colorOutlineVariant)
 
-        // Darkened, almost-hollow button (subtle hairline outline + darkened translucent fill)
-        // so it stays unobtrusive and never clashes or overwhelms in contrast.
         fun darkenedHollowChip(alphaMultiplier: Float = 1f): GradientDrawable {
             val strokeAlpha = (110 * alphaMultiplier).toInt().coerceIn(0, 255)
             val fillAlpha = (0x33 * alphaMultiplier).toInt().coerceIn(0, 255)
@@ -252,7 +225,6 @@ object HomeEditMode {
             binding.removeBtn.contentDescription = ctx.getString(R.string.accessibility_card_hide)
         }
 
-        // Dragging is not possible with TalkBack/switch access; offer move actions on the card and drag handle.
         val a11yDelegate =
             object : AccessibilityDelegateCompat() {
                 override fun onInitializeAccessibilityNodeInfo(
@@ -299,7 +271,6 @@ object HomeEditMode {
         binding.removeBtn.background = chipBg
         binding.removeBtn.imageTintList = fgTintList
 
-        // Drag handle: matching darkened hollow chip and on-surface-variant tint
         binding.dragHandle.background = darkenedHollowChip(alphaMultiplier)
         binding.dragHandle.imageTintList = fgTintList
     }
