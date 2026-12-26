@@ -9,17 +9,11 @@ import android.graphics.Paint
 import android.view.View
 import androidx.recyclerview.widget.RecyclerView
 
-/**
- * Base ItemDecoration for Material 3 Expressive card-style lists.
- * Handles unified background card drawing and dividers with consistent spacing.
- */
 abstract class M3ECardItemDecoration(
     protected val context: Context,
 ) : RecyclerView.ItemDecoration() {
     protected val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
-    // The "Card borders" setting, stroked inside each card's edge (null when off). Read at draw
-    // time, so switching it in Settings shows on the next frame.
     private var borderCache: Paint? = null
     protected val borderPaint: Paint?
         get() =
@@ -34,7 +28,6 @@ abstract class M3ECardItemDecoration(
             }
     protected val dividerPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
-    // Outer corner radius — matches the ExtraLarge shape token used by all M3E cards.
     protected val cornerRadius =
         context.themeCornerSizePx(
             com.google.android.material.R.attr.shapeAppearanceCornerExtraLarge,
@@ -84,7 +77,6 @@ abstract class M3ECardItemDecoration(
                 currentCardLeft = child.left.toFloat()
                 currentCardRight = child.right.toFloat()
 
-                // Draw a divider under the header if it has visible child preferences following
                 if (shouldDrawDivider(parent, i, count)) {
                     val left = child.left.toFloat() + getDividerInset(child)
                     val right = child.right.toFloat() - getDividerEndInset(child)
