@@ -73,7 +73,7 @@ public class PlusShell {
         System.arraycopy(args, 1, fullCmd, 1, args.length - 1);
 
         IShizukuService service = IShizukuService.Stub.asInterface(binder);
-        // This will be intercepted by ShizukuService.newProcess
+
         service.newProcess(fullCmd, null, null);
         LOGGER.i("Command sent to SU Bridge.");
     }
@@ -371,7 +371,7 @@ public class PlusShell {
                 }
                 break;
             case "cat":
-                try (android.os.ParcelFileDescriptor pfd = storage.openFile(path, 0x10000000 /* MODE_READ_ONLY */)) {
+                try (android.os.ParcelFileDescriptor pfd = storage.openFile(path, 0x10000000 )) {
                     if (pfd == null) {
                         LOGGER.e("Error: Could not open file: " + path);
                         return;
@@ -555,7 +555,7 @@ public class PlusShell {
             LOGGER.e(e, "Error: Failed to read window hierarchy stream.");
             return false;
         }
-        // Older servers still expose only the original String-returning method.
+
         String hierarchy = aicore.getWindowHierarchy();
         if (hierarchy == null || hierarchy.trim().isEmpty()) {
             LOGGER.e("Error: Failed to dump window hierarchy.");
