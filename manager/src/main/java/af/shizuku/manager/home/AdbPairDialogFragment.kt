@@ -36,7 +36,6 @@ class AdbPairDialogFragment : DialogFragment() {
 
     private val viewModel: ViewModel by activityViewModels()
 
-    // A port was found and then lost: Settings closed its dialog, so its code is gone.
     private var portLost = false
     private var finishing = false
 
@@ -53,9 +52,7 @@ class AdbPairDialogFragment : DialogFragment() {
                 setPositiveButton(android.R.string.ok, null)
                 setNeutralButton(R.string.development_settings, null)
             }
-        // Fresh dialog session (not a config-change recreation): clear any terminal result left in
-        // the activity-scoped ViewModel from a previous open, so the observer below doesn't get the
-        // stale value redelivered and instantly dismiss (past success) or flash a stale failure.
+
         if (savedInstanceState == null) viewModel.reset()
 
         val dialog = builder.create()
@@ -155,7 +152,6 @@ class AdbPairDialogFragment : DialogFragment() {
         }
     }
 
-    // Wi-Fi, Wireless debugging or split screen may have changed while the user was in Settings.
     override fun onResume() {
         super.onResume()
         if (::statePanel.isInitialized) render()
@@ -203,7 +199,7 @@ class AdbPairDialogFragment : DialogFragment() {
                 getString(R.string.pairing_v2_ready_text, port),
             )
         }
-        // Notifications don't matter here: this dialog is the way around them.
+
         when (PairingPreflight.check(context, includeNotifications = false)) {
             PairingBlocker.DEVELOPER_OPTIONS_OFF ->
                 return spec(
@@ -227,7 +223,7 @@ class AdbPairDialogFragment : DialogFragment() {
                 )
             }
             PairingBlocker.WIRELESS_DEBUGGING_OFF ->
-                // The dialog's own Developer options button is the way there.
+
                 return spec(
                     "blocker:wd",
                     R.drawable.ic_wadb_24,
@@ -316,7 +312,7 @@ class AdbPairDialogFragment : DialogFragment() {
         when (error) {
             is AdbInvalidPairingCodeException -> {
                 showFieldError(binding.pairingCode, context.getString(R.string.paring_code_is_wrong))
-                // Ready for the corrected code without clearing it by hand.
+
                 binding.pairingCode.editText?.let {
                     it.requestFocus()
                     it.selectAll()
@@ -327,7 +323,6 @@ class AdbPairDialogFragment : DialogFragment() {
         }
     }
 
-    // Success keeps the old behaviour (close and start), after the check has had a moment on screen.
     private fun onPaired() {
         if (finishing) return
         finishing = true
@@ -384,7 +379,6 @@ class ViewModel(
     private val _port = MutableLiveData<Int>()
     val port = _port as LiveData<Int>
 
-    // The last port the dialog saw, so it can tell "not found yet" from "found, then closed".
     var lastPort = -1
 
     private val _isPairing = MutableLiveData<Boolean>(false)
@@ -435,7 +429,6 @@ class ViewModel(
         }
     }
 
-    /** Clears terminal state so a reopened dialog starts fresh (see AdbPairDialogFragment). */
     fun reset() {
         lastPort = -1
         _result.value = PairingState.Idle
