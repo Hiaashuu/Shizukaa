@@ -33,7 +33,7 @@ fun Button(
         ButtonSize.Medium -> 48.dp
         ButtonSize.Large -> 72.dp
     }
-    
+
     androidx.compose.material3.Button(
         onClick = onClick,
         modifier = modifier.defaultMinSize(minHeight = minHeight),
