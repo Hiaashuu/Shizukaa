@@ -2,14 +2,6 @@ package rikka.shizuku.server
 
 import java.io.ByteArrayOutputStream
 
-/**
- * Patches an Android binary XML (AndroidManifest.xml) to set android:debuggable="true".
- *
- * Handles all three cases:
- *   A) android:debuggable="false" explicitly present → flip value byte in place
- *   B) "debuggable" is in the string pool but the attribute is absent → add the attribute
- *   C) "debuggable" is absent from the string pool → add string + extend resource map + add attribute
- */
 internal object ApkBinaryXmlPatcher {
 
     private const val TYPE_RESOURCE_MAP   = 0x0180
@@ -22,8 +14,6 @@ internal object ApkBinaryXmlPatcher {
 
     private const val FLAG_UTF8           = 0x00000100
     private const val TYPE_INT_BOOLEAN    = 0x12.toByte()
-
-    // ── Byte-level helpers ────────────────────────────────────────────────────
 
     private fun ByteArray.i32(p: Int) =
         ((this[p].toInt() and 0xFF)        ) or
@@ -46,7 +36,6 @@ internal object ApkBinaryXmlPatcher {
         this[p+1] = ((v ushr 8) and 0xFF).toByte()
     }
 
-    /** Return a new array with [data] inserted at [at]. */
     private fun ByteArray.ins(at: Int, data: ByteArray): ByteArray {
         val out = ByteArray(size + data.size)
         System.arraycopy(this,  0,   out, 0,               at)
@@ -55,20 +44,18 @@ internal object ApkBinaryXmlPatcher {
         return out
     }
 
-    // ── String pool ───────────────────────────────────────────────────────────
-
     private class PoolInfo(
-        val start: Int,           // byte offset of pool chunk in file
-        val size: Int,            // current chunk byte size
-        val count: Int,           // number of strings
+        val start: Int,
+        val size: Int,
+        val count: Int,
         val isUtf8: Boolean,
-        val stringsStart: Int,    // offset from pool.start to first string byte
-        val stylesStart: Int,     // 0 if no styles
+        val stringsStart: Int,
+        val stylesStart: Int,
         val styleCount: Int,
-        val offsets: IntArray,    // string offsets, relative to stringsStart (from pool.start)
+        val offsets: IntArray,
         val strings: List<String>
     ) {
-        /** Total bytes used by string data only (without style data). */
+
         val strDataSize: Int get() =
             if (stylesStart > 0) stylesStart - stringsStart else size - stringsStart
     }
@@ -76,10 +63,10 @@ internal object ApkBinaryXmlPatcher {
     private fun readStr(bytes: ByteArray, base: Int, isUtf8: Boolean): String = runCatching {
         if (isUtf8) {
             var p = base
-            // Skip UTF-16 length (1 or 2 bytes with high-bit continuation)
+
             var b = bytes[p++].toInt() and 0xFF
             if ((b and 0x80) != 0) p++
-            // Read UTF-8 byte length
+
             b = bytes[p++].toInt() and 0xFF
             val len = if ((b and 0x80) != 0)
                 ((b and 0x7F) shl 8) or (bytes[p++].toInt() and 0xFF) else b
@@ -91,7 +78,7 @@ internal object ApkBinaryXmlPatcher {
     }.getOrDefault("")
 
     private fun parsePool(bytes: ByteArray): PoolInfo {
-        val start = 8  // string pool always follows the 8-byte XML file header
+        val start = 8
         val size        = bytes.i32(start + 4)
         val count       = bytes.i32(start + 8)
         val styleCount  = bytes.i32(start + 12)
@@ -104,8 +91,6 @@ internal object ApkBinaryXmlPatcher {
         return PoolInfo(start, size, count, isUtf8, stringsStart, stylesStart, styleCount, offsets, strings)
     }
 
-    // ── Resource map ──────────────────────────────────────────────────────────
-
     private class ResMapInfo(val start: Int, val size: Int, val ids: IntArray)
 
     private fun parseResMap(bytes: ByteArray, poolEnd: Int): ResMapInfo? {
@@ -116,13 +101,11 @@ internal object ApkBinaryXmlPatcher {
         return ResMapInfo(poolEnd, size, IntArray(count) { i -> bytes.i32(poolEnd + 8 + i * 4) })
     }
 
-    // ── Element search ────────────────────────────────────────────────────────
-
     private class ElemInfo(
         val chunkStart: Int,
         val chunkSize: Int,
         val attrCount: Int,
-        val attrsStart: Int  // absolute offset of first attribute byte in file
+        val attrsStart: Int
     )
 
     private fun findAppElem(bytes: ByteArray, pool: PoolInfo, resMap: ResMapInfo?, appIdx: Int): ElemInfo? {
@@ -145,7 +128,6 @@ internal object ApkBinaryXmlPatcher {
         return null
     }
 
-    /** Returns absolute offset of debuggable attr's first byte, or -1 if not found. */
     private fun findDebugAttr(bytes: ByteArray, elem: ElemInfo, debugIdx: Int): Int {
         if (debugIdx < 0) return -1
         repeat(elem.attrCount) { i ->
@@ -155,16 +137,14 @@ internal object ApkBinaryXmlPatcher {
         return -1
     }
 
-    // ── Pool string encoding ──────────────────────────────────────────────────
-
     private fun encodeStr(s: String, isUtf8: Boolean): ByteArray {
         if (isUtf8) {
             val utf8 = s.toByteArray(Charsets.UTF_8)
             val out = ByteArrayOutputStream()
-            // UTF-16 length (1 or 2 bytes)
+
             val u16 = s.length
             if (u16 >= 0x80) out.write(0x80 or (u16 ushr 8)); out.write(u16 and 0x7F)
-            // UTF-8 byte count (1 or 2 bytes)
+
             val u8 = utf8.size
             if (u8 >= 0x80) out.write(0x80 or (u8 ushr 8)); out.write(u8 and 0x7F)
             out.write(utf8)
@@ -172,53 +152,45 @@ internal object ApkBinaryXmlPatcher {
             return out.toByteArray()
         } else {
             val n = s.length
-            val b = ByteArray(2 + n * 2 + 2)  // null-terminator already zeroed
+            val b = ByteArray(2 + n * 2 + 2)
             b.p16(0, n)
             repeat(n) { i -> b.p16(2 + i * 2, s[i].code) }
             return b
         }
     }
 
-    // ── Case C: add "debuggable" to pool + resource map ───────────────────────
-
     private fun addToPool(
         bytes: ByteArray, pool: PoolInfo, resMap: ResMapInfo?,
         str: String, resId: Int
     ): ByteArray {
         val strBytes = encodeStr(str, pool.isUtf8)
-        val newStrOffset = pool.strDataSize  // position within string data section
+        val newStrOffset = pool.strDataSize
 
-        // 4-byte LE encoding of the new string's offset
         val newOffEntry = ByteArray(4).also { it.p32(0, newStrOffset) }
 
-        // Insert the offset entry right after the existing offset table
         val offsetInsertPos = pool.start + 28 + pool.count * 4
         var result = bytes.ins(offsetInsertPos, newOffEntry)
 
-        // Append string bytes at end of (now-shifted) string data
         val strDataEnd = pool.start + (pool.stringsStart + 4) + pool.strDataSize
         result = result.ins(strDataEnd, strBytes)
 
         val poolGrowth = 4 + strBytes.size
 
-        // Update pool header: stringCount, stringsStart, chunkSize
         result.p32(pool.start + 8,  pool.count + 1)
         result.p32(pool.start + 20, pool.stringsStart + 4)
         if (pool.stylesStart > 0) result.p32(pool.start + 24, pool.stylesStart + 4)
         result.p32(pool.start + 4,  pool.size + poolGrowth)
 
-        // Update XML root chunk size
         result.p32(4, result.i32(4) + poolGrowth)
 
-        // Extend resource map to cover newStringIdx = pool.count
         if (resMap != null) {
             val newStringIdx = pool.count
             val newResMapStart = pool.start + pool.size + poolGrowth
             val currentEntries = resMap.ids.size
-            val entriesToAdd = newStringIdx - currentEntries + 1  // zero-pad + one real entry
+            val entriesToAdd = newStringIdx - currentEntries + 1
             if (entriesToAdd > 0) {
                 val extra = ByteArray(entriesToAdd * 4)
-                // Write resId at the last slot (for newStringIdx)
+
                 extra.p32((entriesToAdd - 1) * 4, resId)
                 val resMapDataEnd = newResMapStart + resMap.size
                 result = result.ins(resMapDataEnd, extra)
@@ -230,17 +202,15 @@ internal object ApkBinaryXmlPatcher {
         return result
     }
 
-    // ── Add attribute to <application> element ────────────────────────────────
-
     private fun addAttr(bytes: ByteArray, elem: ElemInfo, debugIdx: Int, nsIdx: Int): ByteArray {
         val attr = ByteArray(20).apply {
-            p32( 0, nsIdx)           // namespace string index
-            p32( 4, debugIdx)        // name string index
-            p32( 8, -1)              // rawValue = none
-            p16(12,  8)              // value.size
-            this[14] = 0             // value.res0
+            p32( 0, nsIdx)
+            p32( 4, debugIdx)
+            p32( 8, -1)
+            p16(12,  8)
+            this[14] = 0
             this[15] = TYPE_INT_BOOLEAN
-            p32(16, 1)               // value.data = true
+            p32(16, 1)
         }
         val insertPos = elem.attrsStart + elem.attrCount * 20
         val result = bytes.ins(insertPos, attr)
@@ -249,8 +219,6 @@ internal object ApkBinaryXmlPatcher {
         result.p32(4, result.i32(4) + 20)
         return result
     }
-
-    // ── Public entry point ────────────────────────────────────────────────────
 
     fun patch(input: ByteArray): ByteArray {
         var bytes = input.copyOf()
@@ -263,14 +231,12 @@ internal object ApkBinaryXmlPatcher {
 
         val elem = findAppElem(bytes, pool, resMap, appIdx) ?: return bytes
 
-        // Case A: attribute exists → just flip the value
         val existingOff = findDebugAttr(bytes, elem, debugIdx)
         if (existingOff >= 0) {
             bytes.p32(existingOff + 16, 1)
             return bytes
         }
 
-        // Case C: string not in pool → add string + extend resource map
         if (debugIdx < 0) {
             bytes = addToPool(bytes, pool, resMap, STR_DEBUGGABLE, RES_DEBUGGABLE)
             val pool2   = parsePool(bytes)
@@ -282,7 +248,6 @@ internal object ApkBinaryXmlPatcher {
             return addAttr(bytes, elem2, dIdx2, nsIdx2)
         }
 
-        // Case B: string in pool but attribute absent
         val nsIdx = pool.strings.indexOf(STR_ANDROID_NS)
         return addAttr(bytes, elem, debugIdx, nsIdx)
     }
