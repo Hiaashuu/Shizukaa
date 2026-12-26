@@ -1,10 +1,5 @@
 package af.shizuku.manager.home.changelog
 
-/**
- * Splits a GitHub release body (markdown headings + bullet lists) into categorised sections.
- * Anything before the first heading lands in an "Other" section; the "Recent Releases" digest
- * appended to old release bodies is dropped.
- */
 object ChangelogParser {
     private val HEADING = Regex("""^#{2,4}\s+(.+?)\s*$""")
     private val BULLET = Regex("""^\s*[-*•+]\s+(.+)$""")
@@ -16,7 +11,6 @@ object ChangelogParser {
             RegexOption.IGNORE_CASE,
         )
 
-    // "...; feat(x): ..." - split where a new conventional-commit subject starts after a ';'.
     private val SPLIT_BEFORE_COMMIT =
         Regex(""";\s+(?=(?:fix|feat|chore|refactor|perf|test|docs|build|ci|style|revert|i18n)(?:\([^)]+\))?!?:)""", RegexOption.IGNORE_CASE)
     private val UI_SCOPE = Regex("""ui|ux|icon|theme|m3e|style|design|layout|animation|widget|dialog|settings""")
@@ -72,7 +66,7 @@ object ChangelogParser {
             val headingKind = kindOfHeading(title)
             for (raw in items) {
                 for (piece in splitCommits(raw)) {
-                    // Filter out README and bot housekeeping from user-facing changes.
+
                     if (NOISE_WORDS.containsMatchIn(piece)) continue
                     classified.add(classify(piece, headingKind) to clean(piece))
                 }
@@ -100,8 +94,6 @@ object ChangelogParser {
         }
         flushSection()
 
-        // Fallback: If no classified sections were produced from the primary body,
-        // extract highlights from the recent releases table/rollup.
         if (classified.isEmpty() && unwrapped.contains("## 📦 Recent Releases")) {
             val recentPart = unwrapped.substringAfter("## 📦 Recent Releases")
             val tableRowRegex = Regex("""\|\s*\[([^\]]+)\]\([^)]+\)[^|]*\|\s*([^|]+)\|""")
@@ -127,17 +119,12 @@ object ChangelogParser {
             .sortedBy { order.indexOf(it.kind) }
     }
 
-    /**
-     * Older release notes are one "Other" list of commit subjects, often several joined by ";" in a
-     * single bullet. Split those so each change gets its own tag.
-     */
     private fun splitCommits(raw: String): List<String> {
         val body = COMMIT_HASH.replace(raw.trim(), "")
         val parts = body.split(SPLIT_BEFORE_COMMIT).map { it.trim().trimEnd(';').trim() }.filter { it.isNotEmpty() }
         return parts.ifEmpty { listOf(body) }
     }
 
-    /** Tag for one change: its own conventional prefix first, then the heading, then its wording. */
     private fun classify(
         text: String,
         headingKind: ChangeKind?,
@@ -183,12 +170,6 @@ object ChangelogParser {
         }
     }
 
-    /**
-     * In-app notes are for people who don't know how Android works underneath, so they read shorter
-     * than the GitHub notes. An entry can carry its own wording as `<!--app: ... -->` (GitHub hides
-     * it); without one, a long CHANGELOG-style entry ("**Title** - what it does. Technical
-     * detail...") shows its title and first sentence, and issue links are dropped.
-     */
     private fun plainWording(text: String): String {
         APP_NOTE.find(text)?.let { return it.groupValues[1].trim() }
         val noComments = HTML_COMMENT.replace(text, "").trim()
@@ -199,7 +180,6 @@ object ChangelogParser {
         return withoutRefs.substring(0, sentenceEnd + 1)
     }
 
-    /** Plain wording for every bullet of a raw body, for dialogs that render the markdown as-is. */
     fun plainify(body: String): String =
         body.lines().joinToString("\n") { line ->
             val b = BULLET.matchEntire(line)
