@@ -98,11 +98,7 @@ object AuthorizationManager {
         uid: Int,
     ): Boolean {
         return try {
-            // Retry pingBinder up to 3x with 200 ms back-off: a momentary binder drop
-            // (common right after a consent-action broadcast wakes the process) used to
-            // cause granted() to return false and re-prompt the user on every new rish
-            // invocation even though AuthorizationManager.grant() had already stored the
-            // grant for that UID (#398).
+
             var binderAlive = Shizuku.pingBinder()
             if (!binderAlive) {
                 repeat(3) {
@@ -123,7 +119,6 @@ object AuthorizationManager {
         }
     }
 
-    /** @throws SecurityException when the service isn't allowed to change it (limited ADB). */
     fun grant(
         packageName: String,
         uid: Int,
@@ -135,21 +130,18 @@ object AuthorizationManager {
                 Shizuku.updateFlagsForUid(uid, MASK_PERMISSION, FLAG_ALLOWED)
             }
         } catch (e: SecurityException) {
-            // The caller tells the user (e.g. the "ADB is limited" dialog); swallowing it here
-            // made a failed change look like it worked.
+
             throw e
         } catch (t: Throwable) {
             timber.log.Timber.w(t, "%s failed for %s (incompatible server?)", "grant", packageName)
         }
     }
 
-    /** @throws SecurityException when the service isn't allowed to change it (limited ADB). */
     fun revoke(
         packageName: String,
         uid: Int,
     ) {
-        // Dhizuku access goes first and always: the delegated scopes are what let a Dhizuku app
-        // act (Hail freezes with them), so a failed Shizuku change must not leave them behind.
+
         DhizukuGrants.revoke(packageName, uid)
         clearDhizukuScopes(packageName)
         try {
@@ -159,16 +151,13 @@ object AuthorizationManager {
                 Shizuku.updateFlagsForUid(uid, MASK_PERMISSION, 0)
             }
         } catch (e: SecurityException) {
-            // The caller tells the user (e.g. the "ADB is limited" dialog); swallowing it here
-            // made a failed change look like it worked.
+
             throw e
         } catch (t: Throwable) {
             timber.log.Timber.w(t, "%s failed for %s (incompatible server?)", "revoke", packageName)
         }
     }
 
-    // Scopes a Dhizuku client set through us outlive the Shizuku grant unless we drop them here,
-    // which is what Dhizuku itself does when an app loses access. No-op unless we're device owner.
     private fun clearDhizukuScopes(packageName: String) {
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O) return
         try {
