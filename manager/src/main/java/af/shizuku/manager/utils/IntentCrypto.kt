@@ -32,8 +32,6 @@ object IntentCrypto {
         keyStore.getKey(ALIAS, null) as SecretKey
     }
 
-    // Fail closed, not open: returning the raw input on failure previously meant a KeyStore/cipher
-    // error could silently place a plaintext auth token where an encrypted one was expected.
     fun encrypt(data: String): String? =
         try {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
