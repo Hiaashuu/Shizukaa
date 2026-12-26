@@ -8,7 +8,6 @@ import android.util.Log
 import af.shizuku.server.IDisplayTunerPlus
 import rikka.shizuku.server.util.ShellExecutor
 
-/** @param allowed whether the calling app may use this binder right now (see [RiskyBinderGate]). */
 class DisplayTunerPlusImpl(private val allowed: java.util.function.BooleanSupplier) : IDisplayTunerPlus.Stub() {
 
     override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
@@ -33,7 +32,7 @@ class DisplayTunerPlusImpl(private val allowed: java.util.function.BooleanSuppli
 
     override fun setDisplaySize(width: Int, height: Int): Boolean {
         if (width <= 0 || height <= 0) return resetDisplaySize()
-        // Primary: IWindowManager.setForcedDisplaySize — works at shell UID
+
         try {
             val wm = windowManagerService() ?: error("no window service")
             wm.javaClass.getMethod("setForcedDisplaySize", Int::class.java, Int::class.java, Int::class.java)
@@ -46,7 +45,7 @@ class DisplayTunerPlusImpl(private val allowed: java.util.function.BooleanSuppli
     }
 
     override fun resetDisplaySize(): Boolean {
-        // Primary: IWindowManager.clearForcedDisplaySize
+
         try {
             val wm = windowManagerService() ?: error("no window service")
             wm.javaClass.getMethod("clearForcedDisplaySize", Int::class.java)
@@ -60,7 +59,7 @@ class DisplayTunerPlusImpl(private val allowed: java.util.function.BooleanSuppli
 
     override fun setDisplayDensity(dpi: Int): Boolean {
         if (dpi <= 0) return resetDisplayDensity()
-        // Primary: IWindowManager.setForcedDisplayDensityForUser (API 24+) or setForcedDisplayDensity
+
         try {
             val wm = windowManagerService() ?: error("no window service")
             val densityMethod = wm.javaClass.methods.firstOrNull { it.name == "setForcedDisplayDensityForUser" }
@@ -78,7 +77,7 @@ class DisplayTunerPlusImpl(private val allowed: java.util.function.BooleanSuppli
     }
 
     override fun resetDisplayDensity(): Boolean {
-        // Primary: IWindowManager.clearForcedDisplayDensityForUser (API 24+) or clearForcedDisplayDensity
+
         try {
             val wm = windowManagerService() ?: error("no window service")
             val clearMethod = wm.javaClass.methods.firstOrNull { it.name == "clearForcedDisplayDensityForUser" }
@@ -97,7 +96,7 @@ class DisplayTunerPlusImpl(private val allowed: java.util.function.BooleanSuppli
 
     override fun getDisplaySize(): Bundle {
         val bundle = Bundle()
-        // Primary: IWindowManager.getInitialDisplaySize (physical) + getBaseDisplaySize (override)
+
         try {
             val wm = windowManagerService() ?: error("no window service")
             val physical = Point()
@@ -117,7 +116,7 @@ class DisplayTunerPlusImpl(private val allowed: java.util.function.BooleanSuppli
         } catch (e: Exception) {
             Log.w(TAG, "getDisplaySize IPC failed, falling back to exec", e)
         }
-        // Fallback: wm size output parse
+
         return try {
             val output = ShellExecutor.exec("wm", "size")
             var hasOverride = false
@@ -150,7 +149,7 @@ class DisplayTunerPlusImpl(private val allowed: java.util.function.BooleanSuppli
     }
 
     override fun getDisplayDensity(): Int {
-        // Primary: IWindowManager.getBaseDisplayDensity (returns override if set, else physical)
+
         try {
             val wm = windowManagerService() ?: error("no window service")
             return wm.javaClass.getMethod("getBaseDisplayDensity", Int::class.java)
@@ -158,7 +157,7 @@ class DisplayTunerPlusImpl(private val allowed: java.util.function.BooleanSuppli
         } catch (e: Exception) {
             Log.w(TAG, "getBaseDisplayDensity IPC failed, falling back to exec", e)
         }
-        // Fallback: wm density parse
+
         return try {
             val output = ShellExecutor.exec("wm", "density")
             var density = -1
@@ -173,7 +172,7 @@ class DisplayTunerPlusImpl(private val allowed: java.util.function.BooleanSuppli
     }
 
     override fun getPhysicalDensity(): Int {
-        // Primary: IWindowManager.getInitialDisplayDensity (always the hardware value)
+
         try {
             val wm = windowManagerService() ?: error("no window service")
             return wm.javaClass.getMethod("getInitialDisplayDensity", Int::class.java)
