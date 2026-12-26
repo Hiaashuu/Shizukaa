@@ -129,8 +129,6 @@ class AboutSettingsFragment : BaseSettingsFragment() {
             true
         }
 
-        // Off / Check / Install stands in for the auto-check and auto-install switches; those keys
-        // stay the source of truth for the update checker and the background worker.
         val intervalPref = findPreference<Preference>(ShizukuSettings.Keys.KEY_UPDATE_CHECK_INTERVAL)
         findPreference<ConnectedButtonGroupPreference>("update_mode")?.apply {
             value =
@@ -168,7 +166,7 @@ class AboutSettingsFragment : BaseSettingsFragment() {
         findPreference<Preference>("update_app_database")?.let { updateDatabaseSummary(it) }
         val pref = findPreference<Preference>(KEY_CHECK_FOR_UPDATE) ?: return
         val lastCheck = ShizukuSettings.getLastUpdateCheckTime()
-        // Local time: formatting it as UTC and parsing it back could land on the wrong day.
+
         val date =
             java.text.DateFormat
                 .getDateInstance(java.text.DateFormat.MEDIUM)
