@@ -13,7 +13,7 @@ private val appContext: Context
         try {
             ShizukuApplication.appContext
         } catch (e: UninitializedPropertyAccessException) {
-            // Fallback for very early access if possible, or just rethrow with better message
+
             throw IllegalStateException("EnvironmentUtils.appContext accessed before ShizukuApplication.appContext was initialized", e)
         }
 
@@ -77,9 +77,6 @@ object EnvironmentUtils {
         return true
     }
 
-    // Warm up the root check eagerly when the class is loaded.
-    // checkSuExists() just performs basic file stats and does not spawn an su process,
-    // so it is safe and fast enough to run synchronously if needed.
     @Volatile
     private var isRootedCached: Boolean? = null
 
@@ -89,17 +86,13 @@ object EnvironmentUtils {
     @Volatile
     private var rootRefreshRunning = false
 
-    /** True while the running server is uid 0, which is how a temporary root shows up. */
     @Volatile
     private var serverIsRoot = false
 
-    // Temporary root (exploit-based, common on recent Samsung builds) can appear or vanish while
-    // the app is open, and often leaves no `su` binary at all. So the su result is re-checked
-    // now and then instead of cached forever, and the running server's uid counts too.
     private const val ROOT_RECHECK_MS = 30_000L
 
     init {
-        // Still prewarm in background to avoid any potential main thread hit during class load
+
         startRootCheck()
         runCatching {
             Shizuku.addBinderReceivedListenerSticky {
@@ -115,7 +108,6 @@ object EnvironmentUtils {
         }
     }
 
-    /** Kick off an early root-availability check. Safe to call multiple times. */
     fun prewarmAsync() {
         if (isRootedCached == null) startRootCheck()
     }
@@ -145,11 +137,6 @@ object EnvironmentUtils {
         t.start()
     }
 
-    /**
-     * Whether a usable `su` binary exists (root that survives a reboot). The cached result is
-     * refreshed in the background once it is older than 30 s; it is computed synchronously only
-     * the first time.
-     */
     fun isRooted(): Boolean {
         var result = isRootedCached
         if (result == null) {
@@ -167,27 +154,11 @@ object EnvironmentUtils {
         return result
     }
 
-    /**
-     * Whether root is reachable right now, whether it is permanent (an `su` binary) or temporary
-     * (the running server is uid 0). Use this to decide if a root-only feature can work; use
-     * [isRooted] when the answer must also hold after a reboot.
-     */
     fun isRootAvailableNow(): Boolean = serverIsRoot || isRooted()
 
-    /**
-     * Locates a usable `su` binary path across custom user settings, standard PATH, and modern
-     * KernelSU / APatch / Magisk directories. Used as a direct ProcessBuilder fallback when
-     * libsu's default `Shell.getShell()` cannot find `su` in the standard environment PATH.
-     */
     @JvmStatic
     fun findSuBinary(): String? = findSuBinaries().firstOrNull()
 
-    /**
-     * Every `su` worth trying, best first: the user's custom path, then root managers' own
-     * locations, then PATH. PATH can't go first: it lists /product/bin before /system/bin, and
-     * some OEM builds (Moto, #669) ship a /product/bin/su that apps can't run, which hid
-     * Magisk's su completely. Ones we can execute come before ones that merely exist.
-     */
     fun findSuBinaries(): List<String> {
         val custom =
             runCatching {
@@ -237,11 +208,6 @@ object EnvironmentUtils {
 
     private fun checkSuExists(): Boolean = findSuBinary() != null
 
-    /**
-     * Runs [command] through the `su` binary at [suPath] directly, bypassing libsu. The output is
-     * drained so a chatty starter can't fill the pipe and stall, and the wait is bounded so an
-     * unanswered root prompt can't hang the caller. Returns true only on exit code 0.
-     */
     @JvmStatic
     fun runWithSuBinary(
         suPath: String,
@@ -261,7 +227,7 @@ object EnvironmentUtils {
                     }
                 }
             }.apply { isDaemon = true }.start()
-            // Process.waitFor(timeout) and isAlive() are API 26+; poll exitValue() instead (minSdk 24).
+
             val deadline = android.os.SystemClock.uptimeMillis() + timeoutSeconds * 1000
             var exit: Int? = null
             while (exit == null && android.os.SystemClock.uptimeMillis() < deadline) {
@@ -334,20 +300,11 @@ object EnvironmentUtils {
         af.shizuku.common.util.EnvironmentUtils
             .isSecondaryUser()
 
-    /**
-     * Android 17 (API 37) redacts Settings.Global.ADB_ENABLED to 0 for third-party apps,
-     * so a 0 reading no longer means USB debugging is actually disabled.
-     */
     fun isAdbEnabled(): Boolean {
         if (Settings.Global.getInt(appContext.contentResolver, Settings.Global.ADB_ENABLED, 0) > 0) return true
         return Build.VERSION.SDK_INT >= 37
     }
 
-    /**
-     * The port adbd is listening on right now. Unlike [getAdbTcpPort] this ignores
-     * persist.adb.tcp.port, which survives a reboot while adbd does not re-open it, so a stale
-     * value would make [isWifiRequired] report that Wi-Fi is not needed.
-     */
     fun getLiveAdbTcpPort(): Int {
         var port = SystemProperties.getInt("service.adb.tcp.port", -1)
         if (port == -1 && isTelevision() && !isTlsSupported()) port = ShizukuSettings.getTcpPort()
@@ -362,9 +319,6 @@ object EnvironmentUtils {
         return port
     }
 
-    /**
-     * Resolves a SAF directory URI to a physical file path for a given filename.
-     */
     @JvmStatic
     fun resolveExportedPath(filename: String): String? {
         val uriStr = ShizukuSettings.getExportDirUri() ?: return null
@@ -375,7 +329,6 @@ object EnvironmentUtils {
                 docId = docId.removePrefix("raw:")
             }
 
-            // Check for common volume patterns
             val basePath =
                 when {
                     docId.startsWith("primary:") -> {
