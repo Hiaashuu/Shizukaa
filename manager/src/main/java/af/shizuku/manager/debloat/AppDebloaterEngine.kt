@@ -285,6 +285,10 @@ object AppDebloaterEngine {
                 out.contains("SecurityException", ignoreCase = true) ||
                 out.contains("DELETE_FAILED", ignoreCase = true))
         ) {
+            if (!app.isEnabled || app.recordedAction == DebloatAction.DISABLED) {
+                return CommandResult(false, "Already disabled — Root required to permanently uninstall ${app.label}")
+            }
+
             val disableOut = runShellOutput("pm disable-user --user 0 ${app.packageName}")
             if (disableOut != null &&
                 (disableOut.contains("new state: disabled", ignoreCase = true) ||
@@ -297,8 +301,10 @@ object AppDebloaterEngine {
 
             val hideOut = runShellOutput("pm hide ${app.packageName}")
             if (hideOut != null &&
-                ((hideOut.contains("true", ignoreCase = true) && !hideOut.contains("Exception", ignoreCase = true)) ||
-                    hideOut.contains("hidden", ignoreCase = true))
+                !hideOut.contains("Exception", ignoreCase = true) &&
+                !hideOut.contains("Error", ignoreCase = true) &&
+                !hideOut.contains("Failure", ignoreCase = true) &&
+                (hideOut.contains("true", ignoreCase = true) || hideOut.contains("hidden", ignoreCase = true))
             ) {
                 recordHistory(context, app.packageName, app.label, DebloatAction.DISABLED)
                 return CommandResult(true, "Protected from uninstall — hid ${app.label} instead")
