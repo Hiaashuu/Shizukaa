@@ -62,8 +62,6 @@ class KnowledgebaseBottomSheet : BottomSheetDialogFragment() {
             insets
         }
 
-        // M3 drag handle: accessible (tap to expand/collapse, announced by TalkBack), unlike a
-        // drawn bar.
         root.addView(
             com.google.android.material.bottomsheet.BottomSheetDragHandleView(context).apply {
                 layoutParams =
@@ -73,7 +71,6 @@ class KnowledgebaseBottomSheet : BottomSheetDialogFragment() {
             },
         )
 
-        // Header container (Icon + Title + Subtitle)
         val headerLayout =
             LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -155,7 +152,6 @@ class KnowledgebaseBottomSheet : BottomSheetDialogFragment() {
         headerLayout.addView(headerTextLayout)
         root.addView(headerLayout)
 
-        // Content Card containing scrollable markdown content (M3 Expressive tonal surface)
         val contentCard =
             MaterialCardView(context).apply {
                 radius = 24f * density
@@ -196,7 +192,6 @@ class KnowledgebaseBottomSheet : BottomSheetDialogFragment() {
                 setLineSpacing(dp(2).toFloat(), 1.3f)
             }
 
-        // Render Markdown content using Markwon
         try {
             val markwon = Markwon.create(context)
             val markdown =
@@ -213,7 +208,6 @@ class KnowledgebaseBottomSheet : BottomSheetDialogFragment() {
         contentCard.addView(scrollView)
         root.addView(contentCard)
 
-        // Action Buttons Row (External Wiki Link + Close)
         val buttonRow =
             LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
