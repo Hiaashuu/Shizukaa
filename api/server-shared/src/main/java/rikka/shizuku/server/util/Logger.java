@@ -6,11 +6,6 @@ import java.util.Locale;
 import java.util.logging.FileHandler;
 import java.util.logging.SimpleFormatter;
 
-/**
- * Shizuku+ Server-side Logger.
- * This class handles logging for the privileged server process.
- * It logs to Logcat with a consistent 'ShizukuPlus' prefix for easy filtering.
- */
 public class Logger {
 
     public interface EventDispatcher {
@@ -119,7 +114,7 @@ public class Logger {
 
     private void println(int priority, String msg, Throwable tr) {
         String fullMsg = tr == null ? msg : msg + "\n" + Log.getStackTraceString(tr);
-        
+
         if (fileLogger != null && priority >= Log.INFO) {
             if (priority >= Log.WARN) {
                 fileLogger.warning(fullMsg);
@@ -127,14 +122,9 @@ public class Logger {
                 fileLogger.info(fullMsg);
             }
         }
-        
+
         Log.println(priority, tag, fullMsg);
 
-        // WARN is used throughout the server for routine/expected fallback paths (legacy
-        // binder descriptor compat, blocked-but-handled calls, etc.), not just real problems.
-        // Forwarding all of those to Sentry as full events - across every client on every
-        // device - was a major driver of quota exhaustion. Only genuine errors are worth the
-        // event budget; logcat still gets everything via Log.println above regardless.
         if (sEventDispatcher != null && priority >= Log.ERROR) {
             sEventDispatcher.dispatch(priority, tag, msg, tr);
         }
