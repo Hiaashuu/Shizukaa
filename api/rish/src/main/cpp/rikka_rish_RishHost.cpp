@@ -22,8 +22,6 @@ static int setWindowSize(int ptmx, jlong size) {
     return 0;
 }
 
-// libcore/ojluni/src/main/native/UNIXProcess_md.c
-
 static void *xmalloc(JNIEnv *env, size_t size) {
     void *p = malloc(size);
     if (p == nullptr)
@@ -48,7 +46,7 @@ static void initVectorFromBlock(const char **vector, const char *block, int coun
     int i;
     const char *p;
     for (i = 0, p = block; i < count; i++) {
-        /* Invariant: p always points to the start of a C string. */
+
         vector[i] = p;
         while (*(p++));
     }
@@ -140,9 +138,9 @@ static jintArray RishHost_startHost(
         };
 
         if (in_tty) {
-            transfer_async(stdin_read, ptmx/*, func*/);
+            transfer_async(stdin_read, ptmx);
         } else {
-            transfer_async(stdin_read, stdin_pipe[1]/*, func*/);
+            transfer_async(stdin_read, stdin_pipe[1]);
             close(stdin_pipe[0]);
         }
 
@@ -154,7 +152,7 @@ static jintArray RishHost_startHost(
         }
 
         if (!err_tty) {
-            transfer_async(stderr_pipe[0], stderr_write/*, func*/);
+            transfer_async(stderr_pipe[0], stderr_write);
             close(stderr_pipe[1]);
         }
 
