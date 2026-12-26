@@ -1,15 +1,7 @@
-/*
- * This file is auto-generated.  DO NOT MODIFY.
- * Using: aidl -p/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/framework.aidl -o/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/out_aidl -I/storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl /storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl/moe/shizuku/server/IShizukuService.aidl
- *
- * DO NOT CHECK THIS FILE INTO A CODE TREE (e.g. git, etc..).
- * ALWAYS GENERATE THIS FILE FROM UPDATED AIDL COMPILER
- * AS A BUILD INTERMEDIATE ONLY. THIS IS NOT SOURCE CODE.
- */
 package moe.shizuku.server;
 public interface IShizukuService extends android.os.IInterface
 {
-  /** Default implementation for IShizukuService. */
+
   public static class Default implements moe.shizuku.server.IShizukuService
   {
     @Override public int getVersion() throws android.os.RemoteException
@@ -181,19 +173,16 @@ public interface IShizukuService extends android.os.IInterface
       return null;
     }
   }
-  /** Local-side IPC implementation stub class. */
+
   public static abstract class Stub extends android.os.Binder implements moe.shizuku.server.IShizukuService
   {
-    /** Construct the stub and attach it to the interface. */
+
     @SuppressWarnings("this-escape")
     public Stub()
     {
       this.attachInterface(this, DESCRIPTOR);
     }
-    /**
-     * Cast an IBinder object into an moe.shizuku.server.IShizukuService interface,
-     * generating a proxy if needed.
-     */
+
     public static moe.shizuku.server.IShizukuService asInterface(android.os.IBinder obj)
     {
       if ((obj==null)) {
@@ -1397,7 +1386,7 @@ public interface IShizukuService extends android.os.IInterface
     static final int TRANSACTION_getDeviceControlPlus = (android.os.IBinder.FIRST_CALL_TRANSACTION + 129);
     static final int TRANSACTION_getTaskManagerPlus = (android.os.IBinder.FIRST_CALL_TRANSACTION + 130);
   }
-  /** @hide */
+
   public static final java.lang.String DESCRIPTOR = "moe.shizuku.server.IShizukuService";
   public int getVersion() throws android.os.RemoteException;
   public int getUid() throws android.os.RemoteException;
@@ -1443,7 +1432,7 @@ public interface IShizukuService extends android.os.IInterface
   public af.shizuku.server.IApkPatcher getApkPatcher() throws android.os.RemoteException;
   public af.shizuku.server.IDeviceControlPlus getDeviceControlPlus() throws android.os.RemoteException;
   public af.shizuku.server.ITaskManagerPlus getTaskManagerPlus() throws android.os.RemoteException;
-  /** @hide */
+
   static class _Parcel {
     static private <T> T readTypedObject(
         android.os.Parcel parcel,
