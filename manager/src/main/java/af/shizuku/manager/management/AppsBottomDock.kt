@@ -25,23 +25,12 @@ import com.google.android.material.color.MaterialColors
 import com.google.android.material.dockedtoolbar.DockedToolbarLayout
 import com.google.android.material.floatingtoolbar.FloatingToolbarLayout
 
-/**
- * "Search and filters at the bottom" (Personalization): the app list's search, filters and sort
- * move from the top app bar into a dock that floats above the navigation bar, within thumb reach.
- * While apps are selected the dock shows the selection actions instead, which otherwise sit in the
- * toolbar's overflow menu. The controls keep their views and ids, so the activity's listeners
- * work unchanged.
- *
- * The dock's surface is the "Dock style" setting: the original card, or the same content hosted in
- * Material Components' FloatingToolbarLayout / DockedToolbarLayout. Positioning, keyboard lift and
- * auto-hide act on the host view, so all three share them.
- */
 class AppsBottomDock(
     private val activity: Activity,
     coordinator: CoordinatorLayout,
     private val controls: View,
     private val list: RecyclerView,
-    /** Runs a selection action by the toolbar menu id it mirrors (10 select all ... 14 unhide). */
+
     private val onSelectionAction: (Int) -> Unit,
 ) {
     private val density = activity.resources.displayMetrics.density
@@ -51,7 +40,6 @@ class AppsBottomDock(
     private val style = ShizukuSettings.getAppsDockStyle()
     private val docked = style == "docked"
 
-    /** The card, or a plain host holding the toolbar layout; this is what gets placed and animated. */
     val dock: ViewGroup =
         if (style == "floating" || docked) {
             FrameLayout(activity).apply {
@@ -63,7 +51,6 @@ class AppsBottomDock(
         }
     private val card = dock as? MaterialCardView
 
-    /** Where the content goes: the card itself, or the toolbar layout inside the host. */
     private val surface: ViewGroup =
         when {
             docked -> DockedToolbarLayout(activity, null, 0, R.style.Widget_App_DockedToolbar)
@@ -71,19 +58,16 @@ class AppsBottomDock(
             else -> dock
         }
 
-    /** Bottom padding a docked toolbar gives itself to sit above the system bars (0 otherwise). */
     private var dockInset = 0
     private val selectionRow: LinearLayout
     private val selectionCount: TextView
     private val hideButton: MaterialButton
 
-    /** Distance from the window's bottom edge to the dock's bottom edge at rest. */
     private var baseBottom = 0
     private var hidden = false
     private var imeLift = 0
     private var inSelection = false
 
-    /** How far up from the window's bottom edge the dock reaches; the list pads past it. */
     val reach: Int get() = baseBottom + dock.height
 
     init {
@@ -145,15 +129,13 @@ class AppsBottomDock(
             },
         )
         dock.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
-            // The list pads past the dock; tell it when the dock's height changes.
+
             if (bottom - top != oldBottom - oldTop) ViewCompat.requestApplyInsets(list)
         }
         watchKeyboard()
         watchScrolling()
     }
 
-    // In the dock the category pills come first and the search field sits under them, closest to
-    // the thumb and to the keyboard it opens. Spacing is tightened to suit a floating card.
     private fun arrangeForDock() {
         val column = controls as? LinearLayout ?: return
         val search = column.findViewById<View>(R.id.search_layout) ?: return
@@ -180,17 +162,12 @@ class AppsBottomDock(
         }
     }
 
-    /**
-     * Places the dock above the floating navigation pill when this screen shows one, otherwise
-     * above the gesture/navigation bar ([systemBottom]). Called on every insets pass.
-     */
     fun place(systemBottom: Int) {
         val content = activity.findViewById<ViewGroup>(android.R.id.content)
         val nav = content?.findViewById<View>(R.id.floating_nav_root)
         val navShown = nav != null && nav.visibility == View.VISIBLE && nav.height > 0
         val navReach = if (navShown) content!!.height - nav!!.top else 0
-        // A docked toolbar sits on the screen edge and pads itself above the system bars; only the
-        // floating pill (if shown) lifts it.
+
         val newBase = if (docked) navReach else maxOf(systemBottom, navReach) + dp(8)
         val newInset = if (docked && !navShown) systemBottom else 0
         if (newInset != dockInset) {
@@ -201,8 +178,7 @@ class AppsBottomDock(
         var changed = newBase != baseBottom
         baseBottom = newBase
         lp.bottomMargin = baseBottom
-        // With the floating pill shown, the dock takes its width, corners and surface so the two
-        // read as one stack instead of a full-width bar crowding the pill.
+
         val navCard = nav as? MaterialCardView
         if (navShown && navCard != null && !docked) {
             if (lp.width != navCard.width) {
@@ -220,11 +196,10 @@ class AppsBottomDock(
             }
         }
         if (changed) dock.requestLayout()
-        // The pill may not be laid out yet on the first pass; measure again once it is.
+
         if (nav != null && nav.height == 0) nav.post { place(systemBottom) }
     }
 
-    /** Shows the selection actions instead of the search and filters while apps are selected. */
     fun showSelection(
         selecting: Boolean,
         count: Int,
@@ -255,12 +230,10 @@ class AppsBottomDock(
         dock.translationY = hideBy - imeLift
     }
 
-    // Edge to edge, so the window doesn't resize for the keyboard: lift the dock above it, in step
-    // with the keyboard's own animation.
     private fun watchKeyboard() {
         fun lift(insets: WindowInsetsCompat) {
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
-            // Docked: no gap above the keyboard, and its own bottom padding hides behind it.
+
             imeLift = maxOf(0, ime + (if (docked) 0 else dp(8)) - baseBottom - dockInset)
             applyTranslation()
         }
@@ -282,8 +255,6 @@ class AppsBottomDock(
         )
     }
 
-    // Same rules as the floating navigation bar: slide away on a real scroll down, come back on a
-    // scroll up or at the end of the list, never with TalkBack, never while typing or selecting.
     private fun watchScrolling() {
         val autohide =
             ShizukuSettings.isFloatingNavAutohideEnabled() &&
