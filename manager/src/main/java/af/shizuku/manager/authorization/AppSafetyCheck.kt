@@ -14,16 +14,9 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 
-/**
- * The quick safety check shown when an app asks for Shizuku+ access: where it came from, who
- * signed it, and (if the user added a key) what VirusTotal and Pithus know about its APK.
- *
- * Only the APK's SHA-256 leaves the device, and only to the services the user turned on.
- * Nothing is uploaded, and an app nobody has seen is reported as unknown, not as safe.
- */
 object AppSafetyCheck {
     data class LocalInfo(
-        /** Installer package, or null when Android doesn't know (sideloaded via adb, etc). */
+
         val installer: String?,
         val installerLabel: String?,
         val signerSha256: String?,
@@ -32,7 +25,7 @@ object AppSafetyCheck {
     )
 
     sealed class Verdict {
-        /** Scanned, and no engine flags it. */
+
         data class Clean(
             val engines: Int,
         ) : Verdict()
@@ -40,17 +33,14 @@ object AppSafetyCheck {
         data class Flagged(
             val detections: Int,
             val engines: Int,
-            /** A known malware family name, when the service has one. */
+
             val family: String? = null,
         ) : Verdict()
 
-        /** The service has never seen this exact APK. */
         object Unknown : Verdict()
 
-        /** The service said the key is wrong. */
         object BadKey : Verdict()
 
-        /** Offline, timed out, or an unexpected answer. */
         object Unavailable : Verdict()
     }
 
@@ -139,7 +129,6 @@ object AppSafetyCheck {
             digest.digest().toHex()
         }.getOrNull()
 
-    /** VirusTotal v3 file report. Blocking: call off the main thread. */
     fun virusTotal(
         apiKey: String,
         sha256: String,
@@ -153,13 +142,12 @@ object AppSafetyCheck {
         }
     }
 
-    /** Pithus report; it carries its own VirusTotal stats and any MalwareBazaar match. Blocking. */
     fun pithus(
         apiKey: String,
         sha256: String,
     ): Verdict {
         val base = "https://beta.pithus.org/api/report/$sha256"
-        // The existence check needs no key, so a key is only sent for APKs Pithus actually has.
+
         val (existsCode, _) = get("$base/exists") ?: return Verdict.Unavailable
         if (existsCode == 404) return Verdict.Unknown
         if (existsCode != 200) return Verdict.Unavailable
@@ -194,7 +182,7 @@ object AppSafetyCheck {
             when {
                 stats != null -> verdictFromStats(stats, family)
                 family != null -> Verdict.Flagged(1, 1, family)
-                // Analyzed by Pithus, but no scanner results to count.
+
                 else -> Verdict.Unknown
             }
         }.getOrNull()
