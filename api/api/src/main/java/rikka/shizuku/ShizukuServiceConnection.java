@@ -53,8 +53,6 @@ class ShizukuServiceConnection extends IShizukuServiceConnection.Stub {
                 }
         );
 
-        // Hold the binder, or linkToDeath will not work after reference to
-        // the binder is dropped
         this.binder = binder;
 
         try {
