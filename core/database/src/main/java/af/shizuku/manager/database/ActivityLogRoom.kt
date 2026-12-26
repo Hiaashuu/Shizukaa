@@ -4,15 +4,6 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 import androidx.room.Index
 
-/**
- * Room entity for storing activity logs.
- * 
- * @property id Auto-generated unique identifier for the log entry.
- * @property timestamp Unix timestamp in milliseconds when the action occurred.
- * @property appName Human-readable name of the application.
- * @property packageName Package name of the application.
- * @property action The action that was performed (e.g., "START", "STOP", "RESTART").
- */
 @Entity(
     tableName = "activity_logs",
     indices = [
