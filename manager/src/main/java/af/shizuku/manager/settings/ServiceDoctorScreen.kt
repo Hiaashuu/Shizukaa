@@ -142,7 +142,7 @@ fun ServiceDoctorScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            // 1. Summary Hero Card
+
             item(key = "summary_card") {
                 val healthy = state.issuesCount == 0 && !state.isScanning
                 val containerColor = when {
@@ -258,7 +258,6 @@ fun ServiceDoctorScreen(
                 }
             }
 
-            // 2. Diagnostic Checks Header
             if (state.checks.isNotEmpty()) {
                 item(key = "checks_header") {
                     Text(
@@ -271,12 +270,10 @@ fun ServiceDoctorScreen(
                 }
             }
 
-            // 3. Diagnostic Check Cards
             items(state.checks, key = { it.id }) { check ->
                 DoctorCheckCard(check = check)
             }
 
-            // 4. Self-Healing & Automation Collapsible Card
             item(key = "automation_card") {
                 Spacer(modifier = Modifier.height(4.dp))
                 Surface(
@@ -401,7 +398,6 @@ fun ServiceDoctorScreen(
                 }
             }
 
-            // 5. System Tips Card
             if (state.tipsText.isNotBlank()) {
                 item(key = "tips_card") {
                     Surface(
