@@ -25,12 +25,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
 
-/**
- * Root Integration Settings
- *
- * Provides SU Bridge and ADB proxy features to integrate root access
- * with apps that don't natively support Shizuku.
- */
 class RootIntegrationSettingsFragment : BaseSettingsFragment() {
     override fun getTitle(): CharSequence? = getString(R.string.settings_main_nav_root_compat_title)
 
@@ -41,7 +35,6 @@ class RootIntegrationSettingsFragment : BaseSettingsFragment() {
         setPreferencesFromResource(R.xml.settings_root_integration, rootKey)
         val context = requireContext()
 
-        // Sync current su_bridge state to server on fragment open
         ShizukuSettings.syncAllPlusFeaturesToServer()
 
         val bootloaderUnlocked = isBootloaderUnlocked()
@@ -49,12 +42,11 @@ class RootIntegrationSettingsFragment : BaseSettingsFragment() {
         if (bootloaderCategory != null) {
             bootloaderCategory.isVisible = bootloaderUnlocked
             if (!bootloaderUnlocked) {
-                // Optionally remove it completely
+
                 preferenceScreen.removePreference(bootloaderCategory)
             }
         }
 
-        // These four only pretend to apps that something worked, so they are for developers.
         hideUnlessUsed(
             listOf(
                 "overlay_fs_proxy_enabled",
@@ -173,8 +165,7 @@ class RootIntegrationSettingsFragment : BaseSettingsFragment() {
 
                     var message: String? = null
                     if (packagesList.isNotEmpty()) {
-                        // A synced or restored list must never suspend systemui, settings or other
-                        // boot-critical packages (same boot-loop class as #686).
+
                         val toSuspend =
                             packagesList.filter { name ->
                                 installed.contains(name) &&
@@ -202,7 +193,7 @@ class RootIntegrationSettingsFragment : BaseSettingsFragment() {
         }
 
         findPreference<TwoStatePreference>("samsung_system_uid_escalation_enabled")?.let { pref ->
-            // Only show on Samsung OneUI 1–6; OneUI 7+ patched the system-UID elevation path.
+
             val samsungSupported = EnvironmentUtils.isSamsung() && EnvironmentUtils.getOneUiVersion() in 1..6
             setChildAvailable(pref, samsungSupported)
             if (samsungSupported) {
@@ -274,8 +265,6 @@ class RootIntegrationSettingsFragment : BaseSettingsFragment() {
             true
         }
 
-        // Root modules are Plus rows, which sync themselves once saved. Two of them confirm first:
-        // flashing OTAs, and Magisk mocking (it can break wallet apps, like the SU bridge).
         mapOf(
             "bootloader_flash_ota_enabled" to (R.string.ota_flash_danger_title to R.string.ota_flash_danger_message),
             "root_magisk_mocking_enabled" to (R.string.su_bridge_warning_wallet_title to R.string.su_bridge_warning_wallet_message),
@@ -304,12 +293,10 @@ class RootIntegrationSettingsFragment : BaseSettingsFragment() {
             true
         }
 
-        // Preset SU Path Picker helper
         val suPathPref = findPreference<androidx.preference.EditTextPreference>("custom_su_path")
         suPathPref?.setOnPreferenceChangeListener { _, newValue ->
             val path = (newValue as? String).orEmpty().trim()
-            // Empty = reset to default (always valid). Non-empty must be an absolute path
-            // using only safe characters to prevent shell metacharacter injection.
+
             if (path.isNotEmpty() && !path.matches(Regex("^/[a-zA-Z0-9_./\\-]+$"))) {
                 Toast
                     .makeText(
@@ -350,17 +337,16 @@ class RootIntegrationSettingsFragment : BaseSettingsFragment() {
                 .setItems(presets) { _, which ->
                     val chosen = presetValues[which]
                     if (chosen == "custom") {
-                        // Let the default EditTextDialog handle custom text entry
+
                         (this@RootIntegrationSettingsFragment).onDisplayPreferenceDialog(suPathPref)
                     } else {
-                        // Setting .text programmatically does NOT fire the change listener,
-                        // so push the new path to the server explicitly.
+
                         suPathPref.text = chosen
                         ShizukuSettings.syncAllPlusFeaturesToServer()
                         notifyUser(context?.getString(R.string.su_path_preset_applied, presets[which]))
                     }
                 }.show()
-            true // Intercept click to show presets dialog first
+            true
         }
     }
 
@@ -369,7 +355,6 @@ class RootIntegrationSettingsFragment : BaseSettingsFragment() {
         applyModeConstraints()
     }
 
-    /** Expressive controls preview: iptables, Magisk and BusyBox mocking as one multi-select group (Magisk's Wallet warning etc. stay on the real rows). */
     private fun setUpMockingGroup() =
         bindToggleGroup(
             groupKey = "root_mocking_group",
@@ -383,11 +368,6 @@ class RootIntegrationSettingsFragment : BaseSettingsFragment() {
                 ),
         )
 
-    /**
-     * In ADB mode (uid 2000) the bootloader integration needs an unlocked bootloader, so it's
-     * greyed out on a locked one. Every other category works in any mode. The uid is a binder
-     * call, so it's read off the main thread.
-     */
     private fun applyModeConstraints() {
         viewLifecycleOwnerLiveData.value?.lifecycleScope?.launch {
             val adbMode = withContext(Dispatchers.IO) { runCatching { Shizuku.getUid() }.getOrDefault(-1) == 2000 }
@@ -431,9 +411,7 @@ class RootIntegrationSettingsFragment : BaseSettingsFragment() {
 
     private fun updateDhizukuAllowedApps(active: Boolean) {
         val pref = findPreference<Preference>("dhizuku_allowed_apps") ?: return
-        // Runs from onCreatePreferences too, before there's a view, so this uses the fragment's
-        // own scope: the view's one would silently skip it, leaving a blank row that did nothing
-        // (#683). Hidden until the grants are read, so expanding the category can't show it early.
+
         setChildAvailable(pref, false)
         lifecycleScope.launch {
             val grants =
@@ -442,7 +420,7 @@ class RootIntegrationSettingsFragment : BaseSettingsFragment() {
                         .all()
                 }
             val ctx = context ?: return@launch
-            // Shown while there's something to see or revoke, even if Device Owner is gone.
+
             setChildAvailable(pref, active || grants.isNotEmpty())
             pref.summary =
                 if (grants.isEmpty()) {
@@ -450,7 +428,7 @@ class RootIntegrationSettingsFragment : BaseSettingsFragment() {
                 } else {
                     resources.getQuantityString(R.plurals.settings_dhizuku_allowed_apps_count, grants.size, grants.size)
                 }
-            // Nothing to open with no apps yet; the summary says so.
+
             pref.isSelectable = grants.isNotEmpty()
             pref.setOnPreferenceClickListener {
                 if (grants.isNotEmpty()) showDhizukuAllowedApps(ctx, grants)
@@ -480,7 +458,7 @@ class RootIntegrationSettingsFragment : BaseSettingsFragment() {
                 viewLifecycleOwnerLiveData.value?.lifecycleScope?.launch {
                     withContext(Dispatchers.IO) {
                         removed.forEach { (pkg, uid) ->
-                            // Dhizuku access is dropped even when Shizuku can't change its own grant.
+
                             runCatching {
                                 af.shizuku.manager.authorization.AuthorizationManager
                                     .revoke(pkg, uid)
@@ -493,8 +471,6 @@ class RootIntegrationSettingsFragment : BaseSettingsFragment() {
             .show()
     }
 
-    // The add-on answers apps on the older Dhizuku library; it claims the real Dhizuku app's
-    // provider authority, so it can't install next to that app (#670).
     private fun shouldOfferDhizukuCompat(ctx: Context): Boolean =
         af.shizuku.manager.utils.BundledApkInstaller
             .isBundled(ctx, DHIZUKU_COMPAT_ASSET) &&
@@ -530,10 +506,6 @@ class RootIntegrationSettingsFragment : BaseSettingsFragment() {
         }
     }
 
-    // Android lifts the "no new profiles" restrictions when the owner goes, but Samsung's Knox
-    // flags may stay and keep Secure Folder from being created; say so instead of letting the user
-    // find out from Secure Folder's own vague error. Only what wasn't set before activating counts,
-    // checked after a moment since the policy service may apply the change asynchronously.
     private fun reportOwnerLeftovers(ctx: Context) {
         val appContext = ctx.applicationContext
         lifecycleScope.launch(Dispatchers.IO) {
@@ -600,8 +572,7 @@ class RootIntegrationSettingsFragment : BaseSettingsFragment() {
                     clipboard.setPrimaryClip(ClipData.newPlainText("dpm command", command))
                     notifyUser(R.string.dhizuku_setup_copied)
                 }.setNegativeButton(android.R.string.cancel, null)
-        // The running server is already the ADB shell (or root), so it can run the same command
-        // on the phone; no PC needed (#674).
+
         if (serverCanSetDeviceOwner()) {
             builder.setNeutralButton(R.string.dhizuku_setup_activate_now) { _, _ -> activateDeviceOwner(ctx, component) }
         }
@@ -618,8 +589,7 @@ class RootIntegrationSettingsFragment : BaseSettingsFragment() {
     ) {
         val appContext = ctx.applicationContext
         lifecycleScope.launch(Dispatchers.IO) {
-            // Never with other users or profiles present (see OwnerActivation). Unknown counts as
-            // present.
+
             val others =
                 af.shizuku.manager.admin.OwnerActivation
                     .otherUsers()
@@ -631,7 +601,7 @@ class RootIntegrationSettingsFragment : BaseSettingsFragment() {
             }
             withContext(Dispatchers.Main) {
                 if (!isAdded) return@withContext
-                // What a Device Owner blocks for as long as it's active, said before it happens.
+
                 MaterialAlertDialogBuilder(requireContext())
                     .setTitle(R.string.dhizuku_activate_confirm_title)
                     .setMessage(R.string.dhizuku_activate_confirm_message)
@@ -645,8 +615,6 @@ class RootIntegrationSettingsFragment : BaseSettingsFragment() {
         }
     }
 
-    // Shown instead of activating; with the experimental limited mode on it offers that instead,
-    // which Android allows next to other profiles.
     private fun showOtherUsersBlocked(others: List<String>?) {
         val builder =
             MaterialAlertDialogBuilder(requireContext())
@@ -732,6 +700,5 @@ class RootIntegrationSettingsFragment : BaseSettingsFragment() {
     }
 }
 
-/** The Dhizuku Compat add-on, bundled by copyDhizukuCompatApk*. */
 private const val DHIZUKU_COMPAT_ASSET = "dhizuku_compat.apk"
 private const val DHIZUKU_COMPAT_PACKAGE = "af.shizuku.plus.dhizuku"
