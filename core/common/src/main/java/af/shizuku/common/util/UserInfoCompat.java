@@ -7,9 +7,6 @@ import androidx.annotation.NonNull;
 
 import java.util.Objects;
 
-/**
- * Compatibility class for UserInfo.
- */
 public class UserInfoCompat implements Parcelable {
 
     public final int id;
