@@ -70,8 +70,6 @@
             android:summary="@string/settings_reset_recommendations_summary"
             android:icon="@drawable/ic_settings_suggest_24" />
 
-        <!-- Key kept from the old "Vector acceleration" row: all it ever did was offer a crash report on
-             the next launch of a build without automatic crash reporting (MainActivity). -->
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="vector_enabled"
             android:title="@string/settings_offer_crash_report_title"
@@ -87,7 +85,6 @@
 
     </af.shizuku.manager.settings.CollapsiblePreferenceCategory>
 
-    <!-- Motion styles with a chosen default; kept here for anyone who wants another. -->
     <af.shizuku.manager.settings.CollapsiblePreferenceCategory
         android:key="category_motion"
         android:title="@string/settings_developer_category_motion"
@@ -105,7 +102,6 @@
 
     </af.shizuku.manager.settings.CollapsiblePreferenceCategory>
 
-    <!-- What the `plus log` command shows to apps other than Shizuku+; enforced by the service. -->
     <af.shizuku.manager.settings.CollapsiblePreferenceCategory
         android:key="category_command_line"
         android:title="@string/settings_developer_category_command_line"
