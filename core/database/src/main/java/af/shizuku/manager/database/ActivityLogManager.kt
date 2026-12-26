@@ -23,7 +23,6 @@ enum class ActivityEventType {
     SERVICE_START,
     SERVICE_STOP,
 
-    /** Connection lifecycle: drops, failed starts, reconnects, network loss. Kept longer than other entries. */
     CONNECTION,
     PERMISSION,
     APP_MANAGEMENT,
@@ -32,7 +31,7 @@ enum class ActivityEventType {
     OTHER;
 
     companion object {
-        /** Prefix that marks a connection event; checked first so wording like "stopped" can't misfile it. */
+
         const val CONNECTION_PREFIX = "Connection:"
 
         fun fromAction(action: String): ActivityEventType = when {
@@ -66,9 +65,6 @@ data class ActivityLogRecord(
     val eventType: ActivityEventType = ActivityEventType.fromAction(action),
 )
 
-/**
- * Interface for ActivityLogManager settings to decouple it from the main app module.
- */
 interface ActivityLogSettings {
     fun isActivityLogEnabled(): Boolean
     fun getWatchdog(): Boolean
@@ -78,30 +74,27 @@ interface ActivityLogSettings {
     fun showWarningNotification(title: String, message: String)
 }
 
-/**
- * Manager for activity logs with Room database persistence.
- */
 object ActivityLogManager {
     private const val TAG = "ActivityLogManager"
-    
+
     private val records = Collections.synchronizedList(LinkedList<ActivityLogRecord>())
-    
+
     private var database: ActivityLogDatabase? = null
     private var dao: ActivityLogDao? = null
-    
+
     private val isResettingDatabase = AtomicBoolean(false)
-    
+
     private val exceptionHandler = kotlinx.coroutines.CoroutineExceptionHandler { _, exception ->
         handleDatabaseError(exception)
     }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + exceptionHandler)
-    
+
     private val isInitialized = AtomicBoolean(false)
     private val isCleaningUp = AtomicBoolean(false)
-    
+
     private val _logs = MutableStateFlow<List<ActivityLogRecord>>(emptyList())
     val logs: StateFlow<List<ActivityLogRecord>> = _logs.asStateFlow()
-    
+
     private var retentionCount = 100
     private const val CONNECTION_RETENTION = 300
     private const val COALESCE_WINDOW_MS = 10_000L
@@ -109,7 +102,7 @@ object ActivityLogManager {
     private val REPEAT_SUFFIX_REGEX = Regex("^(.*) \\(×(\\d+)\\)$")
     private var appContext: Context? = null
     private var settings: ActivityLogSettings? = null
-    
+
     fun initialize(context: Context, settings: ActivityLogSettings) {
         if (isInitialized.getAndSet(true)) {
             return
@@ -153,7 +146,7 @@ object ActivityLogManager {
             }
         }
     }
-    
+
     private fun loadFromDatabase() {
         val dao = dao ?: return
 
@@ -188,16 +181,16 @@ object ActivityLogManager {
             }
         }
     }
-    
+
     fun log(appName: String, packageName: String, action: String) {
         val s = settings ?: return
         if (!s.isActivityLogEnabled()) return
         if (!isInitialized.get()) return
-        
+
         if (s.getWatchdog()) {
             s.showNotification(appName, action)
         }
-        
+
         val now = System.currentTimeMillis()
         var recordToSave = ActivityLogRecord(
             timestamp = now,
@@ -234,17 +227,12 @@ object ActivityLogManager {
         }
 
         saveToDatabase(recordToSave)
-        
+
         if (!isCleaningUp.get()) {
             cleanupOldRecords()
         }
     }
-    
-    /**
-     * Caps general entries at [retentionCount] and connection entries at [CONNECTION_RETENTION]
-     * independently (records are newest-first), so a burst of per-app IPC logging can never push the
-     * rare, diagnostic connection drops out of history. Caller holds the records lock.
-     */
+
     private fun trimLocked() {
         var general = 0
         var connection = 0
@@ -281,10 +269,10 @@ object ActivityLogManager {
             }
         }
     }
-    
+
     private fun cleanupOldRecords() {
         if (isCleaningUp.getAndSet(true)) return
-        
+
         scope.launch {
             try {
                 dao?.deleteExcessGeneral(retentionCount)
@@ -296,13 +284,13 @@ object ActivityLogManager {
             }
         }
     }
-    
+
     fun clear() {
         synchronized(records) {
             records.clear()
             _logs.value = emptyList()
         }
-        
+
         scope.launch {
             try {
                 dao?.clear()
@@ -311,29 +299,29 @@ object ActivityLogManager {
             }
         }
     }
-    
+
     private fun getTimestampFilename(): String {
         return SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
     }
-    
+
     private fun handleDatabaseError(e: Throwable) {
         val context = appContext ?: return
-        
+
         val isDbError = e is android.database.sqlite.SQLiteCantOpenDatabaseException ||
                 e is android.database.sqlite.SQLiteDatabaseCorruptException ||
                 e.cause is android.database.sqlite.SQLiteCantOpenDatabaseException ||
                 e.cause is android.database.sqlite.SQLiteDatabaseCorruptException
-                
+
         if (!isDbError || isResettingDatabase.getAndSet(true)) return
-        
+
         scope.launch {
             try {
                 Timber.tag(TAG).w("Autofixing corrupted database: ${e.message}")
-                
+
                 ActivityLogDatabase.resetInstance()
                 database = null
                 dao = null
-                
+
                 val storageContext = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
                     context.createDeviceProtectedStorageContext()
                 } else {
@@ -373,12 +361,12 @@ object ActivityLogManager {
                     packageName = context.packageName,
                     action = "Database autofixed after corruption. Backup saved to ${corruptedBackup.name}"
                 )
-                
+
                 synchronized(records) {
                     records.add(0, recoveryRecord)
                     _logs.value = records.toList()
                 }
-                
+
                 dao?.insert(ActivityLogRoom(
                     timestamp = recoveryRecord.timestamp,
                     appName = recoveryRecord.appName,
