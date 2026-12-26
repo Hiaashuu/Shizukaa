@@ -40,7 +40,6 @@ import timber.log.Timber
 class ServiceDoctorActivity : AppActivity() {
     private val uiState = mutableStateOf(ServiceDoctorUiState())
 
-    // A fix that throws (a dead or foreign server mid-call) logs and leaves the screen up.
     private val serviceScope =
         CoroutineScope(
             SupervisorJob() + Dispatchers.Main +
@@ -113,9 +112,9 @@ class ServiceDoctorActivity : AppActivity() {
 
     override fun onResume() {
         super.onResume()
-        // Also settable from Behavior › Notifications.
+
         showHelperNotificationsLevel()
-        // A reported failed fix is what brought the user here; the list below now shows it.
+
         af.shizuku.manager.utils.ShizukuIssues
             .clear(applicationContext, af.shizuku.manager.utils.ShizukuIssues.KEY_DOCTOR)
     }
@@ -155,7 +154,6 @@ class ServiceDoctorActivity : AppActivity() {
         serviceScope.cancel()
     }
 
-    /** Sets a secure setting to 0 (needs WRITE_SECURE_SETTINGS) and confirms it stuck. */
     private fun trySecureSettingOff(key: String): Boolean {
         if (!SettingsHelper.hasWriteSecureSettings(this)) return false
         return runCatching {
@@ -167,7 +165,7 @@ class ServiceDoctorActivity : AppActivity() {
     }
 
     private fun createFixAction(item: ServiceDoctor.CheckItem): (() -> Unit)? {
-        // The Wallet & Messages repair can also be run by hand when nothing is detected.
+
         if (item.ok && item.id != "wallet_integrity") return null
         return when (item.id) {
             "battery_optimization" -> {
@@ -272,7 +270,7 @@ class ServiceDoctorActivity : AppActivity() {
             "tcl_autostart" -> {
                 { SettingsPage.TCL.AutoStart.launch(this) }
             }
-            // Samsung's own switch: writing its settings key doesn't turn the feature off.
+
             "samsung_autoblocker", "samsung_max_restrictions" -> {
                 { SettingsPage.Samsung.AutoBlocker.launch(this) }
             }
@@ -346,11 +344,10 @@ class ServiceDoctorActivity : AppActivity() {
         }
     }
 
-    /** The split button's main half: the steps the checklist would start with, without asking. */
     private fun quickWalletRepair() {
         serviceScope.launch {
             val options = WalletRepair.options(withContext(Dispatchers.IO) { WalletRepair.scan() })
-            // Clearing Wallet signs the user out, so it only ever runs from the checklist.
+
             val steps = options.filter { it.checked && it.step != WalletRepair.Step.CLEAR_WALLET }.map { it.step }.toSet()
             if (steps.isEmpty()) showWalletFixDialog() else runWalletRepair(steps)
         }
@@ -495,10 +492,6 @@ class ServiceDoctorActivity : AppActivity() {
 
     private var lastDiagnostics: ServiceDoctor.DiagnosticResult? = null
 
-    /**
-     * "Fix all" lists the repairs it would run, each with a checkbox, so the user decides. What
-     * they uncheck is remembered here and by background self-healing.
-     */
     private fun chooseFixes() {
         val fixable = lastDiagnostics?.let { ServiceDoctor.fixableChecks(it) }.orEmpty()
         if (fixable.isEmpty()) {
@@ -536,7 +529,7 @@ class ServiceDoctorActivity : AppActivity() {
                         .filter { (_, box) -> box.isChecked }
                         .map { it.first.id }
                         .toSet()
-                // Keep earlier choices for repairs not on screen now; update the ones shown.
+
                 ServiceDoctor.setExcludedFixes(excluded - fixable.map { it.id }.toSet() + (fixable.map { it.id }.toSet() - picked))
                 if (picked.isNotEmpty()) performAutoHeal(picked)
             }.setNegativeButton(android.R.string.cancel, null)
