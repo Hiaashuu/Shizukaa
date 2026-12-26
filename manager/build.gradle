@@ -1,0 +1,367 @@
+import java.nio.file.Paths
+import org.gradle.process.ExecOperations
+import com.android.build.gradle.internal.tasks.CompileArtProfileTask
+
+plugins {
+    id "com.android.application"
+    id "org.jetbrains.kotlin.plugin.compose"
+    id "dev.rikka.tools.refine"
+    id "dev.rikka.tools.autoresconfig"
+    id "dev.rikka.tools.materialthemebuilder"
+    id "io.sentry.android.gradle"
+    id "org.jetbrains.kotlin.plugin.serialization"
+}
+
+android {
+    namespace = "af.shizuku.manager"
+    defaultConfig {
+        applicationId = "com.hiaashuu.shizukaa"
+        versionCode rootProject.ext.versionCode
+        versionName rootProject.ext.versionName
+        def sentryDsn = project.findProperty('SENTRY_DSN') ?: ''
+        buildConfigField "String", "SENTRY_DSN", "\"${sentryDsn}\""
+        manifestPlaceholders = [sentryDsn: sentryDsn]
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        multiDexEnabled true
+        multiDexKeepProguard = file("multidex-keep.pro")
+        externalNativeBuild {
+            cmake {
+                arguments = ["-DANDROID_STL=none", "-DANDROID_LD=lld", "-Wl,-z,max-page-size=16384"]
+            }
+        }
+    }
+    buildFeatures {
+        buildConfig = true
+        resValues = true
+        viewBinding = true
+        prefab = true
+        aidl = false
+        compose = true
+    }
+    signingConfigs {
+        maybeCreate("release")
+    }
+    flavorDimensions = ["distribution"]
+    productFlavors {
+        shizukaa {
+            dimension = "distribution"
+            applicationId = "com.hiaashuu.shizukaa"
+            resValue "string", "app_name", "Shizukaa"
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            debuggable = false
+            vcsInfo.include = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            signingConfig = signingConfigs.getByName("release")
+        }
+        debug {
+            minifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
+        }
+    }
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/jni/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
+
+    packagingOptions {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+        // Store dex uncompressed (and page-aligned) so ART can map it straight from the APK.
+        // The server runs from this APK via app_process and gets no app dexopt of its own:
+        // with deflated dex it had to inflate every classes*.dex into anonymous memory on each
+        // start (~1 s of class loading and tens of MB that end up in swap). Costs some APK size.
+        dex {
+            useLegacyPackaging = false
+        }
+        resources {
+            excludes += ["**"]
+        }
+    }
+    dependenciesInfo {
+        includeInApk = false
+    }
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+        // Uploaded to GitHub code scanning by the lint job in app.yml.
+        sarifReport = true
+    }
+    sourceSets {
+        main {
+            aidl.srcDirs = ["src/main/aidl"]
+        }
+    }
+}
+
+autoResConfig {
+    generatedClassFullName = "af.shizuku.manager.ShizukuLocales"
+    generateRes = false
+    generatedArrayFirstItem = "SYSTEM"
+    generateLocaleConfig = true
+}
+
+materialThemeBuilder {
+    themes {
+        shizuku {
+            primaryColor = "#3F51B5"
+            lightThemeFormat = "Theme.Material3Expressive.Light.%s"
+            lightThemeParent = "Theme.Material3Expressive.Light"
+            darkThemeFormat = "Theme.Material3Expressive.Dark.%s"
+            darkThemeParent = "Theme.Material3Expressive.Dark"
+        }
+        dynamic_colors_overlay {
+            dynamicColors = true
+            lightThemeFormat = "ThemeOverlay.Material3.DynamicColors.Light.Shizuku"
+            lightThemeParent = "ThemeOverlay.Material3.DynamicColors.Light"
+            darkThemeFormat = "ThemeOverlay.Material3.DynamicColors.Dark.Shizuku"
+            darkThemeParent = "ThemeOverlay.Material3.DynamicColors.Dark"
+        }
+    }
+    generatePalette = true
+    generateTextColors = true
+}
+
+def collapseReleaseResourceNames = tasks.register("collapseReleaseResourceNames") {
+    def aapt2 = Paths.get(project.android.sdkDirectory.path, "build-tools", project.android.buildToolsVersion, "aapt2")
+    def zip = Paths.get(project.buildDir.path, "intermediates",
+        "optimized_processed_res", "release", "optimizeReleaseResources", "resources-release-optimize.ap_")
+    doLast {
+        def optimized = new File("${zip}.opt")
+        def execOps = services.get(ExecOperations)
+        execOps.exec {
+            commandLine aapt2.toFile(), "optimize", "--collapse-resource-names",
+                "--resources-config-path", "aapt2-resources.cfg",
+                "-o", optimized, zip.toFile()
+            ignoreExitValue = false
+        }
+        if (optimized.exists()) {
+            delete(zip.toFile())
+            optimized.renameTo(zip.toFile())
+        }
+    }
+}
+
+afterEvaluate {
+    def optimizeReleaseResources = tasks.findByName("optimizeReleaseResources")
+    if (optimizeReleaseResources != null) {
+        optimizeReleaseResources.finalizedBy(collapseReleaseResourceNames)
+    }
+    
+    tasks.register("copyCompatApkRelease", Copy) {
+        dependsOn ":compat:assembleRelease"
+        // Use fileTree so we match both compat-release.apk (signed) and compat-release-unsigned.apk.
+        // The hardcoded filename was the root cause of the compat stub never being bundled on CI (#293).
+        from fileTree("${project(':compat').layout.buildDirectory.get().asFile}/outputs/apk/release") {
+            include "*.apk"
+        }
+        into "src/main/assets"
+        rename { "compat.apk" }
+    }
+
+    tasks.register("copyCompatApkDebug", Copy) {
+        dependsOn ":compat:assembleDebug"
+        from fileTree("${project(':compat').layout.buildDirectory.get().asFile}/outputs/apk/debug") {
+            include "*.apk"
+        }
+        into "src/main/assets"
+        rename { "compat.apk" }
+    }
+    
+    // The optional Dhizuku Compat add-on, bundled so it can be installed from Dhizuku Mode's settings.
+    tasks.register("copyDhizukuCompatApkRelease", Copy) {
+        dependsOn ":dhizuku-compat:assembleRelease"
+        from fileTree("${project(':dhizuku-compat').layout.buildDirectory.get().asFile}/outputs/apk/release") {
+            include "*.apk"
+        }
+        into "src/main/assets"
+        rename { "dhizuku_compat.apk" }
+    }
+
+    tasks.register("copyDhizukuCompatApkDebug", Copy) {
+        dependsOn ":dhizuku-compat:assembleDebug"
+        from fileTree("${project(':dhizuku-compat').layout.buildDirectory.get().asFile}/outputs/apk/debug") {
+            include "*.apk"
+        }
+        into "src/main/assets"
+        rename { "dhizuku_compat.apk" }
+    }
+
+    tasks.matching { it.name ==~ /pre.*ReleaseBuild|merge.*ReleaseAssets/ }.configureEach {
+        dependsOn("copyCompatApkRelease", "copyDhizukuCompatApkRelease", ":shell:assembleRelease")
+    }
+    tasks.matching { it.name ==~ /pre.*DebugBuild|merge.*DebugAssets/ }.configureEach {
+        dependsOn("copyCompatApkDebug", "copyDhizukuCompatApkDebug", ":shell:assembleDebug")
+    }
+}
+
+
+tasks.withType(CompileArtProfileTask.class).configureEach {
+    enabled = false
+}
+configurations.configureEach {
+    exclude group: "androidx.appcompat", module: "appcompat"
+    exclude group: "androidx.profileinstaller", module: "profileinstaller"
+}
+
+dependencies {
+    implementation libs.kotlinx.coroutines.core
+    implementation libs.kotlinx.coroutines.android
+    implementation libs.mavericks
+
+    implementation project(":server")
+    implementation project(":rish")
+    implementation project(":starter")
+    implementation project(":api")
+    implementation project(":provider")
+    implementation project(":database")
+    implementation project(":common")
+    api project(":core:ui")
+
+    implementation libs.hidden.compat
+    compileOnly libs.hidden.stub
+
+    implementation libs.androidx.browser
+    implementation libs.androidx.core.ktx
+    implementation libs.androidx.fragment.ktx
+    implementation libs.androidx.recyclerview
+    implementation libs.androidx.lifecycle.viewmodel.ktx
+    implementation libs.androidx.lifecycle.livedata.ktx
+    implementation libs.androidx.lifecycle.runtime.ktx
+    implementation libs.androidx.preference.ktx
+    implementation libs.androidx.work.runtime.ktx
+    implementation libs.androidx.activity.ktx
+    implementation libs.androidx.core.splashscreen
+    implementation libs.androidx.transition
+    implementation libs.androidx.dynamicanimation
+    implementation libs.androidx.interpolator
+    implementation libs.androidx.biometric
+
+    implementation libs.timber
+    implementation libs.coil
+    implementation libs.coil.network
+
+    implementation libs.koin.android
+    implementation libs.kotlinx.serialization.json
+    implementation libs.lottie
+    implementation libs.markwon.core
+
+    implementation libs.material
+
+    implementation libs.libsu.core
+    implementation libs.blurview
+    implementation libs.graphics.shapes
+    
+    implementation libs.rikkax.appcompat
+    implementation libs.rikkax.compatibility
+    implementation libs.rikkax.core
+    implementation libs.rikkax.material
+    implementation libs.rikkax.material.preference
+    implementation libs.rikkax.html.ktx
+    implementation libs.rikkax.recyclerview.adapter
+    implementation libs.rikkax.recyclerview.ktx
+    implementation libs.rikkax.insets
+    implementation libs.rikkax.layoutinflater
+    implementation libs.rikkax.simplemenu.preference
+    implementation libs.rikkax.lifecycle.resource
+
+    implementation libs.boringssl
+
+    implementation libs.libcxx
+    implementation libs.hiddenapibypass
+
+    implementation libs.bouncycastle.bcpkix
+    implementation "org.bouncycastle:bcprov-jdk18on:1.86"
+
+    implementation libs.appiconloader
+
+    implementation libs.sentry.android.core
+    implementation libs.sentry.android.fragment
+    implementation libs.sentry.android.timber
+    implementation libs.sentry.android.okhttp
+
+    testImplementation libs.kotest.runner.junit6
+    // Keeps every JUnit Platform artifact (launcher from Kotest, engine from vintage) on one version.
+    testImplementation platform(libs.junit.bom)
+    testImplementation libs.mockk
+    testImplementation libs.robolectric
+    testImplementation libs.kotlinx.coroutines.test
+    testImplementation libs.androidx.work.test
+    testImplementation libs.mavericks.testing
+    testImplementation libs.androidx.test.core
+    testImplementation "junit:junit:4.13.2"
+    // Real org.json so the layout codec runs in plain JVM tests (the android.jar one is a stub).
+    testImplementation "org.json:json:20260719"
+    // Runs the JUnit 4 (Robolectric) tests under useJUnitPlatform(); without it Gradle skips them.
+    testRuntimeOnly libs.junit.vintage.engine
+    androidTestImplementation "androidx.test.ext:junit:1.2.1"
+    androidTestImplementation "androidx.test:runner:1.6.2"
+    androidTestImplementation "androidx.test:rules:1.6.1"
+}
+
+android {
+    testOptions {
+        unitTests.all { t ->
+            t.useJUnitPlatform()
+            // MockK needs ByteBuddy's agent. Load it up front instead of self-attaching, which
+            // JDK 21 discourages and which fails outright on some JVMs (e.g. Termux on-device).
+            t.doFirst {
+                def bbAgent = t.classpath.find { it.name.startsWith("byte-buddy-agent") }
+                if (bbAgent != null) t.jvmArgs "-javaagent:${bbAgent}"
+            }
+        }
+        // Robolectric tests load the app's resources and manifest.
+        unitTests.includeAndroidResources = true
+    }
+}
+
+// refine registers its visitor with InstrumentationScope.ALL, which re-serializes every jar on
+// the unit-test runtime classpath while keeping META-INF signatures, so signed jars (conscrypt,
+// BouncyCastle) fail Robolectric with "SHA-256 digest error". Excluded entries are copied
+// byte-identically. Unit-test variants only, so the app's own build is unchanged.
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        ["org/conscrypt/**", "org/bouncycastle/**"].each { pattern ->
+            variant.unitTest?.instrumentation?.excludes?.addAll(pattern)
+        }
+    }
+}
+
+sentry {
+    includeProguardMapping = false
+    autoUploadProguardMapping = false
+    uploadNativeSymbols = false
+    includeNativeSources = false
+    includeSourceContext = false
+    ignoredBuildTypes = ["debug", "release"]
+
+    tracingInstrumentation {
+        enabled = false
+    }
+}
+
+tasks.configureEach { task ->
+    if (task.name.startsWith("uploadSentry") || task.name.contains("SentryProguard")) {
+        task.enabled = false
+    }
+}
+
+configurations.all {
+    resolutionStrategy {
+        force "org.bouncycastle:bcprov-jdk18on:1.86"
+        force "org.bouncycastle:bcpkix-jdk18on:1.86"
+        force "com.google.guava:guava:33.7.2-android"
+    }
+}
+
+apply from: rootProject.file("signing.gradle")
