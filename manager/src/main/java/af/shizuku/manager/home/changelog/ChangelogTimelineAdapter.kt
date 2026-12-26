@@ -35,9 +35,9 @@ sealed class TimelineRow {
         val toLabel: String,
         val headline: String,
         val tally: String,
-        /** Plain headlines of the newest features, shown as a short "what's new" list. */
+
         val highlights: List<String> = emptyList(),
-        /** Features beyond [highlights], for the "+N more" line. */
+
         val moreHighlights: Int = 0,
     ) : TimelineRow()
 
@@ -58,10 +58,9 @@ class ChangelogTimelineAdapter(
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     private var rows: List<TimelineRow> = emptyList()
     private val expandedTags = mutableSetOf<String>()
-    private val fullSections = mutableSetOf<String>() // "tag|kind" sections opened past the preview
-    private val openChanges = mutableSetOf<String>() // "tag|hash" changes whose detail is fully open
+    private val fullSections = mutableSetOf<String>()
+    private val openChanges = mutableSetOf<String>()
 
-    // Newest first; the installed release's place in it, for the update path on the rail.
     private var releaseOrder: List<String> = emptyList()
     private var installedPos = -1
 
@@ -73,14 +72,12 @@ class ChangelogTimelineAdapter(
         rows = newRows
         releaseOrder = newRows.filterIsInstance<TimelineRow.Release>().map { it.release.tag }
         val releaseRows = newRows.filterIsInstance<TimelineRow.Release>()
-        // The path to light runs up from where the user was (after an update) or from the installed
-        // release (update still pending).
+
         installedPos = releaseRows.indexOfFirst { it.release.isLeftOff }.takeIf { it >= 0 }
             ?: releaseRows.indexOfFirst { it.release.isInstalled }
         notifyDataSetChanged()
     }
 
-    /** Opens (or closes) every release card at once; the newest-release card stays open when collapsing. */
     fun setAllExpanded(expand: Boolean) {
         expandedTags.clear()
         if (expand) expandedTags.addAll(releaseOrder) else releaseOrder.firstOrNull()?.let { expandedTags.add(it) }
@@ -146,8 +143,6 @@ class ChangelogTimelineAdapter(
             }.also { if (view is TextView) view.setTextColor(fg) }
     }
 
-    // ---- Summary -----------------------------------------------------------------------------
-
     inner class SummaryHolder(
         v: View,
     ) : RecyclerView.ViewHolder(v) {
@@ -185,8 +180,6 @@ class ChangelogTimelineAdapter(
         }
     }
 
-    // ---- Release -----------------------------------------------------------------------------
-
     inner class ReleaseHolder(
         v: View,
     ) : RecyclerView.ViewHolder(v) {
@@ -220,7 +213,7 @@ class ChangelogTimelineAdapter(
             rail.isNewNode = r.isNew
             rail.setColors(outlineVariant, node, ColorUtils.setAlphaComponent(node, 0x33), primary)
             rail.setPulsing(r.isLatest && ShizukuSettings.isExpressiveAnimationsEnabled())
-            // Behind on updates: light the rail from the installed release up to the latest.
+
             val pos = releaseOrder.indexOf(r.tag)
             val behind = installedPos > 0 && pos >= 0
             rail.highlightAbove = behind && pos in 1..installedPos
@@ -296,7 +289,7 @@ class ChangelogTimelineAdapter(
                     }
                 badges.addView(tv)
             }
-            // Strongest first, at most two so a narrow sheet never wraps.
+
             val wanted = mutableListOf<Triple<Int, Int, Int>>()
             if (r.isLeftOff) wanted.add(Triple(R.string.changelog_badge_left_off, com.google.android.material.R.attr.colorSecondaryContainer, com.google.android.material.R.attr.colorOnSecondaryContainer))
             if (r.isInstalled) wanted.add(Triple(R.string.changelog_badge_installed, com.google.android.material.R.attr.colorTertiaryContainer, com.google.android.material.R.attr.colorOnTertiaryContainer))
@@ -342,7 +335,7 @@ class ChangelogTimelineAdapter(
                 }
             val bg =
                 if (bgAttr == com.google.android.material.R.attr.colorSurfaceContainerHighest) {
-                    // Neutral chip: one step above its card vanishes on AMOLED, so lift it with an onSurface wash.
+
                     ColorUtils.compositeColors(
                         ColorUtils.setAlphaComponent(color(card, com.google.android.material.R.attr.colorOnSurface), 0x24),
                         color(card, com.google.android.material.R.attr.colorSurfaceContainerHigh),
@@ -393,10 +386,6 @@ class ChangelogTimelineAdapter(
             return card
         }
 
-        /**
-         * One change as a scannable row: the headline always shows; the longer detail is two lines until
-         * the row is tapped. A change with no bold lead is the headline itself, clamped to three lines.
-         */
         private fun buildChange(
             inflater: LayoutInflater,
             parent: ViewGroup,
@@ -425,8 +414,7 @@ class ChangelogTimelineAdapter(
                 detail.text = InlineFormatter.format(split.detail!!, chipColor, density, onLink)
                 detail.movementMethod = linksOnly
             }
-            // linksOnly lets taps that miss a link fall through to the row; the movement method
-            // also marks the view clickable, which would swallow them again.
+
             headline.isClickable = false
             headline.isFocusable = false
             detail.isClickable = false
@@ -436,8 +424,6 @@ class ChangelogTimelineAdapter(
 
             val more = row.findViewById<TextView>(R.id.more)
 
-            // "Read more" only shows when the text is actually cut off, so a short note has no
-            // dead control; once open, "Show less" stays so the row can be closed again.
             fun updateMore(open: Boolean) {
                 if (open) {
                     more.text = more.context.getString(R.string.changelog_show_less)
@@ -458,7 +444,7 @@ class ChangelogTimelineAdapter(
             fun apply(open: Boolean) {
                 target.maxLines = if (open) Int.MAX_VALUE else collapsedLines
                 target.ellipsize = if (open) null else TextUtils.TruncateAt.END
-                // setMaxLines alone keeps the old layout, so no ellipsis drew and the cut was invisible.
+
                 target.text = target.text
                 target.isClickable = false
                 target.isFocusable = false
@@ -485,8 +471,6 @@ class ChangelogTimelineAdapter(
             return row
         }
     }
-
-    // ---- Footer (shimmer / retry) -----------------------------------------------------------
 
     inner class FooterHolder(
         v: View,
@@ -531,13 +515,12 @@ class ChangelogTimelineAdapter(
     }
 
     companion object {
-        // Headline rows are short, so a section can show more of them before "Show more".
+
         private const val PREVIEW_LIMIT = 9
         private const val PREVIEW_SIZE = 8
 
         private fun ctxOf(v: View) = v.context
 
-        /** Opens links but returns false for any other touch, so the row behind the text gets the tap. */
         private val linksOnly =
             object : LinkMovementMethod() {
                 override fun onTouchEvent(
@@ -561,7 +544,6 @@ class ChangelogTimelineAdapter(
         private val iso =
             SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
 
-        /** "2 days ago" for recent releases, a locale date otherwise; null when there is no date. */
         fun relativeDate(date: String): String? {
             if (date.isBlank()) return null
             val millis = synchronized(iso) { runCatching { iso.parse(date)?.time }.getOrNull() } ?: return null
