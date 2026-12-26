@@ -7,7 +7,6 @@ import java.io.StringWriter
 import java.text.SimpleDateFormat
 import java.util.*
 
-/** A crash kept in the history, for picking which ones go into a manual report. */
 data class LoggedCrash(
     val file: File,
     val timestamp: Long,
@@ -33,7 +32,6 @@ class CrashHandler(
             return File(base.filesDir, HISTORY_DIR)
         }
 
-        /** The last [HISTORY_MAX] crashes, newest first. last_crash.txt alone only held the latest. */
         fun getCrashHistory(context: Context): List<LoggedCrash> {
             val files = historyDir(context).listFiles { f -> f.name.startsWith("crash_") && f.name.endsWith(".txt") } ?: return emptyList()
             return files
@@ -79,10 +77,6 @@ class CrashHandler(
             return null
         }
 
-        /**
-         * Adds the Sentry event id to the crash just saved (last_crash.txt and the newest history
-         * entry, if written in the last minute). The sync script maps it to the Sentry issue.
-         */
         fun noteSentryEvent(
             context: Context,
             eventId: String,
@@ -136,12 +130,10 @@ class CrashHandler(
         try {
             saveCrashReport(thread, throwable)
         } catch (e: Exception) {
-            // Use android.util.Log, NOT Timber — Timber routes ERROR-level logs to Sentry,
-            // which would create a spurious FileNotFoundException event instead of the real crash.
+
             android.util.Log.w("CrashHandler", "Failed to save crash report: ${e.message}")
         }
 
-        // Call default handler (usually Sentry or Android system)
         defaultHandler?.uncaughtException(thread, throwable)
     }
 
@@ -164,7 +156,7 @@ class CrashHandler(
 
         try {
             val file = getCrashFile(context) ?: return
-            // cacheDir may not exist on fresh installs or after a storage mount issue
+
             val parent = file.parentFile
             if (parent != null) {
                 if (parent.exists() && !parent.isDirectory) {
