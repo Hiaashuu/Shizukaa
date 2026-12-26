@@ -10,15 +10,6 @@ import af.shizuku.common.util.UserHandleCompat
 import rikka.hidden.compat.ActivityManagerApis
 import rikka.shizuku.server.api.IContentProviderUtils
 
-/**
- * Implementation of ContinuityBridge using Android 15+ Handoff APIs.
- * 
- * This class provides cross-device continuity features using the official
- * Android Handoff framework when available (Android 15+ / API 35+), with fallback
- * mechanisms for older versions.
- * 
- * @see <a href="https://developer.android.com/about/versions/15/features">Android 15 Features</a>
- */
 class ContinuityBridgeImpl(private val allowed: java.util.function.BooleanSupplier) : IContinuityBridge.Stub() {
 
     override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
@@ -30,34 +21,21 @@ class ContinuityBridgeImpl(private val allowed: java.util.function.BooleanSuppli
         private const val HANDOFF_SERVICE_NAME = "handoff"
     }
 
-    /**
-     * Sync data to another device using Android's Continuity framework.
-     * 
-     * Implementation uses reflection to access hidden Handoff APIs on Android 15+.
-     * For older versions, this method returns false as continuity is not supported.
-     * 
-     * @param targetDeviceId The ID of the target device to sync data to
-     * @param key A key identifying the data being synced
-     * @param data Bundle containing the data to sync
-     * @return true if sync was successful, false otherwise
-     */
     override fun syncData(targetDeviceId: String?, key: String?, data: Bundle?): Boolean {
         if (targetDeviceId == null || key == null || data == null) {
             Log.w(TAG, "syncData called with null parameters")
             return false
         }
 
-        // Check Android version - Handoff API requires Android 15+ (API 35+)
-        if (android.os.Build.VERSION.SDK_INT < 35) { 
+        if (android.os.Build.VERSION.SDK_INT < 35) {
             Log.w(TAG, "Handoff API not available on Android ${android.os.Build.VERSION.SDK_INT}")
             return false
         }
 
         return try {
-            // Use Android 17+ Handoff API via reflection
+
             val handoffService = getHandoffService() ?: return false
-            
-            // Call syncData method on HandoffService
+
             val syncMethod = handoffService.javaClass.getMethod(
                 "syncData",
                 String::class.java,
@@ -71,14 +49,6 @@ class ContinuityBridgeImpl(private val allowed: java.util.function.BooleanSuppli
         }
     }
 
-    /**
-     * Register a listener for incoming continuity events.
-     * 
-     * This method registers an IBinder listener that will be notified of
-     * incoming handoff requests and continuity events from other devices.
-     * 
-     * @param listener IBinder listener to register for continuity events
-     */
     override fun registerContinuityListener(listener: IBinder?) {
         if (listener == null) {
             Log.w(TAG, "registerContinuityListener called with null listener")
@@ -86,10 +56,10 @@ class ContinuityBridgeImpl(private val allowed: java.util.function.BooleanSuppli
         }
 
         try {
-            // Link to death for cleanup when listener dies
+
             listener.linkToDeath({
                 Log.d(TAG, "Continuity listener died, cleaning up")
-                // Cleanup would happen here in a full implementation
+
             }, 0)
 
             if (android.os.Build.VERSION.SDK_INT >= 35) {
@@ -107,14 +77,6 @@ class ContinuityBridgeImpl(private val allowed: java.util.function.BooleanSuppli
         }
     }
 
-    /**
-     * List nearby devices that are eligible for handoff.
-     * 
-     * Uses Android's nearby device discovery to find devices running
-     * Shizuku+ that can participate in continuity operations.
-     * 
-     * @return List of device IDs eligible for handoff
-     */
     override fun listEligibleDevices(): List<String> {
         return try {
             if (android.os.Build.VERSION.SDK_INT >= 35) {
@@ -130,7 +92,6 @@ class ContinuityBridgeImpl(private val allowed: java.util.function.BooleanSuppli
                 }
             }
 
-            // Fallback: Check global settings via ContentProvider (no exec, works at shell UID)
             val userId = UserHandleCompat.getUserId(Binder.getCallingUid())
             val provider = ActivityManagerApis.getContentProviderExternal(
                 "settings", userId, null, "com.android.shell"
@@ -155,17 +116,6 @@ class ContinuityBridgeImpl(private val allowed: java.util.function.BooleanSuppli
         }
     }
 
-    /**
-     * Request a secure handoff of a task to another device.
-     * 
-     * Initiates a handoff request that transfers the current task state
-     * to the specified target device. The target device must be eligible
-     * (returned by listEligibleDevices) and running Shizuku+.
-     * 
-     * @param targetDeviceId The ID of the target device
-     * @param taskState Bundle containing the task state to transfer
-     * @return true if handoff request was successful, false otherwise
-     */
     override fun requestHandoff(targetDeviceId: String?, taskState: Bundle?): Boolean {
         if (targetDeviceId == null || taskState == null) {
             Log.w(TAG, "requestHandoff called with null parameters")
@@ -180,7 +130,6 @@ class ContinuityBridgeImpl(private val allowed: java.util.function.BooleanSuppli
         return try {
             val handoffService = getHandoffService() ?: return false
 
-            // Call requestHandoff method on HandoffService
             val handoffMethod = handoffService.javaClass.getMethod(
                 "requestHandoff",
                 String::class.java,
@@ -193,11 +142,6 @@ class ContinuityBridgeImpl(private val allowed: java.util.function.BooleanSuppli
         }
     }
 
-    /**
-     * Get the HandoffService instance via ServiceManager.
-     * 
-     * @return IBinder for HandoffService, or null if not available
-     */
     private fun getHandoffService(): android.os.IBinder? {
         return try {
             val serviceManagerClass = Class.forName("android.os.ServiceManager")
