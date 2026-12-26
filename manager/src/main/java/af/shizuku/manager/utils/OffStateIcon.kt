@@ -10,16 +10,6 @@ import androidx.dynamicanimation.animation.FloatPropertyCompat
 import androidx.dynamicanimation.animation.SpringAnimation
 import com.google.android.material.R as MaterialR
 
-/**
- * How an icon says "off" across the app (a switch row that's off, an app without access): it
- * shrinks a little and fades, and with Grayscale off icons (experimental) it also loses its
- * colour. Colour drains and returns with the same spring as the rest, so the icon previews the
- * state while it changes.
- *
- * The greyscale is a hardware layer with a saturation filter on the whole view (icon and its
- * shape behind it), so it never fights the icon's own tints; the layer is dropped again once the
- * icon is fully coloured.
- */
 object OffStateIcon {
     const val OFF_SCALE = 0.9f
     const val OFF_ALPHA = 0.6f
@@ -34,7 +24,6 @@ object OffStateIcon {
             ) = applySaturation(view, value)
         }
 
-    /** Sets the icon's on/off look, springing to it when [animate] (the setting's own animations decide the rest). */
     fun apply(
         icon: View,
         on: Boolean,
@@ -47,11 +36,10 @@ object OffStateIcon {
         val sameTarget = icon.getTag(R.id.tag_icon_off_state) == target
         icon.setTag(R.id.tag_icon_off_state, target)
         with(MotionUtils) {
-            // Flipping a switch animates the icon and then rebinds its row a frame later: a rebind
-            // to the state already being animated to leaves the animation running.
+
             if (!animate && sameTarget && icon.hasRunningSprings()) return
             if (!animate) {
-                // A spring still running from a recycled row's previous state would overwrite these.
+
                 icon.cancelAllSprings()
                 icon.scaleX = scale
                 icon.scaleY = scale
@@ -61,7 +49,7 @@ object OffStateIcon {
             }
             icon.springTo(SpringAnimation.SCALE_X, scale, MaterialR.attr.motionSpringFastSpatial)
             icon.springTo(SpringAnimation.SCALE_Y, scale, MaterialR.attr.motionSpringFastSpatial)
-            // Fades and colour use the effects spring: no overshoot past grey or full colour.
+
             icon.springTo(SpringAnimation.ALPHA, alpha, MaterialR.attr.motionSpringFastEffects)
             icon.springTo(Saturation, saturation, MaterialR.attr.motionSpringFastEffects)
         }
