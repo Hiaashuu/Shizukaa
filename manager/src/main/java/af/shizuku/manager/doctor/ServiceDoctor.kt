@@ -43,7 +43,7 @@ object ServiceDoctor {
         val autoFix: (suspend (Context) -> Boolean)? = null,
         val manualAction: ((Context) -> Unit)? = null,
         val tip: String? = null,
-        // False for a fix that is only wanted when the user taps it, never in background healing.
+
         val autoHeal: Boolean = true,
         val optional: Boolean = false,
         val actionLabelRes: Int? = null,
@@ -60,8 +60,7 @@ object ServiceDoctor {
         val resolvedCount: Int,
         val appliedFixes: List<String>,
         val remainingIssues: List<String>,
-        // Fixes that were tried and did not work; checks with no fix, or only a manual one, are
-        // not in here (some never pass on some devices).
+
         val failedFixes: List<String> = emptyList(),
     )
 
@@ -81,7 +80,6 @@ object ServiceDoctor {
             val checks = mutableListOf<CheckItem>()
             val tips = mutableListOf<String>()
 
-            // 1. Background protection (battery optimization + Samsung sleeping apps)
             val bgState = DeviceOptimizer.backgroundState(context)
             val isIgnoring = bgState == DeviceOptimizer.BackgroundState.PROTECTED
             val bgCanFix = !isIgnoring && (DeviceOptimizer.hasPrivilegedShell() || SettingsHelper.hasWriteSecureSettings(context))
@@ -105,7 +103,6 @@ object ServiceDoctor {
             )
             if (!isIgnoring) tips.add("• " + context.getString(R.string.doctor_tip_battery))
 
-            // 2. Wireless ADB
             val adbPort = EnvironmentUtils.getAdbTcpPort()
             val adbOk = adbPort > 0
             val hasSecure = SettingsHelper.hasWriteSecureSettings(context)
@@ -122,16 +119,13 @@ object ServiceDoctor {
                             af.shizuku.manager.utils.SettingsHelper
                                 .putGlobalSafely(ctx, "adb_wifi_enabled", 1)
                     },
-                    // Only when the user taps it. In background healing this turned USB and wireless
-                    // debugging back on right after the user switched them off for a banking or
-                    // ticket app that refuses to run with them on (#656, #677).
+
                     autoHeal = false,
                     tip = if (!adbOk && !EnvironmentUtils.isRooted()) "• " + context.getString(R.string.doctor_tip_adb) else null,
                 ),
             )
             if (!adbOk && !EnvironmentUtils.isRooted()) tips.add("• " + context.getString(R.string.doctor_tip_adb))
 
-            // 2b. Local Network Permission (Android 16+ / 17+)
             if (Build.VERSION.SDK_INT >= 36) {
                 val lnpGranted = LocalNetworkPermission.granted(context)
                 val lnpPermName = if (Build.VERSION.SDK_INT >= 37) "ACCESS_LOCAL_NETWORK" else "NEARBY_WIFI_DEVICES"
@@ -153,9 +147,6 @@ object ServiceDoctor {
                 if (!lnpGranted) tips.add("• " + context.getString(R.string.doctor_tip_local_network, lnpPermName))
             }
 
-            // 3. Root Access: information, never a problem. Most devices can't be rooted, and ADB
-            // mode does everything Shizuku+ needs. (Later: a device that can only be temp-rooted
-            // could be offered adaptive repair that uses it while it lasts.)
             val isRooted = EnvironmentUtils.isRooted()
             val rootGranted =
                 isRooted &&
@@ -180,13 +171,10 @@ object ServiceDoctor {
                 ),
             )
 
-            // 3b. Why recent starts failed (the most common causes in crash reports), with the
-            // repair that fits. Tap-only: these change how Shizuku+ connects.
             if (!ShizukuStateMachine.isRunning()) {
                 StartFailureLog.recent()?.let { recent -> startFailureCheck(context, recent)?.let(checks::add) }
             }
 
-            // 4. Shizuku Server
             val isRunning = ShizukuStateMachine.isRunning()
             val canRestartServer = !isRunning && (isRooted || adbOk)
             checks.add(
@@ -201,14 +189,11 @@ object ServiceDoctor {
                         delay(3000)
                         ShizukuStateMachine.isRunning()
                     },
-                    // Only when tapped. In background healing (run on every crash) this force-start
-                    // raced Watchdog's own restart into a second server and could raise an ADB
-                    // authorization dialog in the background. Restarts are Watchdog's job.
+
                     autoHeal = false,
                 ),
             )
 
-            // 5. Secure Settings (WRITE_SECURE_SETTINGS)
             val canAutoGrantSecure = !hasSecure && DeviceOptimizer.hasPrivilegedShell()
             checks.add(
                 CheckItem(
@@ -223,7 +208,6 @@ object ServiceDoctor {
                 ),
             )
 
-            // 5b. Accessibility (optional pairing helper)
             val isAccessibilityEnabled = SettingsHelper.isAccessibilityServiceEnabled(context, AdbPairingAccessibilityService::class.java)
             checks.add(
                 CheckItem(
@@ -235,16 +219,13 @@ object ServiceDoctor {
                     autoFix = { ctx ->
                         ctx.tryEnableAccessibilityAutomatically()
                     },
-                    // The pairing helper turns itself off a minute after Settings is left, so
-                    // enabling it whenever the server stopped only re-armed it, over and over.
-                    // Left to the user, who can allow it in Service Doctor.
+
                     autoHeal = ShizukuSettings.isDoctorHealPairingHelperEnabled(),
                     optional = true,
                     actionLabelRes = R.string.enable,
                 ),
             )
 
-            // 5c. Device Hardening & Doze Whitelisting
             val isHardeningActive = isIgnoring && hasSecure
             checks.add(
                 CheckItem(
@@ -257,7 +238,6 @@ object ServiceDoctor {
                 ),
             )
 
-            // 5d. Google Wallet, Messages (RCS) & Play Integrity: root traces Shizuku+ can cause.
             val wallet = WalletRepair.scan()
             val walletStatus =
                 when {
@@ -276,14 +256,13 @@ object ServiceDoctor {
                     ok = !wallet.any,
                     canAutoFix = wallet.hasFault && DeviceOptimizer.hasPrivilegedShell(),
                     autoFix = { ctx ->
-                        // Undoes the faults and refreshes; SU Bridge and Wallet's data are left to
-                        // the Service Doctor dialog, where the user picks them.
+
                         WalletRepair.run(ctx, WalletRepair.defaultSteps(WalletRepair.scan()), remember = false)
                         true
                     },
-                    // Turns off root-style settings the user chose; never behind their back.
+
                     autoHeal = false,
-                    // SU Bridge on its own is a choice: shown, not counted as a problem.
+
                     optional = !wallet.hasFault && wallet.suBridge,
                     actionLabelRes = if (wallet.any) null else R.string.doctor_button_run,
                     tip = if (wallet.any) "• " + context.getString(R.string.doctor_tip_wallet_integrity) else null,
@@ -291,7 +270,6 @@ object ServiceDoctor {
             )
             if (wallet.hasFault) tips.add("• " + context.getString(R.string.doctor_tip_wallet_integrity))
 
-            // 6. Xiaomi Restricted ADB + HyperOS background kill
             if (EnvironmentUtils.isXiaomi()) {
                 checks.add(
                     CheckItem(
@@ -318,7 +296,6 @@ object ServiceDoctor {
                 tips.add("• " + context.getString(R.string.doctor_tip_xiaomi_battery))
             }
 
-            // 6b. Oppo/OnePlus Restricted ADB (ColorOS/OxygenOS)
             if (EnvironmentUtils.isOppo() || EnvironmentUtils.isOnePlus()) {
                 checks.add(
                     CheckItem(
@@ -345,7 +322,6 @@ object ServiceDoctor {
                 tips.add("• " + context.getString(R.string.doctor_tip_oppo_battery))
             }
 
-            // 6c. TCL Device Polish
             if (EnvironmentUtils.isTCL()) {
                 checks.add(
                     CheckItem(
@@ -360,13 +336,9 @@ object ServiceDoctor {
                 tips.add("• " + context.getString(R.string.doctor_tip_tcl_background))
             }
 
-            // 7. Samsung Auto Blocker (One UI 6.1+)
             if (EnvironmentUtils.isSamsung()) {
                 val oneUi = EnvironmentUtils.getOneUiVersion()
 
-                // Auto Blocker is Samsung's own: writing its settings key only desyncs it, so the
-                // fix opens its screen. Unknown (unreadable) is a manual check with that button,
-                // never OK.
                 fun statusText(
                     state: SamsungAutoBlocker.State,
                     onText: Int,
@@ -407,7 +379,6 @@ object ServiceDoctor {
                 }
             }
 
-            // 8. Secondary User detection
             if (EnvironmentUtils.isSecondaryUser()) {
                 checks.add(
                     CheckItem(
@@ -422,9 +393,6 @@ object ServiceDoctor {
                 tips.add("• " + context.getString(R.string.doctor_tip_secure_folder))
             }
 
-            // 8b. SU Bridge — Android 16+ ADB mode limitation
-            // Excluded from Service Doctor fixes: SU Bridge is an optional root style setting.
-            // Only report informational status if SU Bridge is actively enabled by the user.
             if (Build.VERSION.SDK_INT >= 36 && ShizukuSettings.isSuBridgeEnabled()) {
                 val isAdbMode =
                     try {
@@ -452,7 +420,6 @@ object ServiceDoctor {
                 }
             }
 
-            // 9. Background Limits (Android 9+)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 val am = context.getSystemService(android.app.ActivityManager::class.java)
                 val isRestricted = am?.isBackgroundRestricted == true
@@ -469,7 +436,6 @@ object ServiceDoctor {
                 if (isRestricted) tips.add("• " + context.getString(R.string.doctor_tip_background_restricted))
             }
 
-            // 10. Phantom Process Killer (Android 12+)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 checks.add(
                     CheckItem(
@@ -498,7 +464,6 @@ object ServiceDoctor {
                 tips.add("• " + context.getString(R.string.doctor_tip_phantom_process))
             }
 
-            // 11. Samsung Auto Restart & Sleeping Apps
             if (EnvironmentUtils.isSamsung()) {
                 tips.add("• " + context.getString(R.string.doctor_tip_samsung_optimization))
                 tips.add("• " + context.getString(R.string.doctor_tip_samsung_sleeping))
@@ -564,7 +529,6 @@ object ServiceDoctor {
                 }
         }
 
-    /** Fixes the user unchecked in "Fix all"; background self-healing skips them too. */
     fun excludedFixes(): Set<String> = ShizukuSettings.getPreferences()?.getStringSet(KEY_EXCLUDED_FIXES, null)?.toSet() ?: emptySet()
 
     fun setExcludedFixes(ids: Set<String>) {
@@ -577,13 +541,8 @@ object ServiceDoctor {
 
     private const val KEY_EXCLUDED_FIXES = "doctor_excluded_fixes"
 
-    /** Checks "Fix all" can repair right now: failing, non-optional, with an automatic fix. */
     fun fixableChecks(diag: DiagnosticResult): List<CheckItem> = diag.checks.filter { !it.ok && !it.optional && it.canAutoFix && it.autoFix != null }
 
-    /**
-     * [tapped]: the user pressed "Fix all", so fixes kept out of background healing run too.
-     * [only]: the fixes the user picked; null means all of them except [excludedFixes].
-     */
     suspend fun autoHeal(
         context: Context,
         onProgress: ((step: String) -> Unit)? = null,
@@ -620,7 +579,6 @@ object ServiceDoctor {
                 }
             }
 
-            // Post-healing verification
             val postDiag = runFullDiagnostics(context)
             val resolvedCount = applied.size
 
@@ -646,7 +604,7 @@ object ServiceDoctor {
                             category = "shizuku.doctor"
                         },
                     )
-                    delay(1500) // Brief delay to let transient state settle
+                    delay(1500)
                     val report = autoHeal(context)
                     Timber.i("ServiceDoctor adaptive background healing: ${report.resolvedCount} fixed")
                     reportFailedFixes(context, report.failedFixes)
@@ -659,11 +617,6 @@ object ServiceDoctor {
         }
     }
 
-    /**
-     * Background self-healing could not fix [failed] (empty: everything it tried worked). Shown
-     * through the helper notifications when the user asked for it; a manual run is not reported,
-     * as its results are already on screen.
-     */
     fun reportFailedFixes(
         context: Context,
         failed: List<String>,
