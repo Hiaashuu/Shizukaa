@@ -122,7 +122,7 @@ fun AppProfilesScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            // Pill Search Bar
+
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = onSearchChange,
@@ -156,7 +156,6 @@ fun AppProfilesScreen(
                 ),
             )
 
-            // Filter Pills
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -198,7 +197,7 @@ fun AppProfilesScreen(
                     ),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    // Summary Card
+
                     item(key = "profile_summary") {
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
@@ -437,7 +436,6 @@ private fun AppProfileCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Full-width 3-way balanced pill selector
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
