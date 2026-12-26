@@ -4,11 +4,6 @@ import af.shizuku.manager.R
 import android.content.Context
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
-/**
- * After any settings restore: says plainly what a backup never brings back, so nobody wonders
- * why an app asks for access again or an API key is empty. [onDismissed] runs next (the held-back
- * privileged settings prompt), so the two dialogs never stack.
- */
 fun showRestoreSummary(
     context: Context,
     onDismissed: () -> Unit,
@@ -19,7 +14,7 @@ fun showRestoreSummary(
             run {
                 val base = context.getString(R.string.restore_summary_message)
                 val n = SettingsBackupManager.consumeRestoreNotes()
-                // The icon image is a file, not a setting, so a backup can't carry it to another install.
+
                 val iconImageMissing =
                     runCatching {
                         af.shizuku.manager.settings.IconStudioRenderer
