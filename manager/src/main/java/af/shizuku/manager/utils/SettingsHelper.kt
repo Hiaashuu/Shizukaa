@@ -18,11 +18,6 @@ object SettingsHelper {
         }
     }
 
-    /**
-     * Tests only: forces [isIgnoringBatteryOptimizations] to this value, so a scenario controls the
-     * exemption deterministically instead of through PowerManager's shadow (whose static map is
-     * shared across tests). Null defers to the real check.
-     */
     @Volatile
     @androidx.annotation.VisibleForTesting
     var isIgnoringBatteryOptimizationsForTesting: Boolean? = null
@@ -42,7 +37,6 @@ object SettingsHelper {
         lastInternalWifiOffElapsedMs.set(-1L)
     }
 
-    /** True shortly after Shizuku+ itself switched adb_wifi_enabled off (auto-disable, TCP guard). */
     fun wasRecentInternalWifiOff(windowMs: Long = 5_000L): Boolean {
         val at = lastInternalWifiOffElapsedMs.get()
         if (at < 0L) return false
@@ -50,15 +44,6 @@ object SettingsHelper {
         return age in 0L..windowMs
     }
 
-    /**
-     * Settings.Global write for the adb_* keys. Android 17 also wants MANAGE_DEBUGGING for these,
-     * which an app can't hold, so the direct write throws SecurityException even with
-     * WRITE_SECURE_SETTINGS. Falls back to `settings put global` through Shizuku (the shell user
-     * holds it) when the server is up.
-     *
-     * @return whether the value was written. On the main thread the shell fallback runs in the
-     * background and this returns false.
-     */
     fun putGlobalSafely(
         context: Context,
         key: String,
@@ -80,12 +65,6 @@ object SettingsHelper {
         return putGlobalViaShell(key, value)
     }
 
-    /**
-     * The Device Owner may change adb_enabled and adb_wifi_enabled through DevicePolicyManager
-     * without WRITE_SECURE_SETTINGS or a running service, which lets a Device Owner Shizuku+ bring
-     * wireless debugging back after a reboot. Limited to those two keys; Android may still refuse
-     * (newer releases, vendor firmware), so every failure is soft.
-     */
     private fun putGlobalAsDeviceOwner(
         context: Context,
         key: String,
@@ -103,14 +82,12 @@ object SettingsHelper {
         }
     }
 
-    /** Whether Shizuku+ itself is the Device Owner (Dhizuku mode). */
     fun isDeviceOwner(context: Context): Boolean =
         runCatching {
             (context.getSystemService(Context.DEVICE_POLICY_SERVICE) as android.app.admin.DevicePolicyManager)
                 .isDeviceOwnerApp(context.packageName)
         }.getOrDefault(false)
 
-    /** Whether this app can switch the adb settings itself: WRITE_SECURE_SETTINGS or Device Owner. */
     fun canToggleAdb(context: Context): Boolean = hasWriteSecureSettings(context) || isDeviceOwner(context)
 
     private fun putGlobalViaShell(
@@ -181,7 +158,6 @@ object SettingsHelper {
             return
         }
 
-        // 1. Automatic grant via Shizuku or Root if available
         autoGrantPrivileges(context)
         if (hasWriteSecureSettings(context)) {
             android.widget.Toast
@@ -190,7 +166,6 @@ object SettingsHelper {
             return
         }
 
-        // 2. Fallback: manual copy command dialog
         val command = "adb shell pm grant ${context.packageName} android.permission.WRITE_SECURE_SETTINGS"
         com.google.android.material.dialog
             .MaterialAlertDialogBuilder(context)
@@ -230,17 +205,11 @@ object SettingsHelper {
         try {
             launcher?.launch(intent) ?: context.startActivity(intent)
         } catch (_: IllegalStateException) {
-            // Launcher may be unregistered if the fragment was detached — fall back to startActivity
+
             context.startActivity(intent)
         }
     }
 
-    /**
-     * The battery-exemption request the notification's tap opens: the AOSP "ignore battery
-     * optimizations" dialog for this package, which grants exactly what the guard checks
-     * (PowerManager.isIgnoringBatteryOptimizations), on every device including Samsung. Carries
-     * FLAG_ACTIVITY_NEW_TASK so it works as a notification content intent, not just from an Activity.
-     */
     fun batteryExemptionIntent(context: Context): Intent =
         Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
             setData(Uri.parse("package:" + context.packageName))
