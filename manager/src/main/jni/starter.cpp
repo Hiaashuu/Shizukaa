@@ -34,12 +34,7 @@
 #define EXIT_FATAL_BINDER_BLOCKED_BY_SELINUX 10
 
 #define PACKAGE_NAME "com.hiaashuu.shizukaa"
-// This same starter.cpp is built into both the shizukuplus flavor (applicationId
-// com.hiaashuu.shizukaa) and the dropin flavor (applicationId moe.shizuku.privileged.api). When
-// invoked without --apk= (e.g. manually via `adb shell libshizuku.so`, the documented "start via
-// computer" command), the PACKAGE_NAME fallback below only ever queried the shizukuplus name,
-// so `pm path` always came back empty on a dropin install and start failed with
-// "can't get path of manager" even though the app was genuinely installed.
+
 #define PACKAGE_NAME_DROPIN "moe.shizuku.privileged.api"
 #define SERVER_NAME "shizuku_plus_server"
 #define SERVER_CLASS_PATH "rikka.shizuku.server.ShizukuService"
@@ -155,7 +150,7 @@ static void start_server(const char *path, const char *main_class, const char *p
                 dup2(fd, STDERR_FILENO);
                 if (fd > 2) close(fd);
             }
-            
+
             char ready = 1;
             write(fds[1], &ready, 1);
             close(fds[1]);
@@ -165,12 +160,12 @@ static void start_server(const char *path, const char *main_class, const char *p
         default: {
             close(fds[1]);
             char ready = 0;
-            
+
             struct pollfd pfd;
             pfd.fd = fds[0];
             pfd.events = POLLIN;
-            
-            int ret = poll(&pfd, 1, 5000); // 5 second timeout
+
+            int ret = poll(&pfd, 1, 5000);
             if (ret > 0) {
                 read(fds[0], &ready, 1);
             } else if (ret == 0) {
@@ -178,7 +173,7 @@ static void start_server(const char *path, const char *main_class, const char *p
             } else {
                 perrorf("warn: poll failed: %s\n", strerror(errno));
             }
-            
+
             close(fds[0]);
 
             if (ready == 1) {
@@ -309,7 +304,6 @@ int main(int argc, char *argv[]) {
     printf("info: starter begin\n");
     fflush(stdout);
 
-    // kill old server
     printf("info: killing old process...\n");
     fflush(stdout);
 
@@ -337,9 +331,6 @@ int main(int argc, char *argv[]) {
         fflush(stdout);
     }
 
-    // Run as `<app dir>/lib/<abi>/libshizuku.so` (the "start from computer" command passes no
-    // --apk=): the manager is the APK this starter shipped in. Asking `pm path` by name first would
-    // load whatever app holds the other flavor's package name as the server.
     if (apk_path.empty()) {
         char exe[PATH_MAX]{0};
         ssize_t n = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
