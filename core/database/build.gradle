@@ -27,7 +27,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-
     testOptions {
         unitTests {
             includeAndroidResources = true
@@ -45,7 +44,7 @@ dependencies {
 
     implementation project(":common")
     implementation project(":api")
-    
+
     implementation libs.androidx.core.ktx
     implementation libs.timber
     implementation libs.kotlinx.coroutines.core
@@ -53,10 +52,10 @@ dependencies {
     implementation libs.play.integrity
 
     testImplementation libs.kotest.runner.junit6
-    // Keeps every JUnit Platform artifact (launcher from Kotest, engine from vintage) on one version.
+
     testImplementation platform(libs.junit.bom)
     testImplementation libs.robolectric
-    // Runs the JUnit 4 tests (ActivityLogDaoTest) under useJUnitPlatform(); without it they're skipped.
+
     testRuntimeOnly libs.junit.vintage.engine
     testImplementation libs.kotlinx.coroutines.test
     testImplementation libs.androidx.test.core
