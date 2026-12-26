@@ -17,7 +17,6 @@ import androidx.annotation.StringRes
 import androidx.core.view.isVisible
 import com.google.android.material.color.MaterialColors
 
-/** How a pairing state reads: decides the icon tile's colour and the status word next to it. */
 enum class PairingTone(
     @StringRes val word: Int,
 ) {
@@ -32,10 +31,6 @@ class PairingAction(
     val run: () -> Unit,
 )
 
-/**
- * One designed pairing state. [key] names the situation: a new key cross-fades the panel in, and
- * entering a DONE or PROBLEM state plays its haptic once; the same key again only refreshes text.
- */
 data class PairingStateSpec(
     val key: String,
     @DrawableRes val icon: Int,
@@ -47,11 +42,6 @@ data class PairingStateSpec(
     val busy: Boolean = tone == PairingTone.WORKING,
 )
 
-/**
- * Renders [PairingStateSpec]s into pairing_state_panel. [inline] drops the card (inside a dialog,
- * which is already a surface) and shows both actions tonal, since the dialog's own OK is its one
- * filled action.
- */
 class PairingStatePanel private constructor(
     val binding: PairingStatePanelBinding,
     private val inline: Boolean,
@@ -76,7 +66,7 @@ class PairingStatePanel private constructor(
         if (inline) {
             binding.stateCard.setCardBackgroundColor(Color.TRANSPARENT)
             binding.stateCard.setContentPadding(0, 0, 0, 0)
-            // The dialog's own OK is the filled action; both panel actions stay tonal there.
+
             binding.statePrimary.backgroundTintList =
                 android.content.res.ColorStateList.valueOf(
                     MaterialColors.getColor(binding.statePrimary, com.google.android.material.R.attr.colorSecondaryContainer),
@@ -109,7 +99,7 @@ class PairingStatePanel private constructor(
         bindAction(binding.statePrimary, spec.primary)
         bindAction(binding.stateSecondary, spec.secondary)
         binding.stateActions.isVisible = spec.primary != null || spec.secondary != null
-        // Two buttons side by side don't fit at large font sizes or on narrow windows; stack them.
+
         val stacked = context.resources.configuration.fontScale >= 1.3f || context.resources.configuration.screenWidthDp < 360
         binding.stateActions.orientation = if (stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
         (binding.statePrimary.layoutParams as LinearLayout.LayoutParams).apply {
@@ -119,7 +109,7 @@ class PairingStatePanel private constructor(
         (binding.stateSecondary.layoutParams as LinearLayout.LayoutParams).width =
             if (stacked) ViewGroup.LayoutParams.MATCH_PARENT else ViewGroup.LayoutParams.WRAP_CONTENT
         if (stacked) {
-            // Primary first when stacked, so the main action is on top.
+
             if (binding.stateActions.indexOfChild(binding.statePrimary) != 0) {
                 binding.stateActions.removeView(binding.statePrimary)
                 binding.stateActions.addView(binding.statePrimary, 0)
@@ -194,8 +184,7 @@ class PairingStatePanel private constructor(
                 ?.mutate(),
         )
         IconStyleHelper.applyToStatusCardIcon(binding.stateIcon, pillColor = pill, tintColor = onPill)
-        // Like Home's status icon: a plain circle until pairing is done, then the user's chosen
-        // expressive shape (the morph plays in render()).
+
         (binding.stateIcon.background as? MorphShapeDrawable)?.progress = if (spec.tone == PairingTone.DONE) 1f else 0f
         binding.stateProgress.setIndicatorColor(onPill)
         val wordColor =
@@ -206,7 +195,6 @@ class PairingStatePanel private constructor(
         binding.stateWord.setTextColor(wordColor)
     }
 
-    // Reduced motion (animations off) skips straight to the new state.
     private fun crossFade(wasShowing: Boolean) {
         val content = binding.stateContent
         val duration = ShizukuSettings.scaledAnimationDuration(FADE_MS)
