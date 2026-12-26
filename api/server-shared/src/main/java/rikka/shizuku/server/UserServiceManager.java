@@ -49,7 +49,7 @@ public abstract class UserServiceManager {
 
     public PackageInfo ensureCallingPackageForUserService(String packageName, int appId, int userId) {
         @SuppressLint("UnsafeOptInUsageError")
-        PackageInfo packageInfo = Android17Compat.getPackageInfo(packageName, 0x00002000 /*PackageManager.MATCH_UNINSTALLED_PACKAGES*/, userId);
+        PackageInfo packageInfo = Android17Compat.getPackageInfo(packageName, 0x00002000 , userId);
         if (packageInfo == null || packageInfo.applicationInfo == null) {
             throw new SecurityException("unable to find package " + packageName);
         }
@@ -74,7 +74,6 @@ public abstract class UserServiceManager {
         String tag = options.getString(USER_SERVICE_ARG_TAG);
         String key = packageName + ":" + (tag != null ? tag : className);
 
-        // API < 13.1.4 will not send USER_SERVICE_ARG_REMOVE, true by default
         boolean remove = true;
         if (options.containsKey(USER_SERVICE_ARG_REMOVE)) {
             remove = options.getBoolean(USER_SERVICE_ARG_REMOVE);
@@ -92,16 +91,10 @@ public abstract class UserServiceManager {
         return 0;
     }
 
-    // Guards against Android's Cached Apps Freezer (12+): broadcastBinderReceived() delivers a
-    // oneway callback into packageName's own process, which may have backgrounded and been frozen
-    // between requesting the UserService and it becoming ready - silently dropping the callback
-    // ("sent binder code ... to frozen apps and got error -74", see #371). The temp allowlist
-    // clears OomAdjuster's freeze state for the UID (SHOULD_NOT_FREEZE_REASON_UID_ALLOWLISTED),
-    // not just Doze/App-Standby.
     private void whitelistBeforeCallback(String packageName, int userId) {
         try {
             DeviceIdleControllerApis.addPowerSaveTempWhitelistApp(packageName, 30 * 1000, userId,
-                    316/* PowerExemptionManager#REASON_SHELL */, "shell");
+                    316, "shell");
         } catch (Throwable e) {
             LOGGER.w(e, "Failed to add %s to power save temp whitelist before broadcastBinderReceived", packageName);
         }
@@ -275,12 +268,7 @@ public abstract class UserServiceManager {
         }
 
         if (entry == null) {
-            // A user-service process can attach with a token we no longer track: the record was
-            // already removed (app unbound / process killed), or the server restarted and lost its
-            // in-memory records while a previously-started process kept running and re-attached.
-            // This is an expected condition, not a caller error — throwing here only marshals the
-            // exception back across the binder and surfaces as a client crash (SHIZUKUPLUS-79).
-            // Log and drop the orphaned attach instead.
+
             LOGGER.w("attachUserService: unable to find token %s (stale or duplicate attach; ignoring)", token);
             return;
         }
