@@ -6,11 +6,6 @@ import androidx.room.RoomDatabase
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
-/**
- * Room database for activity logs.
- * 
- * This database stores activity log entries for tracking application actions.
- */
 @Database(
     entities = [ActivityLogRoom::class],
     version = 1,
@@ -18,9 +13,6 @@ import kotlin.concurrent.withLock
 )
 abstract class ActivityLogDatabase : RoomDatabase() {
 
-    /**
-     * Get the DAO for activity logs.
-     */
     abstract fun activityLogDao(): ActivityLogDao
 
     companion object {
@@ -31,12 +23,6 @@ abstract class ActivityLogDatabase : RoomDatabase() {
 
         private val lock = ReentrantLock()
 
-        /**
-         * Get the singleton instance of the database.
-         * 
-         * @param context Application context.
-         * @return The database instance.
-         */
         fun getInstance(context: Context): ActivityLogDatabase {
             return instance ?: lock.withLock {
                 instance ?: buildDatabase(context).also { instance = it }
@@ -48,9 +34,6 @@ abstract class ActivityLogDatabase : RoomDatabase() {
                 context, DATABASE_NAME, ActivityLogDatabase::class.java, "ActivityLogDatabase"
             )
 
-        /**
-         * Reset the singleton instance (useful for testing).
-         */
         fun resetInstance() {
             lock.withLock {
                 instance?.close()
