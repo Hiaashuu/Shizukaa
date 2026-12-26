@@ -24,8 +24,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 
-// Building blocks shared by the settings picker sheets, so they all look and behave alike.
-
 @Composable
 internal fun SheetHeader(
     title: String,
@@ -48,10 +46,6 @@ internal fun SheetSectionLabel(text: String) {
     )
 }
 
-/**
- * A full-width selectable row: icon in a tonal circle, title and optional subtitle, then
- * [trailing]. A [selected] row sits on the secondary container, as M3 lists mark a selection.
- */
 @Composable
 internal fun SheetRow(
     iconRes: Int,
