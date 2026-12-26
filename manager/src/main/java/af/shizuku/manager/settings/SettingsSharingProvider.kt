@@ -12,13 +12,6 @@ import android.net.Uri
 import android.os.Bundle
 import timber.log.Timber
 
-/**
- * Signature-protected ContentProvider allowing Drop-In (moe.shizuku.privileged.api) and
- * official ShizukuPlus (com.hiaashuu.shizukaa) to seamlessly share and sync configurations.
- *
- * Enforced by android:permission="af.shizuku.plus.permission.MANAGER" (signature level)
- * and verified against PackageManager signature matching.
- */
 class SettingsSharingProvider : ContentProvider() {
     companion object {
         const val METHOD_GET_SETTINGS = "getSettings"
