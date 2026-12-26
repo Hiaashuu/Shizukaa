@@ -2,7 +2,6 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-
     <af.shizuku.manager.settings.CollapsiblePreferenceCategory
         android:key="category_stock_shizuku_compat"
         android:title="@string/settings_root_category_stock_compat"
@@ -108,7 +107,6 @@
             app:infoTitle="@string/help_stealth_mode_title"
             app:infoDetail="@string/help_stealth_mode_detail" />
 
-        <!-- Expressive controls preview: the three mocking rows below as one button group. -->
         <af.shizuku.manager.settings.ConnectedToggleGroupPreference
             android:key="root_mocking_group"
             android:title="@string/settings_root_mocking_group_title"
@@ -210,7 +208,6 @@
             app:infoDetail="@string/help_dhizuku_detail"
             app:badgeType="device_owner" />
 
-        <!-- Only shown when app is active Device Owner; tapping clears DO status -->
         <Preference
             android:key="clear_device_owner"
             android:title="@string/settings_clear_device_owner"
@@ -218,8 +215,6 @@
             android:icon="@drawable/ic_delete_24"
             android:visible="false" />
 
-        <!-- Shown only while Shizuku+ is Device Owner, the real Dhizuku app isn't installed (the two
-             can't coexist) and the add-on isn't installed yet. -->
         <Preference
             android:key="install_dhizuku_compat"
             android:title="@string/settings_install_dhizuku_compat"
@@ -227,8 +222,6 @@
             android:icon="@drawable/ic_install_24"
             android:visible="false" />
 
-        <!-- Every app allowed to use Shizuku+ as its Dhizuku server, including ones allowed while
-             the Shizuku service was off (those aren't in the app list). -->
         <Preference
             android:key="dhizuku_allowed_apps"
             android:title="@string/settings_dhizuku_allowed_apps"
