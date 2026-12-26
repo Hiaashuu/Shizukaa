@@ -1,28 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- This app spoofs the stock Shizuku package name (moe.shizuku.privileged.api) so third-party
-         apps pass their "is Shizuku installed" checks; the real work is handled by the Shizuku+
-         manager (com.hiaashuu.shizukaa). -->
-
-    <!-- Package visibility (API 30+): the forwards below target com.hiaashuu.shizukaa by explicit
-         component. Without a <queries> entry that package is invisible on Android 11+, so the
-         startActivity()/sendBroadcast() forwards silently fail. -->
     <queries>
         <package android:name="com.hiaashuu.shizukaa" />
     </queries>
 
-    <!-- Define the permission every stock Shizuku-API client is hardcoded to
-         (ShizukuProvider.PERMISSION == moe.shizuku.manager.permission.API_V23). When the user
-         authorizes an app, the Shizuku+ server OS-grants this permission to it
-         (ShizukuService.updateFlagsForUid -> grantRuntimePermission), but that grant FAILS when no
-         installed package DEFINES the name — so an authorized third-party app's OS-level
-         checkSelfPermission(PERMISSION) stayed DENIED and it never recognized Shizuku+ (e.g. App Ops
-         managers via the Compat Hub). Defining it here — mirroring stock Shizuku's dangerous
-         permission — lets the server grant it, so authorized apps finally see the permission granted.
-         Collision-safe: this stub's package name IS moe.shizuku.privileged.api, so it can never be
-         installed alongside stock Shizuku (which owns the same definition), and the Plus manager
-         deliberately removes its own definition of this name. -->
     <permission-group
         android:name="moe.shizuku.manager.permission-group.API"
         android:icon="@drawable/ic_permission_hub"
@@ -61,9 +43,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- Shizuku API v11+ apps call ContentResolver.call() on authority
-             "moe.shizuku.privileged.api.shizuku" to retrieve the Shizuku binder.
-             This proxy forwards those calls to the real provider in the manager. -->
         <provider
             android:name=".ShizukuProviderProxy"
             android:authorities="moe.shizuku.privileged.api.shizuku"
