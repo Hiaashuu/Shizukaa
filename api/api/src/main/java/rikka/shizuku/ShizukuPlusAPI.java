@@ -36,42 +36,20 @@ import af.shizuku.server.IStorageProxy;
 import af.shizuku.server.IVirtualMachineManager;
 import af.shizuku.server.IWindowManagerPlus;
 
-/**
- * Shizuku+API — extended features available when the connected Shizuku server
- * is a Shizuku+ build with enhanced API enabled.
- *
- * <p>All methods that touch a remote binder are safe to call from any thread.
- * They return {@code null}/{@code false}/empty-list when Shizuku is not
- * connected, the enhanced API is not supported, or a transient IPC error occurs.
- */
 public class ShizukuPlusAPI {
     private static final String TAG = "Shizuku+API";
 
-    /** Timeout for blocking shell-command reads, in seconds. */
     private static final long SHELL_TIMEOUT_SECONDS = 30;
 
-    // -------------------------------------------------------------------------
-    // Core connection helpers
-    // -------------------------------------------------------------------------
-
-    /**
-     * Returns {@code true} if the connected server is a Shizuku+ build that
-     * has the enhanced API enabled. Safe to call from any thread.
-     */
     public static boolean isEnhancedApiSupported() {
         return Shizuku.isCustomApiEnabled();
     }
 
-    /**
-     * The sub-service only if it really is [descriptor]. An older or different server can hand back
-     * another interface at the same transaction code; calling into it throws "Binder invocation to
-     * an incorrect interface" (a SecurityException, not a RemoteException) in the client app.
-     */
     @Nullable
     private static <T extends android.os.IInterface> T checked(@Nullable T service, @NonNull String descriptor) {
         if (service == null) return null;
         try {
-            // Only a different, known descriptor is refused; a binder that reports none is trusted.
+
             String actual = service.asBinder().getInterfaceDescriptor();
             if (actual == null || actual.isEmpty() || descriptor.equals(actual)) return service;
             Log.w(TAG, "Server returned " + actual + " for " + descriptor + "; is it an older Shizuku+?");
@@ -81,10 +59,6 @@ public class ShizukuPlusAPI {
         return null;
     }
 
-    /**
-     * Returns a live {@link IShizukuService} proxy, or {@code null} if
-     * Shizuku is not connected or the binder has died.
-     */
     @Nullable
     private static IShizukuService getShizukuService() {
         try {
@@ -97,21 +71,12 @@ public class ShizukuPlusAPI {
         }
     }
 
-    /**
-     * Returns a live {@link IShizukuService} proxy only when the enhanced API
-     * is confirmed active, or {@code null} otherwise.
-     */
     @Nullable
     private static IShizukuService requirePlusService() {
         if (!isEnhancedApiSupported()) return null;
         return getShizukuService();
     }
 
-    // -------------------------------------------------------------------------
-    // Shell
-    // -------------------------------------------------------------------------
-
-    /** Result of a synchronous shell command execution. */
     public static class CommandResult {
         public final int exitCode;
         @NonNull public final String output;
@@ -126,33 +91,16 @@ public class ShizukuPlusAPI {
         public boolean isSuccess() { return exitCode == 0; }
     }
 
-    /**
-     * Execute a shell command string (via {@code sh -c}) through Shizuku and
-     * return the result synchronously. Blocks the calling thread for up to
-     * {@link #SHELL_TIMEOUT_SECONDS} seconds before returning an error result.
-     *
-     * <p>Do not call on the main thread.
-     */
     @NonNull
     public static CommandResult executeShell(@NonNull String command) {
         return executeShell(new String[]{"sh", "-c", command});
     }
 
-    /**
-     * Executes a detached privileged command that persists even after the calling app exits or disconnects (#531).
-     *
-     * @param command Shell command string to execute in detached background mode
-     * @return ShizukuRemoteProcess handle to the running process, or null if service is unavailable
-     */
     @Nullable
     public static ShizukuRemoteProcess executeShellDetached(@NonNull String command) {
         return executeShellDetached(new String[]{"sh", "-c", command}, null, null);
     }
 
-    /**
-     * Executes a detached privileged process with custom arguments, environment, and directory (#531).
-     * The spawned process is detached from the caller's lifecycle and will not be killed on caller death.
-     */
     @Nullable
     public static ShizukuRemoteProcess executeShellDetached(@NonNull String[] cmd, @Nullable String[] env, @Nullable String dir) {
         String[] detachedEnv;
@@ -165,16 +113,10 @@ public class ShizukuPlusAPI {
         return Shizuku.newProcess(cmd, detachedEnv, dir);
     }
 
-    /**
-     * Execute an argument array through Shizuku and return the result
-     * synchronously. Blocks up to {@link #SHELL_TIMEOUT_SECONDS} seconds.
-     *
-     * <p>Do not call on the main thread.
-     */
     @NonNull
     public static CommandResult executeShell(@NonNull String[] cmd) {
         try {
-            // newProcess is the correct public API surface for Shizuku shell execution.
+
             ShizukuRemoteProcess process = Shizuku.newProcess(cmd, null, null);
             if (process == null) {
                 return new CommandResult(-1, "", "Process creation returned null");
@@ -183,8 +125,6 @@ public class ShizukuPlusAPI {
             final StringBuilder output = new StringBuilder();
             final StringBuilder error  = new StringBuilder();
 
-            // Drain stderr on a parallel thread: if stdout fills the OS pipe
-            // buffer while we block reading it, stderr must drain or we deadlock.
             Thread stderrThread = new Thread(() -> {
                 try (BufferedReader r = new BufferedReader(
                         new InputStreamReader(process.getErrorStream(), StandardCharsets.UTF_8))) {
@@ -217,11 +157,6 @@ public class ShizukuPlusAPI {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Settings
-    // -------------------------------------------------------------------------
-
-    /** Wrappers for Android System settings (system / secure / global). */
     public static class Settings {
 
         public static boolean putSystem(@NonNull String key, @NonNull String value) {
@@ -252,11 +187,6 @@ public class ShizukuPlusAPI {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Package Manager
-    // -------------------------------------------------------------------------
-
-    /** Wrappers for package-manager operations via Shizuku. */
     public static class PackageManager {
 
         public static boolean installPackage(@NonNull String apkFilePath) {
@@ -272,11 +202,6 @@ public class ShizukuPlusAPI {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // OverlayManager — requires enhanced API
-    // -------------------------------------------------------------------------
-
-    /** Runtime resource overlay (RRO) management via the Plus AIDL. */
     public static class OverlayManager {
 
         @Nullable
@@ -335,7 +260,6 @@ public class ShizukuPlusAPI {
             return false;
         }
 
-        /** [Ghost Bridge] Prepares an OverlayFS shadow mount for rootless system modification simulation. */
         public static boolean prepareShadowMount(@NonNull String callingPackage, @NonNull String partition) {
             IOverlayManagerPlus s = getService();
             if (s != null) {
@@ -345,7 +269,6 @@ public class ShizukuPlusAPI {
             return false;
         }
 
-        /** [Samsung One UI 7+] Sets the active theme package via system settings. Pass null to clear. */
         public static boolean setActiveThemePackage(@Nullable String packageName) {
             IOverlayManagerPlus s = getService();
             if (s != null) {
@@ -356,11 +279,6 @@ public class ShizukuPlusAPI {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // ActivityManager — requires enhanced API
-    // -------------------------------------------------------------------------
-
-    /** Advanced Activity Manager operations. */
     public static class ActivityManager {
 
         @Nullable
@@ -395,11 +313,6 @@ public class ShizukuPlusAPI {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // WindowManager — requires enhanced API
-    // -------------------------------------------------------------------------
-
-    /** Window Manager and desktop-mode features. */
     public static class WindowManager {
 
         @Nullable
@@ -425,11 +338,6 @@ public class ShizukuPlusAPI {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // NetworkGovernor — requires enhanced API
-    // -------------------------------------------------------------------------
-
-    /** Privileged network and DNS management. */
     public static class NetworkGovernor {
 
         @Nullable
@@ -462,11 +370,6 @@ public class ShizukuPlusAPI {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // StatusBarGovernor — requires enhanced API
-    // -------------------------------------------------------------------------
-
-    /** Privileged status bar control: expand/collapse shade, click and manage Quick Settings tiles. */
     public static class StatusBarGovernor {
 
         @Nullable
@@ -527,11 +430,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "expandSettings", e); return false; }
         }
 
-        /**
-         * Add a tile to the Quick Settings panel.
-         * System tile specs: "wifi", "bt", "airplane", "dnd", "flashlight", "rotation", "nfc", "internet"
-         * Custom tile specs: "custom(com.pkg/.TileService)"
-         */
         public static boolean addTile(@NonNull String tileSpec) {
             IStatusBarGovernorPlus s = getService();
             if (s == null) return false;
@@ -539,7 +437,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "addTile " + tileSpec, e); return false; }
         }
 
-        /** Remove a tile from the Quick Settings panel. */
         public static boolean removeTile(@NonNull String tileSpec) {
             IStatusBarGovernorPlus s = getService();
             if (s == null) return false;
@@ -547,7 +444,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "removeTile " + tileSpec, e); return false; }
         }
 
-        /** Move a tile to a specific zero-based position in the QS panel. */
         public static boolean moveTileToPosition(@NonNull String tileSpec, int position) {
             IStatusBarGovernorPlus s = getService();
             if (s == null) return false;
@@ -556,11 +452,6 @@ public class ShizukuPlusAPI {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // AICore — requires enhanced API
-    // -------------------------------------------------------------------------
-
-    /** AI and screen-aware features (pixel inspection, input simulation, etc.). */
     public static class AICore {
 
         @Nullable
@@ -632,11 +523,6 @@ public class ShizukuPlusAPI {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Continuity — requires enhanced API
-    // -------------------------------------------------------------------------
-
-    /** Multi-device privileged continuity features. */
     public static class Continuity {
 
         @Nullable
@@ -656,11 +542,6 @@ public class ShizukuPlusAPI {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // VirtualMachine — requires enhanced API
-    // -------------------------------------------------------------------------
-
-    /** Android Virtualization Framework (AVF) / Microdroid VM management. */
     public static class VirtualMachine {
 
         @Nullable
@@ -716,11 +597,6 @@ public class ShizukuPlusAPI {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // StorageProxy — requires enhanced API
-    // -------------------------------------------------------------------------
-
-    /** Privileged file-system operations via the Plus storage bridge. */
     public static class StorageProxy {
 
         @Nullable
@@ -784,8 +660,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "openContentUri " + contentUri, e); return null; }
         }
 
-        /** Stream a gzip-compressed tar of {@code dirPath}. Pass {@code packageName} when
-         *  targeting a debuggable app's private data dir so run-as can be used. */
         @Nullable
         public static ParcelFileDescriptor tarDirectory(@NonNull String dirPath, @Nullable String packageName) {
             IStorageProxy s = getService();
@@ -794,8 +668,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "tarDirectory " + dirPath, e); return null; }
         }
 
-        /** Restore a tar archive stream into {@code destDirPath}. In ADB mode, uses run-as
-         *  {@code packageName} to restore directly as the app UID without requiring root chown. */
         public static boolean restoreTarDirectory(@NonNull String destDirPath, @Nullable String packageName, @NonNull ParcelFileDescriptor tarPfd) {
             IStorageProxy s = getService();
             if (s == null) return false;
@@ -804,12 +676,6 @@ public class ShizukuPlusAPI {
         }
     }
 
-
-    // -------------------------------------------------------------------------
-    // Dhizuku — Device Owner compatibility
-    // -------------------------------------------------------------------------
-
-    /** Dhizuku (Device Owner) compatibility layer exposed by the Plus server. */
     public static class Dhizuku {
 
         @Nullable
@@ -822,15 +688,6 @@ public class ShizukuPlusAPI {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // PackageGovernor — runtime permission management + privileged package ops
-    // -------------------------------------------------------------------------
-
-    /**
-     * Privileged package operations: runtime permission grant/revoke, user-scoped
-     * uninstall/restore for system apps, app suspension, and silent APK install.
-     * All available to the ADB/shell process without root.
-     */
     public static class PackageGovernor {
 
         @Nullable
@@ -908,7 +765,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "installApk " + apkPath, e); return false; }
         }
 
-        /** Returns true if the app has android:debuggable="true" (and can be accessed via run-as). */
         public static boolean isAppDebuggable(@NonNull String packageName) {
             IPackageGovernorPlus s = getService();
             if (s == null) return false;
@@ -916,7 +772,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "isAppDebuggable " + packageName, e); return false; }
         }
 
-        /** Returns true if the app declares android:allowBackup="true". */
         public static boolean isBackupAllowed(@NonNull String packageName) {
             IPackageGovernorPlus s = getService();
             if (s == null) return false;
@@ -924,7 +779,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "isBackupAllowed " + packageName, e); return false; }
         }
 
-        /** Returns the app's primary data directory (e.g. /data/data/com.example.app), or null. */
         @Nullable
         public static String getAppDataDir(@NonNull String packageName) {
             IPackageGovernorPlus s = getService();
@@ -934,15 +788,6 @@ public class ShizukuPlusAPI {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // DisplayTuner — display resolution and density override
-    // -------------------------------------------------------------------------
-
-    /**
-     * Override display resolution and DPI — the same as `adb shell wm size/density`,
-     * exposed as a clean IPC interface so apps under Shizuku can control display
-     * layout without requiring direct ADB access.
-     */
     public static class DisplayTuner {
 
         @Nullable
@@ -1004,10 +849,6 @@ public class ShizukuPlusAPI {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // AppInspector — non-obvious uid-2000-accessible data and observation APIs
-    // -------------------------------------------------------------------------
-
     public static class AppInspector {
 
         @Nullable
@@ -1018,7 +859,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "getAppInspector", e); return null; }
         }
 
-        /** Stream a raw ADB backup for packageName via 'bu backup' (works on Android ≤ 11). */
         @Nullable
         public static ParcelFileDescriptor backupViaSystemAgent(@NonNull String packageName) {
             IAppInspector s = getService();
@@ -1027,7 +867,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "backupViaSystemAgent " + packageName, e); return null; }
         }
 
-        /** Dump heap of a running process to an HPROF file. May fail without root on strict configs. */
         public static boolean dumpHeap(int pid, @NonNull String destPath) {
             IAppInspector s = getService();
             if (s == null) return false;
@@ -1035,7 +874,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "dumpHeap " + pid, e); return false; }
         }
 
-        /** Read recent logcat lines, filtered to packageName's process(es) if non-null. */
         @NonNull
         public static String readLogcat(@Nullable String packageName, int maxLines) {
             IAppInspector s = getService();
@@ -1047,7 +885,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "readLogcat", e); return ""; }
         }
 
-        /** List all file paths currently open by a process (/proc/<pid>/fd/ symlinks). */
         @NonNull
         public static List<String> getOpenFiles(int pid) {
             IAppInspector s = getService();
@@ -1059,7 +896,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "getOpenFiles " + pid, e); return Collections.emptyList(); }
         }
 
-        /** List exported content provider authorities for a package. */
         @NonNull
         public static List<String> getExportedProviders(@NonNull String packageName) {
             IAppInspector s = getService();
@@ -1071,7 +907,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "getExportedProviders " + packageName, e); return Collections.emptyList(); }
         }
 
-        /** Invoke a method on an exported content provider ('content call'). */
         @NonNull
         public static Bundle callContentProvider(@NonNull String uri, @Nullable String method, @Nullable String arg) {
             IAppInspector s = getService();
@@ -1083,7 +918,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "callContentProvider " + uri, e); return Bundle.EMPTY; }
         }
 
-        /** Query an exported content provider and return rows as Bundles. */
         @NonNull
         public static List<Bundle> queryContentProvider(@NonNull String uri, @Nullable String projection) {
             IAppInspector s = getService();
@@ -1095,7 +929,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "queryContentProvider " + uri, e); return Collections.emptyList(); }
         }
 
-        /** Get dumpsys output for a named service. Useful: 'package', 'meminfo', 'account', 'dropbox'. */
         @NonNull
         public static String getDumpsys(@NonNull String serviceName) {
             IAppInspector s = getService();
@@ -1107,11 +940,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "getDumpsys " + serviceName, e); return ""; }
         }
 
-        /**
-         * Read a whitelisted /proc/pid/ file.
-         * Allowed filenames: maps, status, cmdline, comm, oom_score, oom_adj,
-         * smaps_rollup, net/tcp, net/tcp6, net/unix, net/udp6.
-         */
         @NonNull
         public static String readProcFile(int pid, @NonNull String filename) {
             IAppInspector s = getService();
@@ -1123,7 +951,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "readProcFile " + pid + "/" + filename, e); return ""; }
         }
 
-        /** Return a Bundle mapping running app package names to their primary PID. */
         @NonNull
         public static Bundle getRunningAppPids() {
             IAppInspector s = getService();
@@ -1136,10 +963,6 @@ public class ShizukuPlusAPI {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // PrivilegedDataSource — SYSTEM_FIXED permission surface of uid 2000
-    // -------------------------------------------------------------------------
-
     public static class PrivilegedDataSource {
 
         @Nullable
@@ -1150,7 +973,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "getPrivilegedDataSource", e); return null; }
         }
 
-        /** Capture a screenshot as a PNG byte stream via READ_FRAME_BUFFER. */
         @Nullable
         public static ParcelFileDescriptor screenshotAsPfd() {
             IPrivilegedDataSource s = getService();
@@ -1159,7 +981,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "screenshotAsPfd", e); return null; }
         }
 
-        /** Synthesize a tap at device coordinates via INJECT_EVENTS. */
         public static boolean injectTap(int x, int y) {
             IPrivilegedDataSource s = getService();
             if (s == null) return false;
@@ -1167,7 +988,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "injectTap", e); return false; }
         }
 
-        /** Type text by injecting key events via INJECT_EVENTS. */
         public static boolean injectText(@NonNull String text) {
             IPrivilegedDataSource s = getService();
             if (s == null) return false;
@@ -1175,7 +995,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "injectText", e); return false; }
         }
 
-        /** Swipe gesture via INJECT_EVENTS. */
         public static boolean injectSwipe(int startX, int startY, int endX, int endY, int durationMs) {
             IPrivilegedDataSource s = getService();
             if (s == null) return false;
@@ -1183,7 +1002,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "injectSwipe", e); return false; }
         }
 
-        /** Press a key by keycode via INJECT_EVENTS. */
         public static boolean injectKeyEvent(int keyCode) {
             IPrivilegedDataSource s = getService();
             if (s == null) return false;
@@ -1191,11 +1009,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "injectKeyEvent", e); return false; }
         }
 
-        /**
-         * Query SMS messages. folder: "inbox", "sent", "draft", "outbox", "all".
-         * Bundle keys: address, body, date, read, type.
-         * Requires READ_SMS (SYSTEM_FIXED on uid 2000).
-         */
         @NonNull
         public static List<Bundle> getSmsMessages(@Nullable String folder, int maxCount) {
             IPrivilegedDataSource s = getService();
@@ -1207,7 +1020,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "getSmsMessages", e); return Collections.emptyList(); }
         }
 
-        /** Send an SMS via SEND_SMS (SYSTEM_FIXED on uid 2000). */
         public static boolean sendSms(@NonNull String recipient, @NonNull String body) {
             IPrivilegedDataSource s = getService();
             if (s == null) return false;
@@ -1215,10 +1027,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "sendSms", e); return false; }
         }
 
-        /**
-         * Query contacts. Bundle keys: name, phone.
-         * Requires READ_CONTACTS (SYSTEM_FIXED on uid 2000).
-         */
         @NonNull
         public static List<Bundle> getContacts(int maxCount) {
             IPrivilegedDataSource s = getService();
@@ -1230,10 +1038,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "getContacts", e); return Collections.emptyList(); }
         }
 
-        /**
-         * Query call log. Bundle keys: number, type, duration, date, cached_name.
-         * Requires READ_CALL_LOG (SYSTEM_FIXED on uid 2000).
-         */
         @NonNull
         public static List<Bundle> getCallLog(int maxCount) {
             IPrivilegedDataSource s = getService();
@@ -1245,10 +1049,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "getCallLog", e); return Collections.emptyList(); }
         }
 
-        /**
-         * Return phone identity: imei, meid, phone_number, network_operator, sim_serial, sim_operator.
-         * Requires READ_PHONE_STATE + READ_PHONE_NUMBERS (SYSTEM_FIXED on uid 2000).
-         */
         @NonNull
         public static Bundle getPhoneInfo() {
             IPrivilegedDataSource s = getService();
@@ -1260,10 +1060,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "getPhoneInfo", e); return Bundle.EMPTY; }
         }
 
-        /**
-         * Query calendar events. Bundle keys: title, description, start, end, location.
-         * Requires READ_CALENDAR (SYSTEM_FIXED on uid 2000).
-         */
         @NonNull
         public static List<Bundle> getCalendarEvents(int maxCount) {
             IPrivilegedDataSource s = getService();
@@ -1275,10 +1071,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "getCalendarEvents", e); return Collections.emptyList(); }
         }
 
-        /**
-         * List all accounts. Bundle keys: name, type.
-         * Requires GET_ACCOUNTS (SYSTEM_FIXED on uid 2000).
-         */
         @NonNull
         public static List<Bundle> getAccounts() {
             IPrivilegedDataSource s = getService();
@@ -1290,11 +1082,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "getAccounts", e); return Collections.emptyList(); }
         }
 
-        /**
-         * Get last known GPS fix. Bundle keys: provider, latitude, longitude, accuracy,
-         * altitude, speed, bearing, time.
-         * Requires ACCESS_FINE_LOCATION (SYSTEM_FIXED on uid 2000).
-         */
         @NonNull
         public static Bundle getLastKnownLocation() {
             IPrivilegedDataSource s = getService();
@@ -1306,10 +1093,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "getLastKnownLocation", e); return Bundle.EMPTY; }
         }
 
-        /**
-         * Set AppOps mode for a package. mode: "allow", "deny", "ignore", "default".
-         * Requires MANAGE_APP_OPS_MODES (install-time grant on uid 2000).
-         */
         public static boolean setAppOpsMode(@NonNull String packageName, @NonNull String op,
                 @NonNull String mode) {
             IPrivilegedDataSource s = getService();
@@ -1318,7 +1101,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "setAppOpsMode", e); return false; }
         }
 
-        /** Get AppOps mode for a package/op pair. Returns "allow"/"deny"/"ignore"/"default"/""  */
         @NonNull
         public static String getAppOpsMode(@NonNull String packageName, @NonNull String op) {
             IPrivilegedDataSource s = getService();
@@ -1330,10 +1112,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "getAppOpsMode", e); return ""; }
         }
 
-        /**
-         * Dismiss the keyguard (unlock screen).
-         * Requires CONTROL_KEYGUARD (install-time grant on uid 2000).
-         */
         public static boolean dismissKeyguard() {
             IPrivilegedDataSource s = getService();
             if (s == null) return false;
@@ -1341,11 +1119,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "dismissKeyguard", e); return false; }
         }
 
-        /**
-         * List saved WiFi networks including PSK passwords.
-         * Bundle keys: ssid, bssid, key_mgmt, psk.
-         * Requires READ_WIFI_CREDENTIAL (install-time grant on uid 2000).
-         */
         @NonNull
         public static List<Bundle> getSavedWifiNetworks() {
             IPrivilegedDataSource s = getService();
@@ -1357,10 +1130,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "getSavedWifiNetworks", e); return Collections.emptyList(); }
         }
 
-        /**
-         * Read the current clipboard content.
-         * Requires READ_CLIPBOARD_IN_BACKGROUND (install-time grant on uid 2000).
-         */
         @NonNull
         public static String getClipboard() {
             IPrivilegedDataSource s = getService();
@@ -1372,10 +1141,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "getClipboard", e); return ""; }
         }
 
-        /**
-         * Write plain text to the system clipboard.
-         * Shell's uid 2000 is whitelisted to write the clipboard without being in the foreground.
-         */
         public static boolean setClipboard(@NonNull String text) {
             IPrivilegedDataSource s = getService();
             if (s == null) return false;
@@ -1383,10 +1148,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "setClipboard", e); return false; }
         }
 
-        /**
-         * Get all current notifications with full content (--noredact).
-         * Requires DUMP (install-time grant on uid 2000).
-         */
         @NonNull
         public static String getNotifications() {
             IPrivilegedDataSource s = getService();
@@ -1399,10 +1160,6 @@ public class ShizukuPlusAPI {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // BackupRestorePlus — backup/restore operations for root-app compatibility
-    // -------------------------------------------------------------------------
-
     public static class BackupRestorePlus {
 
         @Nullable
@@ -1413,10 +1170,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "getBackupRestorePlus", e); return null; }
         }
 
-        /**
-         * List installed packages with metadata. Each Bundle has: packageName, versionCode,
-         * sourceDir, isSystem. includeSystem=false returns only user-installed apps.
-         */
         @NonNull
         public static List<Bundle> listInstalledPackages(boolean includeSystem) {
             IBackupRestorePlus s = getService();
@@ -1428,7 +1181,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "listInstalledPackages", e); return Collections.emptyList(); }
         }
 
-        /** Return all APK paths (base + splits) for a package. Shell can read /data/app/. */
         @NonNull
         public static List<String> getApkPaths(@NonNull String packageName) {
             IBackupRestorePlus s = getService();
@@ -1440,7 +1192,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "getApkPaths " + packageName, e); return Collections.emptyList(); }
         }
 
-        /** Stream the base APK as a PFD. */
         @Nullable
         public static ParcelFileDescriptor streamApk(@NonNull String packageName) {
             IBackupRestorePlus s = getService();
@@ -1449,10 +1200,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "streamApk " + packageName, e); return null; }
         }
 
-        /**
-         * Get disk usage sourced from dumpsys diskstats.
-         * Bundle keys: codeBytes, dataBytes, cacheBytes. Values are -1 on failure.
-         */
         @NonNull
         public static Bundle getAppDataSize(@NonNull String packageName) {
             IBackupRestorePlus s = getService();
@@ -1464,7 +1211,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "getAppDataSize " + packageName, e); return Bundle.EMPTY; }
         }
 
-        /** Force-stop an app before backup to flush all open database transactions. */
         public static boolean forceStop(@NonNull String packageName) {
             IBackupRestorePlus s = getService();
             if (s == null) return false;
@@ -1472,7 +1218,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "forceStop " + packageName, e); return false; }
         }
 
-        /** Clear all app data (pm clear). Call before restoring to a clean state. */
         public static boolean clearAppData(@NonNull String packageName) {
             IBackupRestorePlus s = getService();
             if (s == null) return false;
@@ -1480,11 +1225,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "clearAppData " + packageName, e); return false; }
         }
 
-        /**
-         * Stream an ADB backup via 'bu backup'. Only works on Android ≤ 11 (API 31).
-         * Output is an ADB backup stream (parseable with ABE/abe.jar).
-         * Returns null on Android 12+ or if backup is not allowed.
-         */
         @Nullable
         public static ParcelFileDescriptor backupAppData(@NonNull String packageName,
                 boolean includeApk, boolean includeShared) {
@@ -1494,10 +1234,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "backupAppData " + packageName, e); return null; }
         }
 
-        /**
-         * Feed an ADB backup stream to 'bu restore'. Only works on Android ≤ 11.
-         * The PFD must contain a valid ADB backup stream from backupAppData().
-         */
         public static boolean restoreAppData(@NonNull ParcelFileDescriptor backupStream) {
             IBackupRestorePlus s = getService();
             if (s == null) return false;
@@ -1505,7 +1241,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "restoreAppData", e); return false; }
         }
 
-        /** Stream a gzip tar of /sdcard/Android/data/<pkg>/. Shell has unrestricted external access. */
         @Nullable
         public static ParcelFileDescriptor backupExternalData(@NonNull String packageName) {
             IBackupRestorePlus s = getService();
@@ -1514,7 +1249,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "backupExternalData " + packageName, e); return null; }
         }
 
-        /** Extract a tar.gz into /sdcard/Android/data/<pkg>/. */
         public static boolean restoreExternalData(@NonNull String packageName,
                 @NonNull ParcelFileDescriptor tarStream) {
             IBackupRestorePlus s = getService();
@@ -1523,10 +1257,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "restoreExternalData " + packageName, e); return false; }
         }
 
-        /**
-         * Create a PackageInstaller session for streaming APK install.
-         * Returns the session ID (≥ 0), or -1 on failure.
-         */
         public static int createInstallSession(@NonNull String packageName) {
             IBackupRestorePlus s = getService();
             if (s == null) return -1;
@@ -1534,10 +1264,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "createInstallSession " + packageName, e); return -1; }
         }
 
-        /**
-         * Write APK data from a PFD into an open install session.
-         * splitName: "base.apk" for the base APK, or the split name.
-         */
         public static boolean writeApkToSession(int sessionId, @NonNull String splitName,
                 @NonNull ParcelFileDescriptor apkData) {
             IBackupRestorePlus s = getService();
@@ -1546,7 +1272,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "writeApkToSession", e); return false; }
         }
 
-        /** Commit an install session to complete installation. */
         public static boolean commitInstallSession(int sessionId) {
             IBackupRestorePlus s = getService();
             if (s == null) return false;
@@ -1554,7 +1279,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "commitInstallSession", e); return false; }
         }
 
-        /** Abandon (cancel) an install session. */
         public static void abandonInstallSession(int sessionId) {
             IBackupRestorePlus s = getService();
             if (s == null) return;
@@ -1562,10 +1286,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "abandonInstallSession", e); }
         }
 
-        /**
-         * Get runtime permission state for a package. Each Bundle: name, granted.
-         * Useful for preserving permission state across reinstall/restore.
-         */
         @NonNull
         public static List<Bundle> getPermissionState(@NonNull String packageName) {
             IBackupRestorePlus s = getService();
@@ -1577,10 +1297,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "getPermissionState " + packageName, e); return Collections.emptyList(); }
         }
 
-        /**
-         * Re-grant permissions after restore. Returns the count of permissions granted.
-         * Only entries with granted=true are processed.
-         */
         public static int restorePermissions(@NonNull String packageName,
                 @NonNull List<Bundle> permissions) {
             IBackupRestorePlus s = getService();
@@ -1589,7 +1305,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "restorePermissions " + packageName, e); return 0; }
         }
 
-        /** Check if Android BackupManager is enabled. */
         public static boolean isBackupEnabled() {
             IBackupRestorePlus s = getService();
             if (s == null) return false;
@@ -1597,7 +1312,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "isBackupEnabled", e); return false; }
         }
 
-        /** Request a BackupManager backup for a package via 'bmgr backup'. */
         public static boolean requestBmgrBackup(@NonNull String packageName) {
             IBackupRestorePlus s = getService();
             if (s == null) return false;
@@ -1605,7 +1319,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "requestBmgrBackup " + packageName, e); return false; }
         }
 
-        /** List backup sets from the active BackupManager transport. Bundle keys: token, name. */
         @NonNull
         public static List<Bundle> listBmgrBackupSets() {
             IBackupRestorePlus s = getService();
@@ -1617,7 +1330,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "listBmgrBackupSets", e); return Collections.emptyList(); }
         }
 
-        /** Return the active BackupManager transport name. */
         @NonNull
         public static String getActiveBackupTransport() {
             IBackupRestorePlus s = getService();
@@ -1629,10 +1341,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "getActiveBackupTransport", e); return ""; }
         }
 
-        /**
-         * Dump all settings from a namespace ("global", "secure", "system").
-         * Returns a Bundle where each key is a setting name and value is the setting value.
-         */
         @NonNull
         public static Bundle dumpSettings(@NonNull String namespace) {
             IBackupRestorePlus s = getService();
@@ -1644,10 +1352,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "dumpSettings " + namespace, e); return Bundle.EMPTY; }
         }
 
-        /**
-         * Restore settings to a namespace. Shell has WRITE_SECURE_SETTINGS.
-         * Returns the count of settings successfully restored.
-         */
         public static int restoreSettings(@NonNull String namespace, @NonNull Bundle settings) {
             IBackupRestorePlus s = getService();
             if (s == null) return 0;
@@ -1655,7 +1359,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "restoreSettings " + namespace, e); return 0; }
         }
 
-        /** Stream a gzip-compressed tar of /sdcard/Android/obb/<pkg>/. Null if directory absent. */
         @Nullable
         public static ParcelFileDescriptor backupObbData(@NonNull String packageName) {
             IBackupRestorePlus s = getService();
@@ -1664,7 +1367,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "backupObbData " + packageName, e); return null; }
         }
 
-        /** Extract a gzip-compressed tar into /sdcard/Android/obb/<pkg>/. */
         public static boolean restoreObbData(@NonNull String packageName, @NonNull ParcelFileDescriptor tarStream) {
             IBackupRestorePlus s = getService();
             if (s == null) return false;
@@ -1672,11 +1374,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "restoreObbData " + packageName, e); return false; }
         }
 
-        /**
-         * Detailed per-package metadata from pm dump. Keys: versionName, versionCode,
-         * targetSdk, minSdk, uid, dataDir, nativeLibDir, isSystem, isDebuggable,
-         * allowBackup, firstInstallTime, lastUpdateTime.
-         */
         @NonNull
         public static Bundle getPackageMetadata(@NonNull String packageName) {
             IBackupRestorePlus s = getService();
@@ -1688,10 +1385,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "getPackageMetadata " + packageName, e); return Bundle.EMPTY; }
         }
 
-        /**
-         * List all APK files for a package (base + splits). Each Bundle has:
-         * fileName (String), path (String), size (long).
-         */
         @NonNull
         public static List<Bundle> listApkSplits(@NonNull String packageName) {
             IBackupRestorePlus s = getService();
@@ -1703,10 +1396,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "listApkSplits " + packageName, e); return java.util.Collections.emptyList(); }
         }
 
-        /**
-         * Stream a specific APK split by file name (e.g. "base.apk",
-         * "split_config.arm64_v8a.apk"). Use listApkSplits() to get valid names.
-         */
         @Nullable
         public static ParcelFileDescriptor streamApkSplit(@NonNull String packageName, @NonNull String fileName) {
             IBackupRestorePlus s = getService();
@@ -1715,7 +1404,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "streamApkSplit " + packageName + "/" + fileName, e); return null; }
         }
 
-        /** Freeze (pm disable-user) an app. Frozen apps don't run or appear in the launcher. */
         public static boolean freezeApp(@NonNull String packageName) {
             IBackupRestorePlus s = getService();
             if (s == null) return false;
@@ -1723,7 +1411,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "freezeApp " + packageName, e); return false; }
         }
 
-        /** Unfreeze (pm enable) a previously frozen app. */
         public static boolean unfreezeApp(@NonNull String packageName) {
             IBackupRestorePlus s = getService();
             if (s == null) return false;
@@ -1731,7 +1418,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "unfreezeApp " + packageName, e); return false; }
         }
 
-        /** Returns true if the app is currently disabled/frozen for the current user. */
         public static boolean isAppFrozen(@NonNull String packageName) {
             IBackupRestorePlus s = getService();
             if (s == null) return false;
@@ -1739,11 +1425,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "isAppFrozen " + packageName, e); return false; }
         }
 
-        /**
-         * Insert SMS messages into the Telephony database. Each Bundle needs:
-         * address (String), body (String), date (long), type (int: 1=inbox/2=sent),
-         * read (int: 0=unread/1=read). Returns count inserted.
-         */
         public static int insertSmsMessages(@NonNull List<Bundle> messages) {
             IBackupRestorePlus s = getService();
             if (s == null) return 0;
@@ -1751,7 +1432,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "insertSmsMessages", e); return 0; }
         }
 
-        /** Revoke a single runtime permission from a package. */
         public static boolean revokeRuntimePermission(@NonNull String packageName, @NonNull String permission) {
             IBackupRestorePlus s = getService();
             if (s == null) return false;
@@ -1759,7 +1439,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "revokeRuntimePermission", e); return false; }
         }
 
-        /** Grant a single runtime permission to a package. */
         public static boolean grantRuntimePermission(@NonNull String packageName, @NonNull String permission) {
             IBackupRestorePlus s = getService();
             if (s == null) return false;
@@ -1767,8 +1446,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "grantRuntimePermission", e); return false; }
         }
     }
-
-    // ── ApkPatcher — temp-debug APK trick for non-root app data access ────────
 
     public static class ApkPatcher {
 
@@ -1779,10 +1456,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "getApkPatcher", e); return null; }
         }
 
-        /**
-         * Patch the installed APK to be debuggable and reinstall (data preserved).
-         * After success, run-as <pkg> works, enabling data backup via streamDataDir.
-         */
         public static boolean prepareTempDebug(@NonNull String packageName) {
             IApkPatcher s = getService();
             if (s == null) return false;
@@ -1790,10 +1463,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "prepareTempDebug " + packageName, e); return false; }
         }
 
-        /**
-         * Stream /data/data/<pkg>/ as a gzip-compressed tar.
-         * Only valid after prepareTempDebug(). Returns null on failure.
-         */
         @Nullable
         public static ParcelFileDescriptor streamDataDir(@NonNull String packageName) {
             IApkPatcher s = getService();
@@ -1802,10 +1471,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "streamDataDir " + packageName, e); return null; }
         }
 
-        /**
-         * Restore a gzip-compressed tar into /data/data/<pkg>/.
-         * Only valid after prepareTempDebug().
-         */
         public static boolean restoreDataDir(@NonNull String packageName, @NonNull ParcelFileDescriptor tarStream) {
             IApkPatcher s = getService();
             if (s == null) return false;
@@ -1813,10 +1478,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "restoreDataDir " + packageName, e); return false; }
         }
 
-        /**
-         * Reinstall the original APK, restoring the app to its pre-patch state.
-         * App data survives. Removes temp files.
-         */
         public static boolean restoreOriginal(@NonNull String packageName) {
             IApkPatcher s = getService();
             if (s == null) return false;
@@ -1824,10 +1485,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "restoreOriginal " + packageName, e); return false; }
         }
 
-        /**
-         * Stream the saved original APK for cross-device transfer.
-         * Returns null if prepareTempDebug has not been called.
-         */
         @Nullable
         public static ParcelFileDescriptor streamOriginalApk(@NonNull String packageName) {
             IApkPatcher s = getService();
@@ -1836,7 +1493,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "streamOriginalApk " + packageName, e); return null; }
         }
 
-        /** Returns true if the package is currently in temp-debug state. */
         public static boolean isTempDebugging(@NonNull String packageName) {
             IApkPatcher s = getService();
             if (s == null) return false;
@@ -1844,7 +1500,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "isTempDebugging " + packageName, e); return false; }
         }
 
-        /** Restore all packages stuck in temp-debug state (e.g., after server crash). */
         public static void cleanupAllTempDebug() {
             IApkPatcher s = getService();
             if (s == null) return;
@@ -1852,10 +1507,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "cleanupAllTempDebug", e); }
         }
     }
-
-    // -------------------------------------------------------------------------
-    // DeviceControl — connectivity, power, display, audio, and settings control
-    // -------------------------------------------------------------------------
 
     public static class DeviceControl {
 
@@ -1867,156 +1518,108 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "getDeviceControlPlus", e); return null; }
         }
 
-        // ── Connectivity ──────────────────────────────────────────────────────
-
-        /** Enable or disable airplane mode. */
         public static boolean setAirplaneModeEnabled(boolean enabled) {
             IDeviceControlPlus s = getService(); if (s == null) return false;
             try { return s.setAirplaneModeEnabled(enabled); }
             catch (RemoteException e) { Log.w(TAG, "setAirplaneModeEnabled", e); return false; }
         }
 
-        /** Enable or disable WiFi radio. */
         public static boolean setWifiEnabled(boolean enabled) {
             IDeviceControlPlus s = getService(); if (s == null) return false;
             try { return s.setWifiEnabled(enabled); }
             catch (RemoteException e) { Log.w(TAG, "setWifiEnabled", e); return false; }
         }
 
-        /** Enable or disable Bluetooth adapter. */
         public static boolean setBluetoothEnabled(boolean enabled) {
             IDeviceControlPlus s = getService(); if (s == null) return false;
             try { return s.setBluetoothEnabled(enabled); }
             catch (RemoteException e) { Log.w(TAG, "setBluetoothEnabled", e); return false; }
         }
 
-        /** Enable or disable mobile data. */
         public static boolean setMobileDataEnabled(boolean enabled) {
             IDeviceControlPlus s = getService(); if (s == null) return false;
             try { return s.setMobileDataEnabled(enabled); }
             catch (RemoteException e) { Log.w(TAG, "setMobileDataEnabled", e); return false; }
         }
 
-        /** Enable or disable NFC adapter. */
         public static boolean setNfcEnabled(boolean enabled) {
             IDeviceControlPlus s = getService(); if (s == null) return false;
             try { return s.setNfcEnabled(enabled); }
             catch (RemoteException e) { Log.w(TAG, "setNfcEnabled", e); return false; }
         }
 
-        // ── USB ───────────────────────────────────────────────────────────────
-
-        /**
-         * Switch USB function. Valid values: "mtp", "adb", "charging", "none", "rndis", "midi".
-         */
         public static boolean setUsbFunction(@NonNull String function) {
             IDeviceControlPlus s = getService(); if (s == null) return false;
             try { return s.setUsbFunction(function); }
             catch (RemoteException e) { Log.w(TAG, "setUsbFunction", e); return false; }
         }
 
-        // ── Power ─────────────────────────────────────────────────────────────
-
-        /**
-         * Reboot the device. reason: null = normal, "recovery", "bootloader", "fastboot", "quiescent".
-         */
         public static boolean reboot(@Nullable String reason) {
             IDeviceControlPlus s = getService(); if (s == null) return false;
             try { return s.reboot(reason); }
             catch (RemoteException e) { Log.w(TAG, "reboot", e); return false; }
         }
 
-        /** Shut down the device. */
         public static boolean shutdown() {
             IDeviceControlPlus s = getService(); if (s == null) return false;
             try { return s.shutdown(); }
             catch (RemoteException e) { Log.w(TAG, "shutdown", e); return false; }
         }
 
-        // ── Display ───────────────────────────────────────────────────────────
-
-        /** Set screen brightness (0-255). Also disables auto-brightness. */
         public static boolean setScreenBrightness(int level) {
             IDeviceControlPlus s = getService(); if (s == null) return false;
             try { return s.setScreenBrightness(level); }
             catch (RemoteException e) { Log.w(TAG, "setScreenBrightness", e); return false; }
         }
 
-        /** Enable or disable adaptive (auto) brightness. */
         public static boolean setAutoBrightnessEnabled(boolean enabled) {
             IDeviceControlPlus s = getService(); if (s == null) return false;
             try { return s.setAutoBrightnessEnabled(enabled); }
             catch (RemoteException e) { Log.w(TAG, "setAutoBrightnessEnabled", e); return false; }
         }
 
-        /** Set screen timeout in milliseconds (e.g. 30000, -1 = never). */
         public static boolean setScreenTimeout(int ms) {
             IDeviceControlPlus s = getService(); if (s == null) return false;
             try { return s.setScreenTimeout(ms); }
             catch (RemoteException e) { Log.w(TAG, "setScreenTimeout", e); return false; }
         }
 
-        /** Enable or disable auto-rotate. */
         public static boolean setAutoRotateEnabled(boolean enabled) {
             IDeviceControlPlus s = getService(); if (s == null) return false;
             try { return s.setAutoRotateEnabled(enabled); }
             catch (RemoteException e) { Log.w(TAG, "setAutoRotateEnabled", e); return false; }
         }
 
-        // ── Audio ─────────────────────────────────────────────────────────────
-
-        /**
-         * Set volume for an audio stream.
-         * stream: AudioManager.STREAM_* (0=VOICE_CALL, 1=SYSTEM, 2=RING, 3=MUSIC, 4=ALARM, 5=NOTIFICATION)
-         */
         public static boolean setStreamVolume(int stream, int level) {
             IDeviceControlPlus s = getService(); if (s == null) return false;
             try { return s.setStreamVolume(stream, level); }
             catch (RemoteException e) { Log.w(TAG, "setStreamVolume", e); return false; }
         }
 
-        /** Get current volume for an audio stream. Returns -1 on failure. */
         public static int getStreamVolume(int stream) {
             IDeviceControlPlus s = getService(); if (s == null) return -1;
             try { return s.getStreamVolume(stream); }
             catch (RemoteException e) { Log.w(TAG, "getStreamVolume", e); return -1; }
         }
 
-        // ── System Appearance ─────────────────────────────────────────────────
-
-        /** Set font scale (e.g. 0.85, 1.0, 1.15, 1.3). Clamped to [0.70, 2.00]. */
         public static boolean setFontScale(float scale) {
             IDeviceControlPlus s = getService(); if (s == null) return false;
             try { return s.setFontScale(scale); }
             catch (RemoteException e) { Log.w(TAG, "setFontScale", e); return false; }
         }
 
-        /**
-         * Enable or disable all system animation scales.
-         * false = disable (set all to 0); true = restore to 1.0.
-         */
         public static boolean setAnimationsEnabled(boolean enabled) {
             IDeviceControlPlus s = getService(); if (s == null) return false;
             try { return s.setAnimationsEnabled(enabled); }
             catch (RemoteException e) { Log.w(TAG, "setAnimationsEnabled", e); return false; }
         }
 
-        // ── Settings convenience ──────────────────────────────────────────────
-
-        /**
-         * Write a single settings key.
-         * namespace: "system", "secure", or "global".
-         */
         public static boolean putSetting(@NonNull String namespace, @NonNull String key, @NonNull String value) {
             IDeviceControlPlus s = getService(); if (s == null) return false;
             try { return s.putSetting(namespace, key, value); }
             catch (RemoteException e) { Log.w(TAG, "putSetting", e); return false; }
         }
 
-        /**
-         * Read a single settings key. Returns null if not found.
-         * namespace: "system", "secure", or "global".
-         */
         @Nullable
         public static String getSetting(@NonNull String namespace, @NonNull String key) {
             IDeviceControlPlus s = getService(); if (s == null) return null;
@@ -2025,18 +1628,12 @@ public class ShizukuPlusAPI {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Tasks — recent tasks, thumbnails, start from recents, remove
-    // -------------------------------------------------------------------------
-
-    /** Recent-tasks API for launchers and task switchers (requires the task_manager_plus feature). */
     public static class Tasks {
 
-        /** Result key of getRecentTasks: int[] of task ids, newest first. */
         public static final String KEY_TASK_IDS = "taskIds";
-        /** Result key of getRecentTasks: String[] of flattened ComponentNames, parallel to KEY_TASK_IDS. */
+
         public static final String KEY_COMPONENTS = "components";
-        /** Result key of getTaskThumbnail: a HardwareBuffer the caller must close. */
+
         public static final String KEY_BUFFER = "buffer";
 
         @Nullable
@@ -2047,7 +1644,6 @@ public class ShizukuPlusAPI {
             catch (RemoteException e) { Log.w(TAG, "getTaskManagerPlus", e); return null; }
         }
 
-        /** Recent tasks of the calling user as a Bundle (see KEY_*); empty if unavailable. */
         @NonNull
         public static Bundle getRecentTasks(int maxNum, int flags) {
             ITaskManagerPlus s = getService();
@@ -2058,7 +1654,6 @@ public class ShizukuPlusAPI {
             } catch (RemoteException e) { Log.w(TAG, "getRecentTasks", e); return Bundle.EMPTY; }
         }
 
-        /** The task's screenshot, or null. The caller must close the returned buffer. */
         @Nullable
         public static HardwareBuffer getTaskThumbnail(int taskId) {
             ITaskManagerPlus s = getService();
