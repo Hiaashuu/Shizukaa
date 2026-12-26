@@ -72,13 +72,13 @@ fun AppDebloaterScreen(
     }
 
     val systemApps = remember(filteredBySearch) {
-        filteredBySearch.filter { it.isSystemApp && it.isInstalled && it.isEnabled }
+        filteredBySearch.filter { it.isSystemApp && it.isInstalled && it.isEnabled && it.recordedAction == null }
     }
     val userApps = remember(filteredBySearch) {
-        filteredBySearch.filter { !it.isSystemApp && it.isInstalled && it.isEnabled }
+        filteredBySearch.filter { !it.isSystemApp && it.isInstalled && it.isEnabled && it.recordedAction == null }
     }
     val removedApps = remember(filteredBySearch) {
-        filteredBySearch.filter { !it.isInstalled || !it.isEnabled }
+        filteredBySearch.filter { !it.isInstalled || !it.isEnabled || it.recordedAction != null }
     }
 
     Scaffold(
