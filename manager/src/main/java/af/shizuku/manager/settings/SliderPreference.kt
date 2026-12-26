@@ -34,22 +34,6 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
 import kotlin.math.roundToInt
 
-/**
- * Material 3 Expressive discrete slider preference backed by Compose.
- *
- * Provides fluid dragging, live label readout badges, and haptic segment ticks
- * as the user slides across discrete steps.
- *
- * XML usage:
- * ```xml
- * <af.shizuku.manager.settings.SliderPreference
- *     android:key="..."
- *     android:title="..."
- *     android:entries="@array/..."
- *     android:entryValues="@array/..."
- *     android:defaultValue="..." />
- * ```
- */
 class SliderPreference
     @JvmOverloads
     constructor(
@@ -156,7 +140,7 @@ private fun SliderPreferenceRow(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
-        // Header row: Icon + Title + Live Value Chip
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -195,8 +179,7 @@ private fun SliderPreferenceRow(
                     },
                 modifier = Modifier.padding(start = 12.dp),
             ) {
-                // The value rolls in the drag direction (odometer-style) and the badge resizes
-                // on a spring, so moving the slider reads as physically turning a dial.
+
                 androidx.compose.animation.AnimatedContent(
                     targetState = displayIndex,
                     transitionSpec = {
@@ -233,7 +216,6 @@ private fun SliderPreferenceRow(
             }
         }
 
-        // Discrete M3 Slider
         val maxSteps = (labels.size - 2).coerceAtLeast(0)
         Slider(
             value = sliderValue,
@@ -245,7 +227,7 @@ private fun SliderPreferenceRow(
                 val prevStep = sliderValue.roundToInt()
                 val nextStep = newRaw.roundToInt()
                 if (prevStep != nextStep) {
-                    // Firmer detent at either end stop, light tick in between.
+
                     if (nextStep == 0 || nextStep == labels.size - 1) {
                         HapticUtils.gestureThreshold(view)
                     } else {
@@ -269,7 +251,7 @@ private fun SliderPreferenceRow(
                 SliderDefaults.colors(
                     thumbColor = MaterialTheme.colorScheme.primary,
                     activeTrackColor = MaterialTheme.colorScheme.primary,
-                    // M3 spec role; surfaceVariant disappeared on AMOLED black.
+
                     inactiveTrackColor = MaterialTheme.colorScheme.secondaryContainer,
                     activeTickColor = MaterialTheme.colorScheme.onPrimary,
                     inactiveTickColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -278,14 +260,13 @@ private fun SliderPreferenceRow(
                 Modifier
                     .fillMaxWidth()
                     .padding(top = 4.dp)
-                    // TalkBack reads the step's label ("Gentle") instead of the raw step number.
+
                     .semantics {
                         stateDescription =
                             labels.getOrNull(sliderValue.roundToInt().coerceIn(0, labels.size - 1))?.toString() ?: ""
                     },
         )
 
-        // Summary (if provided)
         if (!summary.isNullOrEmpty()) {
             Text(
                 text = summary.toString(),
