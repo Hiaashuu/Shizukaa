@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_swipe_hint"
+        android:title="@string/swipe_hint_title"
+        android:icon="@drawable/ic_swipe_24"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/action_select_multiple"
+        android:title="@string/app_management_context_select_multiple"
+        app:showAsAction="never" />
+
+
+    <item
+        android:id="@+id/action_hidden_apps"
+        android:title="@string/app_management_action_hidden_apps"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_root_compat"
+        android:title="@string/su_bridge_title"
+        app:showAsAction="never" />
+
+</menu>
