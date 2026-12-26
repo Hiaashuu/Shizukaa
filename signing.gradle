@@ -1,0 +1,24 @@
+def localProperties = new Properties()
+def localPropsFile = rootProject.file("local.properties")
+if (localPropsFile.canRead()) {
+    localPropsFile.withInputStream { stream ->
+        localProperties.load(stream)
+    }
+}
+
+def storeFilePath = localProperties.getProperty("STORE_FILE")
+
+android {
+    signingConfigs {
+        maybeCreate("release").with {
+            keyAlias = localProperties.getProperty("KEY_ALIAS")
+            keyPassword = localProperties.getProperty("KEY_PASSWORD")
+            storePassword = localProperties.getProperty("STORE_PASSWORD")
+            storeFile = (storeFilePath != null && !storeFilePath.isEmpty()) ? file(storeFilePath) : null
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
+            enableV4Signing = true
+        }
+    }
+}
