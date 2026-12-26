@@ -16,7 +16,7 @@ class BackupAdapter : ListAdapter<BackupViewModel.AppEntry, BackupAppViewHolder>
     fun setBusy(packages: Set<String>) {
         val old = busyPackages
         busyPackages = packages
-        // Notify only items that changed busy state to avoid full rebind.
+
         for (i in 0 until itemCount) {
             val pkg = getItem(i).packageName
             if ((pkg in old) != (pkg in packages)) notifyItemChanged(i)
