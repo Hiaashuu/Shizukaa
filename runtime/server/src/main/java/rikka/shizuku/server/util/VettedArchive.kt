@@ -11,33 +11,14 @@ import java.nio.channels.FileChannel
 import java.util.UUID
 import java.util.zip.GZIPInputStream
 
-/**
- * Extracts a tar archive a client handed over, after checking it. Feeding the client's
- * descriptor straight to `tar -x` lets a crafted archive write outside the target: a symlink
- * entry, then a file "below" it. So the archive is staged in full first, its headers are read
- * ([TarReader]) and judged ([ArchiveVetting]), and only then is it extracted; a refused archive
- * extracts nothing at all.
- *
- * The staged copy is opened once and unlinked straight away. The check and the extraction read
- * the same open file, so nothing else can swap the archive between the two, and no staged file
- * is left behind whatever happens.
- */
 object VettedArchive {
-    /** Cap on the archive as received. Game OBBs run to several GiB; this is far past them. */
+
     const val MAX_STAGED_BYTES = 8L shl 30
 
-    /** Cap on what the archive unpacks to, against a small archive that fills the disk. */
     const val MAX_EXPANDED_BYTES = 32L shl 30
 
-    // Writable by both the shell (2000) and root server; the manager already stages files here.
     val STAGING_DIR = File("/data/local/tmp")
 
-    /**
-     * @param source the archive, tar or gzipped tar; always closed.
-     * @param destDir where to extract; created when missing unless [runAs] is set.
-     * @param runAs extract as this debuggable package (`run-as`), for its own data directory.
-     * @return true when the archive passed the check and `tar` extracted it without error.
-     */
     fun extract(source: ParcelFileDescriptor, destDir: String, runAs: String?, tag: String): Boolean =
         extract(ParcelFileDescriptor.AutoCloseInputStream(source), destDir, runAs, tag)
 
@@ -82,10 +63,6 @@ object VettedArchive {
         }
     }
 
-    /**
-     * A new file, already unlinked. CREATE_NEW fails on an existing name instead of following a
-     * link someone planted in the shared staging directory.
-     */
     private fun openUnlinked(file: File): FileChannel {
         val channel = try {
             FileChannel.open(
@@ -95,7 +72,7 @@ object VettedArchive {
                 java.nio.file.StandardOpenOption.WRITE,
             )
         } catch (_: LinkageError) {
-            // java.nio.file is missing before Android 8.
+
             if (!file.createNewFile()) throw IOException("staging file already exists")
             RandomAccessFile(file, "rw").channel
         }
@@ -123,7 +100,6 @@ object VettedArchive {
         return magic.position() == 2 && magic[0] == 0x1f.toByte() && magic[1] == 0x8b.toByte()
     }
 
-    /** Runs [command] with the staged archive on stdin: under run-as the app's uid can't open a file the server staged. */
     private fun runTar(command: List<String>, archive: FileChannel, tag: String): Boolean {
         val proc = ProcessBuilder(command).redirectErrorStream(true).start()
         try {
@@ -132,7 +108,7 @@ object VettedArchive {
                 try {
                     proc.outputStream.use { Channels.newInputStream(archive).copyTo(it) }
                 } catch (_: Exception) {
-                    // tar gave up early; its exit code says so.
+
                     runCatching { proc.outputStream.close() }
                 }
             }.also { it.isDaemon = true; it.start() }
