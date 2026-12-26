@@ -26,7 +26,7 @@ class ServerStatusViewHolder(
     private val binding: HomeServerStatusBinding,
     root: View,
 ) : BaseViewHolder<ServiceStatus>(root) {
-    /** Last running state the icon morph was drawn for (null = first bind, no animation). */
+
     private var lastMorphOk: Boolean? = null
 
     private val cardView: com.google.android.material.card.MaterialCardView = itemView as com.google.android.material.card.MaterialCardView
@@ -68,7 +68,6 @@ class ServerStatusViewHolder(
             af.shizuku.manager.utils.ShizukuStateMachine
                 .get()
 
-        // S-Pen / DeX Mouse Hover Effect (Expressive Polish)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             itemView.setOnHoverListener { v, event ->
                 when (event.action) {
@@ -119,8 +118,6 @@ class ServerStatusViewHolder(
             )
         }
 
-        // The long-press and tooltip only belong to the "not running" chip; clear them first so
-        // they don't stick around once the service is back.
         diagnosticsChip.setOnLongClickListener(null)
         diagnosticsChip.isLongClickable = false
         ViewCompat.setTooltipText(diagnosticsChip, null)
@@ -205,7 +202,6 @@ class ServerStatusViewHolder(
                 ),
             )
 
-        // Animate background color transition when service state changes (running ↔ stopped)
         val prevBg = prevBgColor
         prevBgColor = bgColor
         if (prevBg != null && prevBg != bgColor) {
@@ -222,8 +218,6 @@ class ServerStatusViewHolder(
             cardView.setCardBackgroundColor(bgColor)
         }
 
-        // Outline: hidden when user disables it. Style toggles between Material (theme roles) and
-        // Status (semantic green/red).
         if (af.shizuku.manager.ShizukuSettings
                 .isShowStatusCardOutlineEnabled()
         ) {
@@ -276,11 +270,7 @@ class ServerStatusViewHolder(
         serviceDoctorChip.iconTint =
             android.content.res.ColorStateList
                 .valueOf(textColor)
-        // Chips sit on the card, so they take their colours from its "on" colour: a container can
-        // be light in a dark theme (high-contrast schemes), and the chips' own dark surface left
-        // dark text on a dark chip there (#687).
-        // Opaque: M3 chips paint their own surface colour underneath the background, so a
-        // translucent background still showed the dark surface (the first #687 fix).
+
         val chipBg =
             android.content.res.ColorStateList.valueOf(
                 androidx.core.graphics.ColorUtils.compositeColors(
@@ -295,8 +285,7 @@ class ServerStatusViewHolder(
                     .setAlphaComponent(textColor, 0x80),
             )
         val strokePx = (1f * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
-        // Per-surface look (Experimental). AUTO and MATERIAL keep the tint above; AMOLED is a black
-        // chip with light text and a visible rim; GLASS is a frosted light tint with a bright rim.
+
         val chipStyle =
             af.shizuku.manager.utils.SurfaceStyles
                 .get(af.shizuku.manager.utils.Surface.STATUS_BUTTONS)
@@ -343,13 +332,10 @@ class ServerStatusViewHolder(
             }
         }
 
-        // Icon pill uses vivid semantic role colors so it stands out against the card's lighter
-        // container background — matching pill-to-card was invisible in users' issue screenshots.
         val (iconPillColor, iconOnPillColor) =
             when {
                 ok -> {
-                    // The card is colorPrimaryContainer, so flip its own pair: a pill that always
-                    // contrasts with it and stays in its hue (colorPrimary could be a different hue).
+
                     com.google.android.material.color.MaterialColors.getColor(
                         context,
                         com.google.android.material.R.attr.colorOnPrimaryContainer,
@@ -376,8 +362,7 @@ class ServerStatusViewHolder(
             }
         af.shizuku.manager.utils.IconStyleHelper
             .applyToStatusCardIcon(iconView, pillColor = iconPillColor, tintColor = iconOnPillColor)
-        // With an expressive icon shape picked, running = that shape, stopped = plain circle, and
-        // the icon springs between them when the state changes (M3E MaterialShapes morph, #430).
+
         (iconView.background as? af.shizuku.manager.utils.MorphShapeDrawable)?.let { morph ->
             val target = if (ok) 1f else 0f
             val previous = lastMorphOk
@@ -390,7 +375,6 @@ class ServerStatusViewHolder(
             }
         }
 
-        // Tapping the status icon stops the server (only while it runs, unless Stop is in the top bar).
         if (ok &&
             !af.shizuku.manager.ShizukuSettings
                 .isStopInTopBarEnabled()
@@ -428,9 +412,7 @@ class ServerStatusViewHolder(
             }
         val summary =
             if (ok) {
-                // patchVersion is -1 when unknown (not yet delivered / not supported by the server);
-                // 0 is a legitimate patch value. Don't claim the server is outdated based on an unknown
-                // patch, or the "restart to update" prompt shows spuriously.
+
                 val patchKnown = patchVersion >= 0
                 val versionText = if (patchKnown) "$apiVersion.$patchVersion" else "$apiVersion"
                 if (apiVersion != Shizuku.getLatestServiceVersion() || (patchKnown && patchVersion != ShizukuApiConstants.SERVER_PATCH_VERSION)) {
@@ -446,7 +428,7 @@ class ServerStatusViewHolder(
             } else {
                 context.getString(R.string.home_status_service_not_running_summary, context.getString(R.string.app_name))
             }
-        // What the helper notifications would say, here too, for whoever has them off.
+
         val issue =
             af.shizuku.manager.utils.ShizukuIssues
                 .top()
@@ -462,12 +444,11 @@ class ServerStatusViewHolder(
         textView.text = title.toHtml(HtmlCompat.FROM_HTML_OPTION_TRIM_WHITESPACE)
         summaryView.text = (summary + problem).toHtml(HtmlCompat.FROM_HTML_OPTION_TRIM_WHITESPACE)
         summaryView.visibility = if (TextUtils.isEmpty(summaryView.text)) View.GONE else View.VISIBLE
-        // The problem text often ends "Tap to …" (watchdog crash, vendor battery limit): the
-        // notification opens its contentIntent, so the card has to as well.
+
         val tapIntent = issue?.contentIntent
         val helpId = issue?.helpCheckId
         if (helpId != null) {
-            // In-app help first: sending our own PendingIntent can be blocked as a background launch.
+
             summaryView.setOnClickListener {
                 af.shizuku.manager.knowledgebase.KnowledgebaseHelper
                     .showForCheck(summaryView.context, helpId)
