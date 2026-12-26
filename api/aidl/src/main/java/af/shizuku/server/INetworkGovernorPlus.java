@@ -1,28 +1,20 @@
-/*
- * This file is auto-generated.  DO NOT MODIFY.
- * Using: aidl -p/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/framework.aidl -o/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/out_aidl -I/storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl /storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl/af/shizuku/server/INetworkGovernorPlus.aidl
- *
- * DO NOT CHECK THIS FILE INTO A CODE TREE (e.g. git, etc..).
- * ALWAYS GENERATE THIS FILE FROM UPDATED AIDL COMPILER
- * AS A BUILD INTERMEDIATE ONLY. THIS IS NOT SOURCE CODE.
- */
 package af.shizuku.server;
 public interface INetworkGovernorPlus extends android.os.IInterface
 {
-  /** Default implementation for INetworkGovernorPlus. */
+
   public static class Default implements af.shizuku.server.INetworkGovernorPlus
   {
-    /** Set the system-wide Private DNS mode and hostname. */
+
     @Override public boolean setPrivateDns(java.lang.String mode, java.lang.String hostname) throws android.os.RemoteException
     {
       return false;
     }
-    /** Add a package to the system's restricted network list (firewall). */
+
     @Override public boolean restrictAppNetwork(java.lang.String packageName, boolean restricted) throws android.os.RemoteException
     {
       return false;
     }
-    /** Get the current network restriction state for a package. */
+
     @Override public boolean isAppNetworkRestricted(java.lang.String packageName) throws android.os.RemoteException
     {
       return false;
@@ -32,19 +24,16 @@ public interface INetworkGovernorPlus extends android.os.IInterface
       return null;
     }
   }
-  /** Local-side IPC implementation stub class. */
+
   public static abstract class Stub extends android.os.Binder implements af.shizuku.server.INetworkGovernorPlus
   {
-    /** Construct the stub and attach it to the interface. */
+
     @SuppressWarnings("this-escape")
     public Stub()
     {
       this.attachInterface(this, DESCRIPTOR);
     }
-    /**
-     * Cast an IBinder object into an af.shizuku.server.INetworkGovernorPlus interface,
-     * generating a proxy if needed.
-     */
+
     public static af.shizuku.server.INetworkGovernorPlus asInterface(android.os.IBinder obj)
     {
       if ((obj==null)) {
@@ -125,7 +114,7 @@ public interface INetworkGovernorPlus extends android.os.IInterface
       {
         return DESCRIPTOR;
       }
-      /** Set the system-wide Private DNS mode and hostname. */
+
       @Override public boolean setPrivateDns(java.lang.String mode, java.lang.String hostname) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -145,7 +134,7 @@ public interface INetworkGovernorPlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Add a package to the system's restricted network list (firewall). */
+
       @Override public boolean restrictAppNetwork(java.lang.String packageName, boolean restricted) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -165,7 +154,7 @@ public interface INetworkGovernorPlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Get the current network restriction state for a package. */
+
       @Override public boolean isAppNetworkRestricted(java.lang.String packageName) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -189,12 +178,12 @@ public interface INetworkGovernorPlus extends android.os.IInterface
     static final int TRANSACTION_restrictAppNetwork = (android.os.IBinder.FIRST_CALL_TRANSACTION + 1);
     static final int TRANSACTION_isAppNetworkRestricted = (android.os.IBinder.FIRST_CALL_TRANSACTION + 2);
   }
-  /** @hide */
+
   public static final java.lang.String DESCRIPTOR = "af.shizuku.server.INetworkGovernorPlus";
-  /** Set the system-wide Private DNS mode and hostname. */
+
   public boolean setPrivateDns(java.lang.String mode, java.lang.String hostname) throws android.os.RemoteException;
-  /** Add a package to the system's restricted network list (firewall). */
+
   public boolean restrictAppNetwork(java.lang.String packageName, boolean restricted) throws android.os.RemoteException;
-  /** Get the current network restriction state for a package. */
+
   public boolean isAppNetworkRestricted(java.lang.String packageName) throws android.os.RemoteException;
 }
