@@ -8,11 +8,6 @@ import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
 import rikka.core.util.ResourceUtils
 
-/**
- * The "Card borders" setting, applied the same way everywhere a card is drawn: Home's cards,
- * the grouped settings rows and app list (their item decorations), Service Doctor, and the
- * Compose cards.
- */
 object CardBorder {
     private const val WIDTH_DP = 1.25f
 
@@ -24,13 +19,12 @@ object CardBorder {
         val isNight = ResourceUtils.isNightMode(context.resources.configuration)
         val isAmoled = ShizukuSettings.isAmoledPlusEnabled() && isNight
         return if (isAmoled) {
-            Color.argb(75, 255, 255, 255) // Specular luminous rim in AMOLED+
+            Color.argb(75, 255, 255, 255)
         } else {
             MaterialColors.getColor(context, com.google.android.material.R.attr.colorOutlineVariant, 0x33000000)
         }
     }
 
-    /** Adds or removes the border on [card]. */
     fun apply(card: MaterialCardView) {
         if (isEnabled()) {
             card.strokeWidth = (widthPx(card.context) + 0.5f).toInt()
@@ -40,7 +34,6 @@ object CardBorder {
         }
     }
 
-    /** Recursively applies border styling to all MaterialCardViews in [view]. */
     fun applyAll(view: android.view.View) {
         if (view is MaterialCardView) {
             apply(view)
@@ -52,7 +45,6 @@ object CardBorder {
         }
     }
 
-    /** A stroke paint for cards drawn on a canvas, or null with borders off. */
     fun paint(context: Context): Paint? =
         if (!isEnabled()) {
             null
