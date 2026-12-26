@@ -71,7 +71,6 @@ object KnowledgebaseRegistry {
 
     private const val KB_WIKI = "https://github.com/Hiaashuu/Shizukaa/wiki/Shizukaa-Knowledgebase"
 
-    /** A Service Doctor check's own help: the in-app topic for the broad picture, the wiki section for the specifics. */
     data class CheckGuide(
         val topicId: String,
         val wikiUrl: String,
@@ -82,7 +81,6 @@ object KnowledgebaseRegistry {
         anchor: String,
     ) = CheckGuide(topicId, "$KB_WIKI#$anchor")
 
-    // Anchors match the "Service Doctor checks" headings in the wiki's Shizukaa-Knowledgebase page.
     private val CHECK_GUIDES =
         mapOf(
             "battery_optimization" to guide(TOPIC_BATTERY_OEM, "battery-optimization"),
@@ -112,7 +110,6 @@ object KnowledgebaseRegistry {
 
     fun guideForCheck(checkId: String?): CheckGuide? = CHECK_GUIDES[checkId]
 
-    /** Maps settings preference keys to specific knowledgebase topics. */
     fun topicForPrefKey(key: String?): String? =
         when (key) {
             "fake_su", "su_bridge", "su_bridge_enabled", "root_auto_grant", "root_auto_grant_enabled",
