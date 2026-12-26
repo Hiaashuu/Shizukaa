@@ -10,16 +10,8 @@ import android.widget.TextView
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.R as MaterialR
 
-/**
- * Compact Home cards (experimental): applied once to each card as the adapter creates it, so the
- * card layouts and their shared styles stay as they are for everyone else.
- *
- * Moves Home toward the M3 card spec (16dp padding, at most 8dp between cards) from our roomier
- * defaults (20dp, 12dp), with smaller titles and summaries. Button labels and touch targets are
- * left alone.
- */
 object HomeCompact {
-    /** Read once per Home screen; HomeActivity recreates itself when the setting changes. */
+
     val enabled: Boolean get() = ShizukuSettings.isHomeCompactCardsEnabled()
 
     const val CARD_SPACING_DP = 8f
@@ -50,13 +42,12 @@ object HomeCompact {
                     val p = dp(ICON_PADDING_DP.toFloat())
                     v.setPadding(p, p, p, p)
                 }
-                // Wrapped chips (the status card's Activity log / Diagnostics) sat a row apart.
+
                 v is ChipGroup -> v.chipSpacingVertical = 0
             }
         }
     }
 
-    /** A text appearance can carry a colour too; the card's own colours stay. */
     private fun TextView.resize(attr: Int) {
         val colors = textColors
         useTextAppearance(attr)
