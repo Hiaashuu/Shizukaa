@@ -57,7 +57,7 @@ class AppBackupViewHolder(
                 )
         } else {
             title.setText(R.string.home_backup_title)
-            // Show where backups go: the configured export dir if set, or the default summary.
+
             val exportPath =
                 ShizukuSettings
                     .getExportDirUri()
