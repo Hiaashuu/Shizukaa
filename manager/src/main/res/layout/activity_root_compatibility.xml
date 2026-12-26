@@ -49,7 +49,6 @@
 
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Android 16+ ADB mode: SELinux blocks /data/local/tmp writes; direct users to export instead -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/api36_adb_warning_card"
             android:layout_width="match_parent"
@@ -109,7 +108,6 @@
 
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- KernelSU installed but Shizuku is ADB-mode: prompt to restart as root -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/kernelsu_upgrade_card"
             android:layout_width="match_parent"
@@ -235,7 +233,6 @@
 
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Device Identity Card -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -279,7 +276,7 @@
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.card.MaterialCardView
-            
+
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
@@ -338,7 +335,6 @@
 
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Terminal & Environment Setup Card -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/terminal_setup_card"
             android:layout_width="match_parent"
@@ -393,7 +389,7 @@
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/su_path_card"
-            
+
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
