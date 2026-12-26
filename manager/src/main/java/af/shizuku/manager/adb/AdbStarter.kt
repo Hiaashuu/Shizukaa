@@ -49,7 +49,6 @@ object AdbStarter {
         return null
     }
 
-    /** Returns true for transient connection errors that are not bugs and should not go to Sentry. */
     private fun Throwable.isExpectedAdbError(includeIllegalState: Boolean = false) =
         this is EOFException ||
             this is SocketException ||
@@ -61,11 +60,6 @@ object AdbStarter {
             this is AdbAuthTimeoutException ||
             (includeIllegalState && this is IllegalStateException)
 
-    /**
-     * @param attempt the background start this call belongs to (see [AdbAuthWait.scheduleAttempt]);
-     * its authorisation prompt is posted as that attempt's. Ignored when [log] is given: an
-     * interactive start reports through its log and posts nothing.
-     */
     suspend fun startAdb(
         context: Context,
         port: Int,
@@ -79,10 +73,6 @@ object AdbStarter {
             return
         }
 
-        // Another start is holding adbd's authorisation dialog open; a second connection would
-        // raise a second dialog. Throw rather than return: a silent return looked like success,
-        // and the caller's next step (a 20 s waitForBinder) then timed out while the pending
-        // start was still legitimately waiting its 300 s.
         if (AdbAuthWait.isWaiting()) {
             Timber.tag(TAG).i("startAdb stood down: waiting for the adbd authorisation dialog")
             log?.invoke(context.getString(R.string.wadb_notification_awaiting_auth) + "\n")
@@ -95,8 +85,6 @@ object AdbStarter {
             command(cmd) { log?.invoke(String(it)) }
         }
 
-        // Counted from here to the end of the starter command: the authorisation wait alone ends
-        // before the server is deployed, and an already-authorised key never waits at all.
         AdbAuthWait.starts.begin()
         try {
             ShizukuStateMachine.set(ShizukuStateMachine.State.STARTING)
@@ -114,8 +102,6 @@ object AdbStarter {
                             }
                         }
 
-                // The background worker owns (and later clears) the ongoing notification; an
-                // interactive start reports through its log instead and must not leave one behind.
                 val onPending = {
                     if (log != null) {
                         log.invoke(context.getString(R.string.wadb_notification_awaiting_auth) + "\n")
@@ -126,8 +112,7 @@ object AdbStarter {
 
                 var activePort = port
                 var activeHost = host
-                // An untrusted network (#518) must not get a TCP port opened as a side effect of a
-                // Wireless Debugging start, or the protection is undone one step later.
+
                 val tcpMode =
                     ShizukuSettings.getTcpMode() &&
                         !af.shizuku.manager.utils.NetworkTrust
@@ -148,7 +133,7 @@ object AdbStarter {
                             activeHost = "127.0.0.1"
                             runCatching {
                                 client.command("tcpip:$activePort")
-                            }.onFailure { if (it !is EOFException && it !is SocketException) throw it } // Expected when ADB restarts in TCP mode
+                            }.onFailure { if (it !is EOFException && it !is SocketException) throw it }
                         }
                     }
                 }
@@ -201,7 +186,7 @@ object AdbStarter {
                             }.setNegativeButton(android.R.string.cancel, null)
                             .show()
                     } else {
-                        // Fallback for non-activity context
+
                         val themedContext = ContextThemeWrapper(context, R.style.AppTheme)
                         AppToast.show(themedContext, themedContext.getString(R.string.adb_error_ssl_message), long = true)
                     }
@@ -220,16 +205,12 @@ object AdbStarter {
         }
     }
 
-    /** @return false only if adbd's authorisation dialog was raised and not accepted. */
     suspend fun stopTcp(
         context: Context,
         port: Int,
     ): Boolean {
         if (port !in 1..65535 || AdbAuthWait.isWaiting()) return true
-        // USB debugging already off: adbd isn't listening, so there's no port to close. Turning it
-        // back on here (the old first step) undid the user switching it off for an app that
-        // refuses to run with it on; the port came from persist.adb.tcp.port, which survives.
-        // Android 17 redacts ADB_ENABLED to 0, so only skip on older builds.
+
         if (Build.VERSION.SDK_INT < 37 && Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 0) return true
         val result =
             runCatching {
