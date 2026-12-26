@@ -14,10 +14,6 @@ import af.shizuku.manager.R;
 import rikka.core.util.ClipboardUtils;
 import rikka.html.text.HtmlCompat;
 
-/**
- * Created by fytho on 2017/12/15.
- */
-
 public class CustomTabsHelper {
 
     public interface OnCreateIntentBuilderListener {
