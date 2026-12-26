@@ -67,13 +67,8 @@ import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentManager
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 
-/**
- * Picks trusted Wi-Fi networks from the connected one and the ones saved on the device, instead of
- * typing names. Typing stays available for networks that aren't saved here. Serves both lists:
- * Wireless ADB's network protection and the App connection firewall automation.
- */
 class TrustedNetworksSheet : BottomSheetDialogFragment() {
-    /** Where a list of trusted networks lives, and what has to react when it changes. */
+
     enum class Target(
         val titleRes: Int,
         val subtitleRes: Int,
@@ -104,13 +99,11 @@ class TrustedNetworksSheet : BottomSheetDialogFragment() {
                 }
             }
 
-            // Stored comma-separated, so a name containing a comma would be split in two.
             override fun accepts(ssid: String) = ',' !in ssid
         }, ;
 
         abstract fun read(): Set<String>
 
-        /** Whether [ssid] can be stored in this list. */
         open fun accepts(ssid: String) = true
 
         abstract fun write(
@@ -177,8 +170,7 @@ class TrustedNetworksSheet : BottomSheetDialogFragment() {
         val context = LocalContext.current
         val view = LocalView.current
         var trusted by remember { mutableStateOf(target.read()) }
-        // Every name shown this session stays listed, so a typed name switched off can be switched
-        // back on instead of vanishing under the finger.
+
         val shown = remember { mutableStateListOf<String>().apply { addAll(trusted.sortedWith(String.CASE_INSENSITIVE_ORDER)) } }
 
         fun save(next: Set<String>) {
@@ -259,7 +251,7 @@ class TrustedNetworksSheet : BottomSheetDialogFragment() {
         val view = LocalView.current
         var open by remember { mutableStateOf(false) }
         var name by remember { mutableStateOf("") }
-        // Stored comma-separated for the firewall list, so commas can't be part of a name.
+
         val clean = name.trim().replace(",", "")
         val submit = {
             if (clean.isNotEmpty()) {
