@@ -2,14 +2,6 @@ package af.shizuku.manager.utils
 
 import af.shizuku.manager.ShizukuSettings
 
-/**
- * In-memory de-dup and persistent quota guard for all Sentry events (client & server).
- * A single device stuck repeating the same failure (e.g. a tight retry loop) would otherwise
- * send hundreds of events, exhausting the shared Sentry free tier for all users.
- *
- * This drops repeats of the same tag+message within [WINDOW_MILLIS], enforces a strict per-session
- * limit, and imposes a hard daily ceiling of [MAX_EVENTS_PER_DAY] per device.
- */
 object SentryEventDeduper {
     private const val WINDOW_MILLIS = 15 * 60 * 1000L
     private const val MAX_TRACKED_KEYS = 200
@@ -37,12 +29,6 @@ object SentryEventDeduper {
         return true
     }
 
-    /**
-     * Checks and updates the daily Sentry event count for this device.
-     * Enforces a hard cap of [MAX_EVENTS_PER_DAY] per 24-hour rolling period.
-     * When the limit is hit, marks Sentry as limited in ShizukuSettings to prevent
-     * further quota drainage across process sessions and background restarts.
-     */
     @Synchronized
     fun checkDailyLimitAndIncrement(): Boolean {
         val prefs = ShizukuSettings.getPreferences() ?: return true
@@ -50,7 +36,6 @@ object SentryEventDeduper {
         val windowStart = prefs.getLong("sentry_daily_window_start", 0L)
         val currentCount = prefs.getInt("sentry_daily_event_count", 0)
 
-        // Reset if window is older than 24 hours or uninitialized
         if (now - windowStart > DAY_MILLIS || windowStart == 0L) {
             prefs
                 .edit()
@@ -62,7 +47,7 @@ object SentryEventDeduper {
         }
 
         if (currentCount >= MAX_EVENTS_PER_DAY) {
-            // Quota limit reached for today - disable Sentry on this device to conserve org quota
+
             ShizukuSettings.setSentryLimitReached(true)
             return false
         }
@@ -71,9 +56,6 @@ object SentryEventDeduper {
         return true
     }
 
-    /**
-     * Resets the daily limit if the 24-hour rolling window has expired.
-     */
     @Synchronized
     fun resetIfWindowExpired() {
         val prefs = ShizukuSettings.getPreferences() ?: return
