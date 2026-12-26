@@ -153,8 +153,6 @@
                     android:text="@string/terminal_tutorial_1_description"
                     android:textColor="?android:textColorSecondary" />
 
-                <!-- su is opt-in: rish alone covers shell use, and our su replaces a terminal's
-                     own and identifies as Magisk, which banking and Wallet apps can flag. -->
                 <com.google.android.material.checkbox.MaterialCheckBox
                     android:id="@+id/export_su"
                     android:layout_width="match_parent"
