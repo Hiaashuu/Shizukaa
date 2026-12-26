@@ -126,12 +126,11 @@ fun AdbPairingScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // Live Pairing State Hero Card
+
             Crossfade(targetState = spec, label = "PairingStateCrossfade") { currentSpec ->
                 PairingHeroCard(spec = currentSpec)
             }
 
-            // Notification helper card
             AnimatedVisibility(visible = notificationEnabled) {
                 InfoBannerCard(
                     iconRes = R.drawable.ic_outline_notifications_active_24,
@@ -141,7 +140,6 @@ fun AdbPairingScreen(
                 )
             }
 
-            // Network & background limitation card
             InfoBannerCard(
                 iconRes = R.drawable.ic_help_outline_24,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -151,7 +149,6 @@ fun AdbPairingScreen(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
             )
 
-            // MIUI / HyperOS card
             AnimatedVisibility(visible = isMiui) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -230,7 +227,6 @@ fun AdbPairingScreen(
                 }
             }
 
-            // Step 1: Developer Options & Wireless Debugging
             TutorialStepCard(
                 stepNumber = "1",
                 description = stringResource(R.string.adb_pairing_tutorial_content_steps),
@@ -254,7 +250,6 @@ fun AdbPairingScreen(
                 }
             }
 
-            // Step 2: Enter pairing code / Auto-fill
             TutorialStepCard(
                 stepNumber = "2",
                 description = stringResource(R.string.adb_pairing_tutorial_content_enter_pairing_code),
@@ -297,7 +292,6 @@ fun AdbPairingScreen(
                 }
             }
 
-            // Step 3: Start Shizukaa
             TutorialStepCard(
                 stepNumber = "3",
                 description = stringResource(R.string.adb_pairing_tutorial_content_finish),
