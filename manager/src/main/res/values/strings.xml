@@ -5,10 +5,8 @@
     <string name="server_memory_uncapped">Uncapped</string>
     <string name="server_clients_connected">%1$d applications connected</string>
 
-    <!-- To translators: you can leave your here -->
     <string name="translation_url">https://crowdin.com/project/ShizukuPlus</string>
 
-    <!-- UI Settings - Expressive -->
     <string name="settings_expressive_shapes">Expressive container shapes</string>
     <string name="settings_expressive_shapes_summary">Use asymmetrical leaf and droplet shapes for icons</string>
     <string name="settings_expressive_animations">Expressive animations</string>
@@ -24,7 +22,6 @@
     <string name="settings_wavy_progress_summary">Progress bars and spinners draw the Material 3 Expressive wave instead of a flat line. Reopen screens to see the change</string>
     <string name="settings_motion_preview_still">Animations are off, so this stays still</string>
 
-    <!-- UI Settings - Display -->
     <string name="settings_edge_to_edge">Edge-to-edge layout</string>
     <string name="settings_blur_ui">Frosted glass effect</string>
     <string name="settings_expressive_dialogs">Expressive dialogs</string>
@@ -34,7 +31,6 @@
     <string name="settings_expressive_dialogs_preview_title">Sample dialog</string>
     <string name="settings_expressive_dialogs_preview_message">This is how alert dialogs look with your current settings.</string>
 
-    <!-- UI Settings - One UI Theme -->
     <string name="settings_oneui_theme">One UI style</string>
     <string name="settings_oneui_theme_summary">Samsung-style large titles, rounder corners and bolder type. Your colors stay as set above.</string>
     <string name="settings_one_handed_mode">One-handed mode</string>
@@ -47,11 +43,9 @@
     <string name="settings_apps_controls_bottom">Search and filters at the bottom</string>
     <string name="settings_apps_controls_bottom_summary">On the Apps screen, keep search, filters and sort in a bar above the navigation bar, and show selection actions there too</string>
 
-    <!-- UI Settings - Typography & Layout -->
     <string name="settings_bold_typography">Bold typography</string>
     <string name="settings_expanded_headers">Expanded section headers</string>
 
-    <!-- UI Settings - Corner Rounding -->
     <string name="settings_corner_rounding_override">Corner rounding</string>
 
     <string-array name="icon_styles">
@@ -108,17 +102,15 @@
         <item>3</item>
     </string-array>
 
-    <!-- Home - Status -->
     <string name="home_status_service_is_running">%1$s is running</string>
     <string name="home_status_service_not_running">%1$s is not running</string>
     <string name="home_status_service_not_running_summary">%1$s is stopped</string>
     <string name="home_status_service_user_root">root</string>
     <string name="home_status_service_user_adb">adb</string>
-    <!-- %2$s is the Shizuku service API version (e.g. 13.6), not the app version. -->
+
     <string name="home_status_service_version">Service API %2$s · %1$s</string>
     <string name="home_status_service_version_update"><![CDATA[Service API %2$s · %1$s<br>Restart Shizukaa to update to API %3$s]]></string>
 
-    <!-- Home - Adb -->
     <string name="home_adb_title"><![CDATA[Start by connecting to a computer]]></string>
     <string name="home_adb_description"><![CDATA[For devices without root, you need to use adb to start Shizukaa (requires computer connection). This process needs to be repeated every time the device is restarted. Please <b><a href=\"%1$s\">read the help</a></b>.]]></string>
     <string name="home_adb_button_view_help">Read help</string>
@@ -128,7 +120,6 @@
     <string name="home_adb_dialog_view_command_copy_button">Copy</string>
     <string name="home_adb_dialog_view_command_button_send">Send</string>
 
-    <!-- Home - Wireless Adb -->
     <string name="home_wireless_adb_title"><![CDATA[Start via Wireless debugging]]></string>
     <string name="home_wireless_adb_title_active">Wireless debugging</string>
     <string name="home_wireless_adb_description"><![CDATA[On Android 11 or above, you can enable Wireless debugging and start Shizukaa directly from your device, without connecting to a computer.<p>Please view the step-by-step guide first.]]></string>
@@ -138,7 +129,6 @@
     <string name="home_wireless_adb_description_active"><![CDATA[Shizukaa is running via Wireless debugging. Tap Reconnect if the connection drops.]]></string>
     <string name="home_layout_sim_adb">ADB</string>
 
-    <!-- Adb -->
     <string name="dialog_adb_discovery">Searching for wireless debugging service</string>
     <string name="dialog_adb_discovery_message">Please enable \"Wireless debugging\" in \"Developer options\". \"Wireless debugging\" is automatically disabled when network changes.\n\nNote, do not disable \"Developer options\" or \"USB debugging\", or Shizukaa will be stopped.</string>
     <string name="dialog_adb_discovery_message_toggle_wireless_debugging">Please try to disable and enable \"Wireless debugging\" if it keeps searching.</string>
@@ -163,7 +153,6 @@
     <string name="wss_permission_manual_command">Shizukaa couldn\'t grant itself the WRITE_SECURE_SETTINGS permission. Run this ADB command once from a computer:\n\n%1$s</string>
     <string name="dialog_adb_pairing_accessibility_permission">On Android 13+, sideloaded apps have restricted settings locked by default for security, which blocks enabling the pairing accessibility service.\n\nTo allow it easily on your device:\n1. Tap \"Open app info settings\" below\n2. Tap the ⋮ (three dots) menu in the top right corner\n3. Tap \"Allow restricted settings\" and confirm your biometric/PIN\n4. Return here and tap Continue\n\nAlternatively, you can run this ADB command:\n\n%2$s</string>
 
-    <!-- Service Doctor -->
     <string name="snackbar_samsung_auto_blocker">Samsung Auto Blocker may block ADB on One UI 7/8. Check Security settings.</string>
     <string name="snackbar_action_check">Check</string>
     <string name="doctor_check_accessibility">ADB Pairing Accessibility Service</string>
@@ -192,23 +181,19 @@
     <string name="doctor_tip_s22_ultra_snapdragon"><b>S22 Ultra (Snapdragon)</b>: Ensure \'Enhanced Processing\' is enabled in Quick Settings for maximum command throughput.</string>
     <string name="doctor_system_well_configured">Your system seems well-configured for Shizukaa.</string>
 
-    <!-- Root Compatibility -->
     <string name="su_bridge_other_detected_apps">Other Detected Root Apps</string>
     <string name="su_bridge_installed_root_app">Installed Root App</string>
     <string name="su_bridge_suggested_root_app">Suggested Root App</string>
 
-    <!-- Shell Tutorial -->
     <string name="terminal_tutorial_export_summary">Export the files (%1$s, %2$s, %3$s, and %4$s) to a new folder.</string>
     <string name="terminal_tutorial_copy_summary">This copies the exported files to your terminal app\'s private storage. You can also add aliases for %1$s, %2$s, and %3$s in your &lt;font face=\"monospace\"&gt;.bashrc&lt;/font&gt; or &lt;font face=\"monospace\"&gt;.zshrc&lt;/font&gt;.</string>
     <string name="terminal_tutorial_run_command">sh /path/to/%1$s</string>
     <string name="terminal_tutorial_run_plus_command">sh /path/to/plus [command]</string>
 
-    <!-- Adb Pairing Dialog -->
     <string name="adb_pairing_searching">Searching for pairing service…</string>
     <string name="adb_pairing_status_pairing">Pairing with device…</string>
     <string name="adb_pairing_status_failed">Pairing failed.</string>
 
-    <!-- App Management -->
     <string name="dialog_adb_pairing_accessibility_enable">Please enable the accessibility service to start the pairing process. This allows Shizukaa to detect the pairing code.\n\nThe accessibility service will be turned off when the code is found or after 1 minute to save energy.</string>
     <string name="dialog_adb_pairing_accessibility_navigate">Please start pairing by performing the following steps:\n- Navigate to \"Developer Options\"\n- Enable \"USB debugging\" and \"Wireless debugging\"\n- Tap the left side of \"Wireless debugging\"\n- Tap \"Pair device with pairing code.\" Shizukaa will automatically detect the pairing code.</string>
     <string name="adb_pairing_requires_multi_window">Please enter split-screen (multi-window) mode first.</string>
@@ -233,7 +218,6 @@
     <string name="adb_pairing_tutorial_content_network">Shizukaa needs to access the local network. It is controlled by the network permission.</string>
     <string name="adb_pairing_tutorial_content_network_limation_not_foreground">Some systems (such as MIUI) disallow apps to access the network when they are not visible, even if the app uses a foreground service. Please disable battery optimization features for Shizukaa on such systems.</string>
 
-    <!-- Home - Root -->
     <string name="home_root_title"><![CDATA[Start (for rooted devices)]]></string>
     <string name="home_samsung_system_uid_title"><![CDATA[Start (Samsung System UID)]]></string>
     <string name="home_root_description"><![CDATA[If you are using Magisk, you can try %1$s. For root users, it will eventually replace Shizukaa. Note, existing applications need to change a little to use %2$s.]]></string>
@@ -241,7 +225,6 @@
     <string name="home_root_button_start">Start</string>
     <string name="home_root_button_restart">Restart</string>
 
-    <!-- Home - Application management -->
     <string name="home_app_management_title">Application management</string>
     <plurals name="home_app_management_authorized_apps_count">
         <item quantity="one"><![CDATA[Authorized %d application]]></item>
@@ -250,7 +233,6 @@
     <string name="home_app_management_view_authorized_apps"><![CDATA[Tap to manage authorized apps]]></string>
     <string name="home_app_management_empty">Apps that have requested or declared the Shizukaa permission will show here.</string>
 
-    <!-- Home - Automation -->
     <string name="home_automation_title">Control Shizukaa with automation apps</string>
     <string name="home_automation_description">Apps like Tasker and MacroDroid can send intents to start/stop Shizukaa automatically.</string>
     <string name="home_automation_description_device_restriction">To use the start intent on your device, you first need to enable ADB over TCP by running %1$s from a PC.</string>
@@ -264,15 +246,12 @@
     <string name="home_automation_regenerate_token_message">You will need to reconfigure your intents with the new token.</string>
     <string name="home_automation_token_encrypt_failed">Failed to secure the token — try again</string>
 
-    <!-- Home - Learn more -->
     <string name="home_learn_more_title">Developer guide</string>
     <string name="home_learn_more_description">Learn how to develop with Shizukaa</string>
 
-    <!-- Home - Adb permissions limited -->
     <string name="home_adb_is_limited_title">You need to take an extra step</string>
     <string name="home_adb_is_limited_description">Your device manufacturer has restricted adb permissions and apps using Shizukaa will not work properly.\n\nUsually, this limitation can be lifted by adjusting some options in \"Developer options\". Please read the help for details on how to do this.\n\nYou may need to restart Shizukaa for the operation to take effect.</string>
 
-    <!-- Application management - context menu -->
     <string name="app_management_context_open_app">Open app</string>
     <string name="app_management_context_app_info">App info</string>
     <string name="app_management_context_grant">Grant permission</string>
@@ -293,7 +272,6 @@
         <item quantity="other">Denied %d apps</item>
     </plurals>
 
-    <!-- Application management - search / filter / sort -->
     <string name="app_management_hint_search">Search apps…</string>
     <string name="app_management_filter_all">All</string>
     <string name="app_management_filter_granted">Granted</string>
@@ -312,7 +290,6 @@
     <string name="app_management_sort_chip_cd">Sort: %1$s</string>
     <string name="app_management_sort_chip_cd_reversed">Sort: %1$s, reversed</string>
 
-    <!-- Application management -->
     <string name="app_management_dialog_adb_is_limited_title">The permission of adb is limited</string>
     <string name="app_management_dialog_adb_is_limited_message"><![CDATA[It\'s highly possible that your device manufacturer limits the permission of adb.<p>There may be a solution for your system in <b><a href=\"%1$s\">this document</a></b>.]]></string>
     <string name="app_management_item_summary_requires_root">* requires Shizukaa runs with root</string>
@@ -324,7 +301,6 @@
     <string name="app_management_bulk_hide">Hide selected</string>
     <string name="app_management_bulk_select_all">Select all</string>
 
-    <!-- Terminal -->
     <string name="home_terminal_title">Use Shizukaa in terminal apps</string>
     <string name="home_terminal_description">Run shell commands in terminal apps through Shizukaa</string>
     <string name="terminal_tutorial_miui">Users have reported that MIUI breaks the Storage Access Framework, which is used by the export function.</string>
@@ -340,7 +316,6 @@
     <string name="terminal_tutorial_3">Open a shell or run a Shizukaa command:</string>
     <string name="rish_description"><![CDATA[With %1$s, you can run shell commands in any terminal app.<p>Tap to learn more about how to use it.]]></string>
 
-    <!-- Settings — swipe customisation -->
     <string name="swipe_actions_right_title">Swipe right</string>
     <string name="swipe_actions_left_title">Swipe left</string>
     <string name="swipe_actions_long_press_title">Long-press menu</string>
@@ -364,14 +339,12 @@
     <string name="settings_action_toggle_permission">Toggle permission</string>
     <string name="settings_action_hide_from_list">Hide from list</string>
 
-    <!-- Settings — long-press customisation -->
     <string name="settings_lp_category_summary">Choose which actions appear when you long-press an app in the management list. If only one is enabled it triggers directly — no menu shown.</string>
     <string name="settings_lp_open_app">Open app</string>
     <string name="settings_lp_app_info">App info</string>
     <string name="settings_lp_toggle_permission">Toggle Shizukaa permission</string>
     <string name="settings_lp_hide_from_list">Hide from list</string>
 
-    <!-- Onboarding -->
     <string name="onboarding_welcome_title">Welcome to Shizukaa</string>
     <string name="onboarding_welcome_desc">Shizukaa lets apps you approve use system features that normally need root or a computer. On top of Shizukaa it adds Root and Dhizuku support, limits for what each app can do, a Service Doctor that helps when it stops working, and extra tools for developers. Setup takes a few minutes, and you choose which apps get access.</string>
     <string name="onboarding_swipe_title">Default Gestures</string>
@@ -439,7 +412,6 @@
     <string name="onboarding_returning_feat_wireless_desc">Type the pairing code on a number pad, and let Shizukaa reconnect on its own after a restart.</string>
     <string name="onboarding_returning_action_jump">Jump to Dashboard</string>
 
-    <!-- Swipe hint overlay -->
     <string name="swipe_hint_title">Swipe gestures</string>
     <string name="swipe_hint_subtitle">Swipe any app row to trigger quick actions</string>
     <string name="swipe_hint_direction_right">SWIPE RIGHT →</string>
@@ -449,7 +421,6 @@
     <string name="swipe_hint_right">Swipe right for quick action</string>
     <string name="swipe_hint_left">Swipe left for quick action</string>
 
-    <!-- App Name & Icon Customization / Camouflage (Issue #615) -->
     <string name="app_name_classic">Shizuku</string>
     <string name="app_name_system">System Service</string>
     <string name="app_name_tools">Tools</string>
@@ -541,7 +512,6 @@
     <string name="custom_icon_studio_nudge_x">Horizontal Position</string>
     <string name="custom_icon_studio_nudge_y">Vertical Position</string>
 
-    <!-- Settings -->
     <string name="settings_title">Settings</string>
     <string name="settings_start_on_boot">Start on boot</string>
     <string name="settings_start_on_boot_summary">Requires Android 11+ or root</string>
@@ -641,7 +611,6 @@
     <string name="settings_reset_adb_keys_success">ADB keys cleared</string>
     <string name="settings_reset_adb_keys_error">Failed to reset ADB keys</string>
 
-    <!-- Shizukaa Features -->
     <string name="settings_shizuku_plus_features">Shizukaa Features</string>
     <string name="settings_dhizuku_mode">Dhizuku mode</string>
     <string name="settings_dhizuku_mode_summary">Delegate Device Owner (DevicePolicyManager) privileges to apps that support Dhizuku.</string>
@@ -669,7 +638,7 @@
     <string name="settings_overlay_manager_plus_summary">Manage system RRO overlays. Required for Hex Installer and Substratum themes to function without root.</string>
     <string name="settings_network_governor_plus_summary">Privileged network control. Used by AFWall+ for robust system-wide filtering.</string>
     <string name="settings_activity_manager_plus_summary">Native process control. Allows MacroDroid, Tasker, and Naptime to deeply force-stop apps and set standby buckets.</string>
-    <!-- Plus feature short titles (used in settings preference titles) -->
+
     <string name="settings_network_governor_plus_title">DNS Governor</string>
     <string name="settings_continuity_bridge_title">Continuity bridge</string>
     <string name="settings_activity_manager_plus_title">Process control</string>
@@ -679,7 +648,6 @@
     <string name="settings_package_governor_plus_title">Package governor</string>
     <string name="settings_avf_manager_title">VM Manager</string>
 
-    <!-- Dhizuku admin tools -->
     <string name="settings_dhizuku_screencap_lockdown">Screen capture lockdown</string>
     <string name="settings_dhizuku_screencap_lockdown_summary">Disable screenshots and screen recordings globally across the device</string>
     <string name="settings_dhizuku_usb_lockdown">USB Data Lockdown</string>
@@ -687,13 +655,11 @@
     <string name="settings_dhizuku_suspended_packages">Suspended applications</string>
     <string name="settings_dhizuku_suspended_packages_summary">Select applications to freeze and block from running completely</string>
 
-    <!-- Backup / Restore settings -->
     <string name="settings_backup_settings">Backup settings</string>
     <string name="settings_backup_settings_summary">Export your configurations and enhancements securely using Biometric encryption.</string>
     <string name="settings_restore_settings">Restore settings</string>
     <string name="settings_restore_settings_summary">Restore your configurations from an encrypted backup.</string>
 
-    <!-- Experimental Plus settings (developer section) -->
     <string name="settings_ai_core_master">AI Core Master</string>
     <string name="settings_ai_core_master_summary">Enable privileged AI operations: NPU scheduling and window hierarchy access</string>
     <string name="settings_npu_acceleration">NPU Acceleration</string>
@@ -730,7 +696,6 @@
     <string name="diagnostics_disable_button">Disable Diagnostics</string>
     <string name="help_general_plus_summary"><![CDATA[<b>How Shizukaa works with other apps</b><br><br>Shizukaa provides <i>exclusive Plus features</i> (Storage Bridge, AI Bridge, Theming Bridge) accessible via this app and any third-party app explicitly targeting the Shizukaa API (af.shizuku.plus.api).<br><br><b>Important:</b> Shizukaa is fully backwards compatible with the original Shizuku API. Existing apps that use stock Shizuku (like SD Maid SE and SwiftBackup) will automatically discover and work with Shizukaa without any developer updates required.<br><br><b>Using alongside stock Shizuku:</b> Only one service can run at a time. The Companion card on the home screen makes switching easy if you still have stock Shizuku installed, but it is recommended to uninstall stock Shizuku and use Shizukaa exclusively.]]></string>
 
-    <!-- Detailed Help Strings -->
     <string name="help_dhizuku_title">About Dhizuku Mode</string>
     <string name="help_dhizuku_detail">Dhizuku allows Shizukaa to share its Device Owner (DevicePolicyManager) privileges with third-party apps. This is essential for apps like Dhizuku Manager or certain kiosk-mode tools that need to manage system policies without being the sole Device Owner themselves.\n\nWhen an app asks for Dhizuku access, Shizukaa shows an Allow/Deny prompt. Apps built with an older Dhizuku library (for example, Amarok 0.10.1) only look for the official Dhizuku app. For those, install the optional Shizukaa Dhizuku Compat APK from the GitHub release. It can\'t be installed alongside the real Dhizuku app.</string>
 
@@ -763,7 +728,6 @@
     <string name="help_activity_manager_plus_title">About Deep Process Control</string>
     <string name="help_activity_manager_plus_detail">Deep Process Control allows the server to bypass standard app-hibernation and standby restrictions. It can force apps into the RESTRICTED standby bucket or perform a true deepForceStop (killing all services and background jobs), which is essential for aggressive battery-saving tools.</string>
 
-    <!-- Plus settings category titles -->
     <string name="settings_plus_category_core">Core</string>
     <string name="settings_root_magisk_mocking">Magisk Environment Mocking</string>
     <string name="settings_root_magisk_mocking_summary">Fakes Magisk binaries, properties, and internal folders to fool root-detecting applications.</string>
@@ -806,7 +770,6 @@
     <string name="settings_open_source_licenses_summary">Open source libraries used by Shizukaa</string>
     <string name="settings_spoof_target">Target device</string>
 
-    <!-- Root Integration (renamed from Legacy Compatibility) -->
     <string name="settings_adb_proxy">Local ADB Proxy Server</string>
     <string name="settings_adb_proxy_summary">Emulate an ADB server on port 15555 to support apps requiring Wireless ADB without keeping the system feature active.</string>
     <string name="settings_adb_auth_timeout">ADB authorization time limit</string>
@@ -888,7 +851,6 @@
     <string name="su_bridge_device_identity_spoofed">Spoofed: %s</string>
     <string name="su_bridge_device_identity_none">None (Real device shown)</string>
 
-    <!-- Sentry Offline Notice -->
     <string name="sentry_offline_notice_title">Crash Reporting Offline</string>
     <string name="sentry_offline_notice_summary">Automatic crash reporting via Sentry is currently disabled due to quota limits (resets on the 1st of each month). Please report any crashes manually.</string>
     <string name="sentry_offline_notice_summary_format">Automatic crash reporting via Sentry is currently disabled due to quota limits (resets %1$s). Please report any crashes manually.</string>
@@ -907,8 +869,6 @@
     <string name="crash_detected_dialog_ignore">Ignore</string>
     <string name="shortcut_open_terminal">Open Terminal</string>
 
-
-    <!-- Bug Report Dialog -->
     <string name="bug_report_dialog_before_reporting">First, please do the following:</string>
     <string name="bug_report_dialog_update">Check that you are using the ^1.</string>
     <string name="bug_report_dialog_link_update">latest version</string>
@@ -920,7 +880,6 @@
     <string name="bug_report_dialog_method_2">Otherwise, you can send an email.</string>
     <string name="bug_report_dialog_button_email">Email</string>
 
-    <!-- Service Doctor -->
     <string name="home_service_doctor_title">Service Doctor</string>
     <string name="home_service_doctor_summary">Having trouble starting Shizukaa? Tap to run a diagnostic check.</string>
     <string name="doctor_tips_title">Troubleshooting &amp; Fixes</string>
@@ -1025,12 +984,7 @@
     <string name="doctor_wallet_risk_magisk">Magisk or BusyBox mocking is on</string>
     <string name="doctor_wallet_risk_spoof">Device spoofing or build.prop redirect is on</string>
     <string name="doctor_tip_wallet_integrity">Google Wallet, Google Messages (RCS) and banking apps refuse to work when they see root traces: leftover su files, SU Bridge, Magisk/BusyBox mocking, device spoofing or extended root features. Run the Wallet &amp; Messages repair in Service Doctor to pick which to turn off and refresh what those apps remember.</string>
-    <!--
-      Three recovery outcomes — shown after the 1-tap wallet fix runs.
-      ROOT:        Shizuku uid=0 — verdict files deleted, immediate recovery expected.
-      ADB_MODE:    Shizuku uid=2000 — can\'t touch GMS data dir; best-effort steps taken.
-      NO_SHIZUKU:  Shizuku wasn\'t running; only unprivileged Wallet stop was possible.
-    -->
+
     <string name="doctor_fix_wallet_success">Done. Running as root — the Play Integrity verdict files were deleted directly from GMS. Open Google Wallet; it should work immediately.</string>
     <string name="doctor_fix_wallet_success_adb_mode">Done. Shizukaa is running in ADB shell mode, so the Play Integrity verdict file on disk can\'t be deleted (only root can touch GMS\'s data directory).\n\nWhat was done instead:\n• DroidGuard process killed (clears in-memory verdict)\n• GMS stopped\n• Play Integrity TTL override attempted (prompts GMS to re-attest immediately)\n• Fresh attestation warmup requested (triggers DroidGuard re-evaluation with clean device)\n• Wallet data cleared (forces a new integrity request with a fresh nonce)\n• NFC payment routing re-confirmed\n\nTry opening Wallet now — it should recover immediately. If still blocked, tap \"Clear Play Services Data\" below for guaranteed immediate recovery (you\'ll need to sign back into Google afterward).</string>
     <string name="doctor_fix_wallet_success_no_shizuku">Done. Shizukaa wasn\'t running, so only Wallet itself could be stopped — GMS\'s cached Play Integrity verdict is still intact.\n\nWallet should recover on its own within ~1 hour as the verdict expires naturally. For immediate recovery, tap \"Clear Play Services Data\" below (you\'ll need to sign back into Google afterward).\n\nTo avoid this next time, make sure Shizukaa is running before disabling root features — it enables a more thorough cleanup.</string>
@@ -1047,7 +1001,6 @@
     <string name="su_bridge_warning_wallet_title">Google Wallet Notice</string>
     <string name="su_bridge_warning_wallet_message">Deploying \'su\' to /data/local/tmp or enabling Magisk Mocking triggers Android root detection in Google Play Services, which disables Google Wallet contactless payments. You can remove it at any time to restore Wallet.</string>
 
-    <!-- Snackbar -->
     <string name="snackbar_invalid_port">Port must be between 1 and 65535</string>
     <string name="snackbar_battery_optimization_home">Battery optimization must be disabled for start on boot/watchdog to work properly.</string>
     <string name="snackbar_battery_optimization_settings">Please disable battery optimization to use this feature.</string>
@@ -1057,7 +1010,6 @@
     <string name="snackbar_server_version_skew">Shizukaa was updated, but the running service is still on the old version. Restart it so connected apps keep working.</string>
     <string name="snackbar_action_restart">Restart</string>
 
-    <!-- Toast -->
     <string name="toast_no_email_app">No email app found</string>
     <string name="toast_app_frozen">App frozen</string>
     <string name="toast_app_unfrozen">App unfrozen</string>
@@ -1095,24 +1047,20 @@
     <string name="adb_error_ssl_message">Wireless ADB handshake failed (SSL protocol error). This typically happens when ADB keys are corrupted. Would you like to reset them in Developer Options?</string>
     <string name="adb_error_ssl_button_reset">Go to Developer Options</string>
 
-    <!-- Dark Mode Setting Override -->
     <string name="dark_theme">Theme</string>
     <string name="dark_theme_off">Always light</string>
     <string name="dark_theme_on">Always dark</string>
     <string name="follow_system">Follow system</string>
 
-    <!-- About -->
     <string name="settings_about">About</string>
     <string name="settings_about_category_updates">Updates</string>
     <string name="about_view_source_code_title">Source code</string>
 
-    <!-- Start/Stop -->
      <string name="start">Start</string>
      <string name="stop">Stop</string>
     <string name="action_stop">Stop Shizukaa</string>
     <string name="dialog_stop_message">Shizukaa service will be stopped.</string>
 
-    <!-- Notification -->
     <string name="notification_channel_automation">Automation</string>
     <string name="notification_automation_title">Automation is running</string>
     <string name="notification_channel_adb_pairing">Wireless debugging pairing</string>
@@ -1130,7 +1078,7 @@
     <string name="notification_auth_missing_message">Add the “auth” extra to your intent. You can find your token by tapping “View intents” in the app.</string>
     <string name="notification_auth_invalid_title">Invalid auth token</string>
     <string name="notification_auth_invalid_message">Make sure the token in your intent matches the one shown under “View intents” in the app.</string>
-    <!-- Permission related, appears in system permission UI -->
+
     <string name="permission_group_label" translatable="false">Shizukaa</string>
     <string name="permission_group_description" translatable="false">@string/permission_label</string>
     <string name="permission_label">access Shizukaa</string>
@@ -1143,7 +1091,6 @@
     <string name="grant_dialog_button_allow_always">Allow all the time</string>
     <string name="grant_dialog_button_deny">"Deny"</string>
 
-    <!-- Starter -->
     <string name="starter">Starter</string>
     <string name="start_with_root_failed">Can\'t start service because root permission is not granted or this device is not rooted.</string>
     <string name="starter_waiting">Waiting for service…</string>
@@ -1151,7 +1098,6 @@
     <string name="adb_error_timeout">Service did not start in time. Please ensure Wireless Debugging is enabled and try again.</string>
     <string name="adb_error_generic">An unexpected error occurred. Please try again.</string>
 
-    <!-- WADB Starter -->
     <string name="wadb_notification_title">Starting Shizukaa…</string>
     <string name="wadb_notification_wifi_required">Awaiting Wi-Fi connection before proceeding</string>
     <string name="wadb_notification_retry">Waiting to retry</string>
@@ -1173,7 +1119,6 @@
     <string name="wadb_permission_error_notification_title">Permission Error</string>
     <string name="wadb_permission_error_notification_content">Shizukaa needs WRITE_SECURE_SETTINGS to start on boot. Tap to learn how to grant it.</string>
 
-    <!-- Watchdog -->
     <string name="watchdog_running">Watchdog is running</string>
     <string name="watchdog_status_running">Shizukaa is running</string>
     <string name="watchdog_status_stopped">Shizukaa isn\'t running</string>
@@ -1221,13 +1166,11 @@
     <string name="vendor_battery_restriction_xiaomi_autostart">Xiaomi\'s autostart setting</string>
     <string name="vendor_battery_restriction_xiaomi_no_restrict">Xiaomi\'s battery saver (not set to No restrictions)</string>
 
-    <!-- Misc -->
     <string name="dialog_cannot_open_browser_title">Can\'t start browser</string>
     <string name="toast_copied_to_clipboard">Copied to clipboard</string>
     <string name="accessibility_service_label">Shizukaa Pairing Helper</string>
     <string name="accessibility_service_description">Provides pairing support for devices (e.g., TVs and Samsung One UI phones) where notifications or split screen cannot be used easily.\n\nEnables Shizukaa to extract the pairing code from the wireless debugging pairing screen. It will disable itself once the pairing code is found.</string>
 
-    <!-- Messages for legacy -->
     <string name="dialog_legacy_not_support_title">%1$s does not support modern Shizukaa</string>
     <string name="dialog_legacy_not_support_message"><![CDATA[Legacy Shizukaa has been deprecated since March 2019. Also, legacy Shizuku does not work on newer Android systems.<p>Please ask the developer of <b>%1$s</b> to update.]]></string>
     <string name="dialog_requesting_legacy_title">%1$s is requesting legacy Shizuku</string>
@@ -1243,9 +1186,6 @@
     <string name="wadb_notification_wait_ends">This wait ends at %1$s</string>
     <string name="wadb_notification_auth_timed_out">The \"Allow USB debugging\" prompt was not accepted in time. Tap Attempt now to try again</string>
 
-
-
-    <!-- Settings navigation summaries -->
     <string name="settings_category_activity_log">Activity Log</string>
     <string name="settings_category_appearance">Appearance</string>
     <string name="settings_main_category_personalization">Personalization</string>
@@ -1272,8 +1212,6 @@
     <string name="fake_adb_pairing_allow">Allow</string>
     <string name="fake_adb_pairing_deny">Deny</string>
 
-
-    <!-- Accessibility - Content Descriptions -->
     <string name="accessibility_icon_server_status">Server status icon</string>
     <string name="accessibility_icon_app_management">App management icon</string>
     <string name="accessibility_icon_terminal">Terminal icon</string>
@@ -1293,7 +1231,6 @@
     <string name="accessibility_action_app_info">Open app info settings</string>
     <string name="accessibility_permission_granted">Permission granted</string>
 
-    <!-- Empty State Views -->
     <string name="empty_state_title_service_starting">Starting…</string>
     <string name="empty_state_description_service_starting">Waiting for Shizukaa to finish starting. This usually takes a moment.</string>
     <string name="empty_state_title_no_results">No results found</string>
@@ -1320,11 +1257,9 @@
     <string name="activity_log_type_system">System</string>
     <string name="activity_log_type_other">Event</string>
 
-    <!-- Settings diagnostics preference (settings_advanced.xml) -->
     <string name="settings_diagnostics_enabled">Settings Diagnostics</string>
     <string name="settings_diagnostics_enabled_summary">Scan configurations for conflicts and anomalies proactively</string>
 
-    <!-- Verified install preferences (settings_app_management.xml) -->
     <string name="settings_verify_apk_local_title">App details in access requests</string>
     <string name="safety_check_from_store">From %1$s</string>
     <string name="safety_check_from_file">Installed from an APK file</string>
@@ -1349,10 +1284,8 @@
     <string name="settings_verify_apk_virustotal_badge">Hash lookup, 70+ scanners</string>
     <string name="settings_verify_apk_pithus_badge">Hash lookup, malware intel</string>
 
-    <!-- Custom accent color preference (settings_personalization.xml) -->
     <string name="settings_custom_accent_title">Custom Accent Color</string>
 
-    <!-- Palette style preference (PaletteStylePickerPreference) -->
     <string name="settings_palette_style_title">Palette style</string>
     <string name="settings_palette_style_summary_disabled">Follows your phone\'s palette while \'Use system theme color\' is on</string>
     <string name="settings_palette_style_helper">Each tile previews the primary, secondary and tertiary colours of that style for your accent.</string>
@@ -1371,7 +1304,6 @@
     <string name="onboarding_colors_shizuku">Shizukaa colours</string>
     <string name="onboarding_colors_system">Phone colours</string>
 
-    <!-- Update Settings -->
     <string name="settings_behavior_category_startup">Startup &amp; recovery</string>
     <string name="settings_advanced_category_diagnostics">Diagnostics</string>
     <string name="settings_advanced_category_adb_tools">ADB tools</string>
@@ -1459,11 +1391,9 @@
     <string name="settings_root_category_mocking">Mocking &amp; simulation</string>
     <string name="settings_root_category_bootloader">Bootloader integration</string>
 
-    <!-- SU Bridge configuration -->
     <string name="settings_custom_su_path">Custom SU Path</string>
     <string name="settings_custom_su_path_summary">Path the SU Bridge exposes as the \'su\' binary. Leave blank to auto-detect from common locations.</string>
 
-    <!-- Root modules — Rootless Bridges -->
     <string name="settings_root_build_prop_redirect">build.prop Redirection</string>
     <string name="settings_root_build_prop_redirect_summary">Redirect system build property modifications to a writable proxy file rootless</string>
     <string name="help_root_build_prop_title">About build.prop Redirection</string>
@@ -1473,7 +1403,6 @@
     <string name="help_root_iptables_title">About Firewall Mocking</string>
     <string name="help_root_iptables_detail">Fakes execution success for iptables commands when rootless limitations prevent real rules from being set, letting firewall apps continue functioning.</string>
 
-    <!-- Root modules — Mocking &amp; Simulation -->
     <string name="settings_overlay_fs_proxy">OverlayFS System Ghosting</string>
     <string name="settings_overlay_fs_proxy_summary">[Developer] Seamlessly mount virtual overlay filesystems to simulate rw /system for root apps. Warning: Highly experimental.</string>
     <string name="settings_root_kernel_ghosting">Kernel Driver Ghosting</string>
@@ -1483,7 +1412,6 @@
     <string name="settings_root_power_ghosting">Power State Ghosting</string>
     <string name="settings_root_power_ghosting_summary">[Developer] Intercept reboot, recovery, and soft-reboot commands and silently ignore them to prevent unwanted device restarts.</string>
 
-    <!-- Bootloader Integration settings -->
     <string name="settings_bootloader_flash_ota">Systemless OTA Flashing</string>
     <string name="settings_bootloader_flash_ota_summary">Flash OTA payloads to inactive slot without root or custom recovery</string>
     <string name="settings_bootloader_fastbootd">FastbootD Transition</string>
@@ -1500,8 +1428,7 @@
     <string name="settings_unrestricted_confirm_message">Every app you\'ve authorized in Shizukaa will get this access, not just the one you have in mind. Only turn it on if you trust all of them.</string>
     <string name="settings_unrestricted_confirm_positive">Turn on</string>
     <string name="settings_plus_category_device_owner_tools">Device owner tools</string>
-    
-    <!-- Developer Options -->
+
     <string name="settings_developer_options">Developer Options</string>
     <string name="settings_developer_options_summary">Debug tools and unrestricted access</string>
     <string name="settings_notification_system_title">Notification system</string>
@@ -1528,7 +1455,6 @@
     <string name="settings_check_for_update_summary">Manually check if a new version is available</string>
     <string name="settings_last_check_title">Last checked</string>
 
-    <!-- Update Notifications -->
     <string name="update_notification_channel">Update Notifications</string>
     <string name="update_notification_channel_description">Notifications for app update downloads and installations</string>
     <string name="update_downloading_title">Downloading update</string>
@@ -1556,9 +1482,6 @@
     <string name="update_migrate_now">Migrate Now</string>
     <string name="update_open_backup_settings">Backup &amp; Restore</string>
 
-    <!-- Migration Dialog -->
-
-    <!-- Update Dialogs -->
     <string name="update_available_title">Update Available</string>
     <string name="update_available_message">A new version %1$s is available for download.</string>
     <string name="update_download">Download</string>
@@ -1580,7 +1503,6 @@
     <string name="shell_export_failed">Export failed — no files could be written</string>
     <string name="shell_export_partial">%1$d of %2$d files exported (some failed)</string>
 
-    <!-- Settings backup/restore -->
     <string name="onboarding_restore_backup_title">Previous Settings Found</string>
     <string name="onboarding_restore_backup_desc">A backup of your preferences and configurations was found on this device. Restore it now to skip setup and keep your settings.</string>
     <string name="onboarding_restore_backup_action">Restore Settings &amp; Continue</string>
@@ -1640,27 +1562,20 @@
     <string name="aicore_plus_label">AICore+ Automation Bridge</string>
     <string name="aicore_plus_description">Required for Shizukaa AICore+ features. Provides privileged UI hierarchy dumping and physical input simulation for AI-driven automation. Does not observe passwords or personal data.</string>
 
-    <!-- Common action labels -->
     <string name="action_clear_all">Clear All</string>
     <string name="action_continue">Continue</string>
     <string name="action_open_github">GitHub</string>
 
-    <!-- Service Doctor auto-fix -->
     <string name="service_doctor_fix_phantom_attempted">Phantom process limit disabled. Restart the service if needed.</string>
     <string name="service_doctor_fix_requires_service">Shizukaa must be running to apply this fix automatically.</string>
     <string name="service_doctor_fix_failed">Auto-fix failed: %1$s</string>
     <string name="service_doctor_fix_blocked_samsung">Auto-fix blocked — Samsung Maximum Restrictions may be enabled. Disable it in Auto Blocker and try again.</string>
     <string name="service_doctor_fix_blocked_generic">Auto-fix blocked — device restrictions prevent privileged shell commands. Check ADB/OEM settings.</string>
 
-    <!-- ADB Pairing -->
     <string name="adb_foreground_op_denied">Unable to start foreground service — START_FOREGROUND permission is denied. Please check your device\'s app permissions.</string>
 
-    <!-- Update dialog -->
     <string name="update_no_release_notes">No release notes available.</string>
 
-    <!-- Accessibility service status -->
-
-    <!-- Dhizuku Device Owner Setup -->
     <string name="dhizuku_setup_title">Set Up Device Owner</string>
     <string name="dhizuku_setup_message">Dhizuku Mode requires Shizukaa to be set as Device Owner. Run this command once via ADB while USB debugging is enabled:\n\n%1$s\n\nAfter running the command, restart Shizukaa.</string>
     <string name="dhizuku_setup_copy">Copy Command</string>
@@ -1710,7 +1625,6 @@
     </plurals>
     <string name="dhizuku_status_not_set">Device Owner not set — tap for setup instructions</string>
 
-    <!-- Clear Device Owner (Issue #237) -->
     <string name="settings_clear_device_owner">Remove Device Owner</string>
     <string name="settings_clear_device_owner_summary">Release Shizukaa from Device Owner status. Required before uninstalling or downgrading.</string>
     <string name="dhizuku_clear_owner_title">Remove Device Owner?</string>
@@ -1719,11 +1633,8 @@
     <string name="dhizuku_clear_owner_success">Device Owner status removed. You can now uninstall or downgrade Shizukaa.</string>
     <string name="dhizuku_clear_owner_failure">Failed to remove Device Owner status. The service may need to be running first.</string>
 
-    <!-- Pairing fallback (Issue #204) -->
     <string name="dialog_notif_permission_denied">Notification permission denied. You can enable it in Settings or pair manually.</string>
-    <!-- Remote App DB Sync -->
 
-    <!-- Binder Enhancements (Issue #199) -->
     <string name="settings_binder_firewall">App Connection Firewall (Binder Shield)</string>
     <string name="settings_binder_firewall_summary">Inspect and block sneaky background requests from apps attempting to access restricted Android system services without your consent</string>
     <string name="settings_scopes_block_shell">Scopes also block shell</string>
@@ -1733,7 +1644,6 @@
     <string name="settings_shadow_binder_hidden_packages">Hidden Packages</string>
     <string name="settings_shadow_binder_hidden_packages_summary">Packages to hide from apps that use Shizukaa. It doesn\'t hide them from apps that ask Android directly, such as banking apps. If you have both stock Shizuku and Shizukaa installed, add both (moe.shizuku.privileged.api, af.shizuku.plus.api) to prevent conflicts.</string>
 
-    <!-- Automation Engine (Issue #435) -->
     <string name="settings_automation_trusted_networks">Trusted Networks</string>
     <string name="settings_automation_auto_hide_packages">Auto-Hide While Foregrounded</string>
     <string name="settings_automation_auto_hide_packages_summary">While one of these apps is open, it\'s hidden from apps that use Shizukaa, on top of the Hidden Packages list above. It doesn\'t hide Shizukaa from that app. Leave empty to manage hidden packages manually.</string>
@@ -1743,7 +1653,6 @@
         <item quantity="other">%d apps selected</item>
     </plurals>
 
-    <!-- Companion Mode -->
     <string name="settings_companion_mode">Show Companion Card</string>
     <string name="settings_companion_mode_summary">Show a card to quickly open stock Shizuku. Note: only one Shizukaa service can run at a time — use this to switch between them.</string>
     <string name="settings_companion_fallback">Crash Fallback</string>
@@ -1756,26 +1665,17 @@
     <string name="settings_live_activity">Live Activity Notifications</string>
     <string name="settings_live_activity_summary">Show real-time service activity in the Watchdog notification</string>
 
-    <!-- App picker dialog -->
     <string name="app_management_empty">No apps found</string>
     <string name="app_management_search_hint">Search apps</string>
 
-    <!-- Root Compatibility Hub -->
-
-    <!-- Home Automation dialog labels -->
-
-    <!-- Misc -->
-
     <string name="settings_help">Help</string>
 
-    <!-- APK verification API key strings -->
     <string name="verify_virustotal_key_title">VirusTotal API Key</string>
     <string name="verify_virustotal_key_required">An API key is required to use VirusTotal scanning</string>
     <string name="verify_api_key_hint">Tap to enter API key</string>
     <string name="verify_api_key_configured">API key saved · tap to update</string>
     <string name="verify_get_api_key">Get API Key</string>
 
-    <!-- Scripting & Snippets (#11) -->
     <string name="scripting_title">Scripting</string>
     <string name="scripting_summary">Save, share, and run privileged shell snippets</string>
     <string name="scripting_empty_title">No snippets yet</string>
@@ -1797,7 +1697,6 @@
     <string name="scripting_auto_run_label">Auto-run on service start &amp; Watchdog restart</string>
     <string name="scripting_auto_run_badge_desc">Auto-runs on service start &amp; Watchdog restart</string>
 
-    <!-- Tasker/Locale automation plugin (#6) -->
     <string name="automation_plugin_action_label">Shizukaa Service</string>
     <string name="automation_plugin_action_edit_title">Choose action</string>
     <string name="automation_plugin_action_start">Start Shizukaa service</string>
@@ -1815,28 +1714,21 @@
     <string name="settings_search_hint">Search settings…</string>
     <string name="settings_search_empty_state">No settings found</string>
 
-    <!-- Network Firewall automation trusted networks -->
-
-    <!-- Biometric lock -->
     <string name="biometric_prompt_title">Unlock Shizukaa</string>
     <string name="biometric_prompt_subtitle">Authenticate to access sensitive settings</string>
 
-    <!-- Stealth mode -->
     <string name="stealth_mode_enable_title">Enable Stealth Mode?</string>
     <string name="stealth_mode_enable_message">The app icon will be removed from your launcher.\n\nYou can still open the app from the Shizukaa notification. Disable stealth mode via ADB to restore the icon:\n\nadb shell pm enable %1$s/af.shizuku.manager.LauncherAlias</string>
     <string name="stealth_mode_enable_button">Enable</string>
 
-    <!-- OTA flash danger dialog -->
     <string name="ota_flash_danger_title">Dangerous Experimental Feature</string>
     <string name="ota_flash_danger_message">Systemless OTA Flashing uses android.os.UpdateEngine via the Shizukaa shell to install zip payloads to your inactive slot.\n\nDANGER: Flashing an incompatible payload WILL result in a hard brick or bootloop. Are you sure you want to enable this feature?</string>
     <string name="ota_flash_danger_confirm">I Understand, Enable</string>
 
-    <!-- SU path preset picker dialog -->
     <string name="su_path_preset_dialog_title">Select SU Path Preset</string>
     <string name="su_path_preset_default">Default (Auto-detect)</string>
     <string name="su_path_preset_custom">Custom Path…</string>
 
-    <!-- Device Owner (Dhizuku) toasts -->
     <string name="dpm_screen_capture_disabled">Screen Capture Disabled Globally</string>
     <string name="dpm_screen_capture_enabled">Screen Capture Enabled</string>
     <string name="dpm_requires_device_owner">Failed: Device Owner privileges required</string>
@@ -1845,14 +1737,12 @@
     <string name="dpm_freeze_failed">Failed to freeze: %1$s</string>
     <string name="dpm_freeze_success">Frozen %1$d applications</string>
 
-    <!-- Backup/restore picker dialog -->
     <string name="backup_export_title">Export backup</string>
     <string name="backup_type_encrypted">Encrypted (recommended)</string>
     <string name="backup_type_plain">Plain text — for testing across reinstalls</string>
     <string name="backup_no_file_manager_save">No file manager app found to save the backup</string>
     <string name="backup_no_file_manager_open">No file manager app found to open the backup</string>
 
-    <!-- Peer Settings Sharing / Drop-In Sync -->
     <string name="settings_sync_peer_title">Sync with %1$s</string>
     <string name="settings_sync_peer_title_generic">Sync with the other Shizukaa app</string>
     <string name="settings_sync_peer_summary_generic">Import or export settings between Shizukaa and its drop-in version</string>
@@ -1866,29 +1756,26 @@
     <string name="settings_auto_sync_peer_title">Auto-sync with %1$s</string>
     <string name="settings_auto_sync_peer_summary">Automatically synchronize preferences and configurations when switching between apps</string>
 
-    <!-- Samsung ADB dialog -->
     <string name="adb_dialog_popup_settings">Pop-up Settings</string>
 
-    <!-- Tile service: state subtitles (shown in Samsung OneUI wide tile text area and standard subtitle) -->
     <string name="tile_subtitle_active">Active</string>
     <string name="tile_subtitle_starting">Starting…</string>
     <string name="tile_subtitle_stopping">Stopping…</string>
     <string name="tile_subtitle_crashed">Crashed · Tap to restart</string>
     <string name="tile_subtitle_tap_to_start">Tap to start</string>
-    <!-- Tile service: mode labels -->
+
     <string name="tile_mode_root">Root</string>
     <string name="tile_mode_wifi_adb">WiFi ADB</string>
     <string name="tile_mode_adb">ADB</string>
-    <!-- Tile service: action labels (tap dialog and long-press options activity) -->
+
     <string name="tile_action_start">Start Service</string>
     <string name="tile_action_stop">Stop Service</string>
     <string name="tile_action_restart">Restart Service</string>
     <string name="tile_action_open_app">Open App</string>
-    <!-- Tile service error -->
+
     <string name="tile_state_update_failed">Failed to update Shizukaa state: %1$s</string>
     <string name="tile_open_app_required">Open Shizukaa to start or pair Wireless Debugging</string>
 
-    <!-- App Profiles automation activity -->
     <string name="app_profiles_title">App Profiles</string>
     <string name="app_profile_state_default">Default</string>
     <string name="app_profile_state_block">Block</string>
@@ -1915,7 +1802,6 @@
     <string name="help_display_tuner_plus_title">Display Tuner</string>
     <string name="help_display_tuner_plus_detail">Provides privileged display configuration via the wm shell tool: override resolution (wm size) and density (wm density) on the fly, read current and physical values, and reset overrides to device defaults. Useful for fixing app layout issues, forcing a specific aspect ratio for screen recording, desktop mode tweaks, and accessibility scaling — historically a root-only capability now available through the ADB shell process.</string>
 
-    <!-- App Backup feature -->
     <string name="home_backup_title">App Backup</string>
     <string name="home_backup_summary">Backup and restore app data without root</string>
     <string name="home_backup_summary_with_dir">Saves to %1$s</string>
@@ -1931,30 +1817,24 @@
     <string name="dialog_adb_pair_device">Pair this device now</string>
     <string name="dialog_adb_autopair_enabled">✓ Auto-Pair is active — pairing will be confirmed automatically</string>
 
-    <!-- Mode-contextual settings (#433) -->
     <string name="settings_mode_indicator_root">Running in root mode — ADB-only options are hidden</string>
 
-    <!-- Hide backup settings (#461) -->
     <string name="settings_hide_backup_settings">Hide Backup &amp; Restore</string>
     <string name="settings_hide_backup_settings_summary">Remove the Backup &amp; Restore section from Advanced settings</string>
 
-    <!-- Launcher icon &amp; stealth -->
     <string name="settings_hide_launcher_icon">Hide Launcher Icon</string>
     <string name="settings_hide_launcher_icon_summary">Remove the app from the launcher. Open via ADB or another app.</string>
     <string name="settings_stealth_mode_pkg_query">Package Query Filter</string>
     <string name="settings_stealth_mode_pkg_query_summary">Hide Shizukaa from package queries made through Shizukaa</string>
 
-    <!-- AI Bridge -->
     <string name="settings_ai_bridge_title">AI Bridge &amp; NPU</string>
 
-    <!-- Package identity / MDM bypass UI (#469) -->
     <string name="settings_package_identity_category">Package Identity</string>
     <string name="package_identity_info_title">About Package Name Randomization</string>
     <string name="package_identity_info_detail">MDM and enterprise root-detection systems often scan for known package names (af.shizuku.manager). True package name randomization — like Shevery uses — requires reinstalling the app with a different applicationId baked into the APK at build time. The manager cannot rename itself while it is running.\n\nRoadmap: a future \"Build-Your-Own\" CI workflow will let you generate a custom-named APK. Until then, this setting only stores a display label. For MDM bypass today, use Stealth Mode to remove the launcher icon.</string>
     <string name="settings_package_identity_current">Current package: %1$s</string>
     <string name="settings_package_identity_roadmap">Full runtime rename requires a custom build — see issue #469</string>
 
-    <!-- Device Control card &amp; screen -->
     <string name="home_device_control_title">Device Control</string>
     <string name="home_device_control_summary">Connectivity, display, audio &amp; power</string>
     <string name="device_control_section_connectivity">Connectivity</string>
@@ -1990,16 +1870,11 @@
     <string name="device_control_shutdown_confirm">Are you sure you want to shut down the device?</string>
     <string name="nav_back">Back</string>
 
-    <!-- Stealth Mode -->
     <string name="help_stealth_mode_title">Stealth Mode</string>
     <string name="help_stealth_mode_detail">Intercepts PackageManager queries that apps make <b>through Shizukaa</b> and answers "not installed" for Shizukaa and Shizukaa packages. Apps that ask Android directly, which includes banking apps and DRM checks, aren\'t affected: hiding Shizukaa from those needs root hooks (LSPosed/Xposed). Developer options and USB debugging are visible to any app that checks Android settings.</string>
 
-    <!-- Per-section corner style options (shared by home card and settings card shape prefs) -->
     <string name="corner_style_sharp">Sharp / Flat</string>
 
-    <!-- Feature Hub experimental category label -->
-
-    <!-- Permission Manager card &amp; screen -->
     <string name="home_permission_manager_title">Permission Manager</string>
     <string name="home_permission_manager_summary">Grant shell-level permissions to any app without root</string>
     <string name="permission_manager_search_hint">Search apps…</string>
@@ -2017,7 +1892,6 @@
     <string name="permission_manager_sort_status">Status</string>
     <string name="permission_manager_sort_type">Type</string>
 
-    <!-- Home layout simulator accessibility labels (decorative preview widget — a11y toggles) -->
     <string name="accessibility_sim_toggle_adb">Toggle ADB start card visibility</string>
     <string name="accessibility_sim_toggle_terminal">Toggle Terminal card visibility</string>
     <string name="accessibility_sim_toggle_automation">Toggle Automation card visibility</string>
@@ -2081,7 +1955,6 @@
     <string name="background_nudge_text">Your phone\'s battery manager may be restricting Shizukaa in the background. Open Service Doctor to fix it.</string>
     <string name="activity_log_type_connection">Connection</string>
 
-    <!-- Keep-alive and stability tips for unexpected deactivations -->
     <string name="tip_watchdog_desc">Monitor and automatically restart the Shizukaa server if killed or terminated</string>
     <string name="tip_auto_reconnect_desc">Automatically rediscover wireless debugging and reconnect on Wi-Fi</string>
     <string name="tip_start_on_boot_desc">Start Shizukaa service automatically when device boots</string>
@@ -2111,8 +1984,7 @@
     <string name="activity_log_date_today">Today</string>
     <string name="activity_log_date_yesterday">Yesterday</string>
     <string name="activity_log_date_earlier_week">Earlier this week</string>
-    <!-- Activity log entries. The log stores the English text (it is parsed for the event type and
-         exported in bug reports); ActivityLogText maps it to these when it is shown. -->
+
     <string name="log_entry_connected">Connected to Shizukaa</string>
     <string name="log_entry_bound_user_service">Bound user service</string>
     <string name="log_entry_requested_permission">Requested permission</string>
@@ -2160,7 +2032,6 @@
     <string name="server_metrics_server_running">Shizukaa Server Active</string>
     <string name="server_metrics_patch_label">Patch v%d</string>
 
-    <!-- Adaptive settings & tiered complexity -->
     <string name="settings_status_banner_title">Service Status</string>
     <string name="settings_status_banner_running_title">%1$s is running</string>
     <string name="settings_status_banner_root_hint">Started with root · Tap to run Service Doctor</string>
@@ -2174,7 +2045,6 @@
     <string name="settings_summary_firewall_on">Binder firewall on</string>
     <string name="settings_summary_manual_start">Manual start</string>
 
-    <!-- In-App Knowledgebase & Consumer-friendly settings -->
     <string name="open_in_browser">Open in browser</string>
     <string name="knowledgebase_title">Knowledgebase</string>
 
@@ -2195,7 +2065,6 @@
     <string name="settings_about_category_project">Project info</string>
     <string name="settings_check_for_update_title">Check for update</string>
 
-    <!-- Adaptive Recommendations & Startup Scripts -->
     <string name="action_close">Close</string>
     <string name="settings_tcp_mode">TCP mode (port 5555)</string>
     <string name="recommendation_dont_show_again">Don\'t show this recommendation again</string>
@@ -2284,7 +2153,7 @@
     <string name="onboarding_icon_style_title">Icon Style</string>
     <string name="onboarding_m3e_desc">Personalize your experience with adaptive icon styles, AMOLED+ contrast, and fluid motion.</string>
     <string name="onboarding_m3e_title">Expressive Look &amp; Feel</string>
-    <!-- App Reachability & Filtering -->
+
     <string name="app_management_filter_user">User</string>
     <string name="app_management_filter_system">System</string>
     <string name="backup_filter_frozen">Frozen</string>
@@ -2293,7 +2162,7 @@
     <string name="sort_order_package">Package</string>
     <string name="sort_order_selected">Selected</string>
     <string name="sort_order_frozen">Frozen</string>
-    <!-- Settings standardization: standard rows replacing the compound grids -->
+
     <string name="settings_verify_virustotal_key_row">VirusTotal API key</string>
     <string name="settings_verify_pithus_key_row">Pithus API key</string>
     <string name="settings_verify_key_not_set">Not set · tap to add</string>
