@@ -21,7 +21,6 @@
     <dimen name="m3e_spacing_large">24dp</dimen>
     <dimen name="m3e_spacing_extra_large">32dp</dimen>
 
-    <!-- Settings card decoration tokens (replaces hardcoded * density values) -->
     <dimen name="settings_row_gap">2dp</dimen>
     <dimen name="settings_inner_radius">4dp</dimen>
     <dimen name="settings_pressed_radius">16dp</dimen>
