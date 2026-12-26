@@ -21,10 +21,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/**
- * Gets the pairing accessibility service turned on: automatically when the app can (run off the
- * main thread, it goes through the shell), otherwise by walking the user to the setting.
- */
 fun Context.showAccessibilityDialog() {
     if (isAccessibilityEnabled()) {
         showNavigateDialog()
@@ -49,12 +45,6 @@ private fun Context.showManualAccessibilitySetup() {
     }
 }
 
-/**
- * Enables the pairing accessibility service with no UI, trying in order: a direct write
- * (WRITE_SECURE_SETTINGS already held), Shizuku, then root. Blocking (shell calls) - call off the
- * main thread. Returns true when the service ends up enabled; false means the caller should fall
- * back to the system Accessibility screen.
- */
 fun Context.tryEnableAccessibilityAutomatically(): Boolean {
     if (isAccessibilityEnabled()) return true
 
@@ -65,8 +55,6 @@ fun Context.tryEnableAccessibilityAutomatically(): Boolean {
         }
     }
 
-    // 1. Attempt automatic elevation via Shizuku if alive and granted
-    // An older or another app's server throws "Not an attached client" here (SHIZUKUPLUS-AX).
     val shizukuGranted =
         runCatching {
             rikka.shizuku.Shizuku.pingBinder() && rikka.shizuku.Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
@@ -128,7 +116,6 @@ fun Context.tryEnableAccessibilityAutomatically(): Boolean {
         }
     }
 
-    // 2. Attempt automatic elevation via root if available on device
     if (EnvironmentUtils.isRooted()) {
         try {
             val serviceName = "$packageName/${AdbPairingAccessibilityService::class.java.canonicalName}"
@@ -169,8 +156,7 @@ private fun Context.showPermissionDialog() {
     MaterialAlertDialogBuilder(this)
         .setTitle(android.R.string.dialog_alert_title)
         .setMessage(
-            // The string uses %2$s for the command. expandTemplate only fills ^1/^2, so it showed a
-            // literal "%2$s"; format it, then set the command in monospace.
+
             getString(R.string.dialog_adb_pairing_accessibility_permission, permissionName, permissionCommand).let { text ->
                 SpannableString(text).apply {
                     val at = text.indexOf(permissionCommand)
