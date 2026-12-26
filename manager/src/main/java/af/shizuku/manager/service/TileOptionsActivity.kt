@@ -11,10 +11,6 @@ import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.topjohnwu.superuser.Shell
 
-/**
- * Transparent dialog activity opened when the user long-presses the Shizuku QS tile.
- * Presents context-sensitive options (Start / Stop / Restart / Open App) based on current state.
- */
 class TileOptionsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -83,7 +79,6 @@ class TileOptionsActivity : AppCompatActivity() {
             .show()
     }
 
-    // Same settling as a tap on the tile, so a start from here cannot leave the tile on STARTING.
     private fun startShizuku() {
         ShizukuTileService.cancelSupervision()
         ShizukuStateMachine.set(ShizukuStateMachine.State.STARTING)
@@ -102,7 +97,7 @@ class TileOptionsActivity : AppCompatActivity() {
 
     private fun stopShizuku() {
         ShizukuTileService.cancelSupervision()
-        // A deliberate stop: Watchdog and reconnect leave it stopped.
+
         af.shizuku.manager.utils.UserStopFlag
             .mark()
         ShizukuStateMachine.set(ShizukuStateMachine.State.STOPPING)
