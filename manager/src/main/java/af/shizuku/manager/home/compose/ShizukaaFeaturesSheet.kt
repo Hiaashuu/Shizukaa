@@ -60,7 +60,7 @@ fun ShizukaaFeaturesSheet(
                 .padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // Header
+
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -116,7 +116,6 @@ fun ShizukaaFeaturesSheet(
                 }
             }
 
-            // Feature Cards
             FeatureInfoCard(
                 iconRes = R.drawable.ic_bolt_24,
                 wellBg = MaterialTheme.colorScheme.primaryContainer,
