@@ -11,13 +11,6 @@ import androidx.annotation.Nullable;
 import java.io.FileDescriptor;
 import java.util.Objects;
 
-/**
- * Binder wrapper to use ShizukuService#transactRemote more conveniently.
- * <p>
- * example:
- * <br><code>IPackageManager pm = IPackageManager.Stub.asInterface(new ShizukuBinder(SystemServiceHelper.getSystemService("package")));
- * <br>pm.getInstalledPackages(0, 0);</code>
- */
 public class ShizukuBinderWrapper implements IBinder {
 
     private final IBinder original;
