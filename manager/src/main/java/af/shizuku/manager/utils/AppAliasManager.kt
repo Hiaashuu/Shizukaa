@@ -39,7 +39,6 @@ object AppAliasManager {
             }
         val pm = context.packageManager
 
-        // If stealth mode is enabled, all remain disabled
         if (ShizukuSettings.isHideLauncherIconEnabled()) {
             ALL_ALIASES.forEach { alias ->
                 try {
@@ -55,9 +54,6 @@ object AppAliasManager {
             return
         }
 
-        // Enable the target first, and only then disable the others: disabling in list order
-        // could switch off the current launcher entry before the new one was on, and a failure
-        // in between left the app with no launcher icon at all.
         try {
             pm.setComponentEnabledSetting(
                 ComponentName(context, targetAlias),
