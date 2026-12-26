@@ -72,11 +72,6 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/**
- * Top of the Swipe actions settings: a row from the app list that swipes one way and then the
- * other on its own, drawn with the colours and icons a real swipe shows. With the developer
- * option on, it becomes a sandbox: drag the row yourself and pick what that swipe does.
- */
 class SwipePreviewPreference
     @JvmOverloads
     constructor(
@@ -171,12 +166,6 @@ class SwipePreviewPreference
         }
     }
 
-/**
- * One app-list row with the swipe background behind it, laid out like `app_list_item` and drawn
- * like `ApplicationManagementActivity.drawSwipeBackground`. [dx] is the row's offset in pixels.
- * It's read only while laying out and drawing, so a running swipe doesn't recompose the row on
- * every frame; only the direction and crossing the threshold do.
- */
 @Composable
 internal fun SwipeDemoRow(
     dx: () -> Float,
@@ -199,12 +188,11 @@ internal fun SwipeDemoRow(
         }
     val appLabel = remember(context) { context.applicationInfo.loadLabel(context.packageManager).toString() }
     val threshold = SwipeActionStyle.THRESHOLD * widthPx
-    // The latest lambda: a caller may pass a new one holding a fixed value (the picker sheet),
-    // which the remembered derived states would otherwise never see.
+
     val currentDx by rememberUpdatedState(dx)
     val toRight by remember { derivedStateOf { currentDx() >= 0f } }
     val past by remember(threshold) { derivedStateOf { threshold > 0f && abs(currentDx()) >= threshold } }
-    // Pops on a spring as the swipe crosses the line, as the list's badge does.
+
     val pop by animateFloatAsState(if (past) BADGE_POP else 1f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "badgePop")
 
     fun progress() = if (threshold > 0f) (abs(dx()) / threshold).coerceIn(0f, 1f) else 0f
@@ -315,7 +303,7 @@ private fun SwipeAutoPreview(
                     awaitCancellation()
                 }
                 if (!animate) {
-                    // Still frame for reduced motion: the first enabled direction, past the line.
+
                     offset.snapTo(directions.first().first * widthPx * 0.5f)
                     awaitCancellation()
                 }
@@ -371,8 +359,7 @@ private fun SwipeSandbox(
                 left = left,
                 modifier =
                     Modifier.pointerInput(widthPx) {
-                        // Tracked here, not read back from the Animatable: several drag events
-                        // can arrive before a launched snapTo has run.
+
                         var x = 0f
                         detectHorizontalDragGestures(
                             onDragStart = { x = offset.value },
@@ -438,5 +425,4 @@ private fun SwipeSandbox(
     }
 }
 
-/** How far the swipe badge grows once the swipe will trigger, matching the app list. */
 private const val BADGE_POP = 1.15f
