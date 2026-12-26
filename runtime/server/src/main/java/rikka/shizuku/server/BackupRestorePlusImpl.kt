@@ -20,7 +20,6 @@ import rikka.shizuku.server.util.VettedArchive
 import java.io.File
 import java.io.InputStream
 
-/** @param allowed whether the calling app may use this binder right now (see [RiskyBinderGate]). */
 class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSupplier) : IBackupRestorePlus.Stub() {
 
     override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
@@ -30,7 +29,7 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
 
     companion object {
         private const val TAG = "BackupRestorePlus"
-        // PackageManager.REQUESTED_PERMISSION_GRANTED = 2
+
         private const val REQUESTED_PERMISSION_GRANTED = 2
 
         private fun packageManagerService(): Any? = try {
@@ -46,11 +45,9 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
 
     private fun callingUserId() = UserHandleCompat.getUserId(Binder.getCallingUid())
 
-    // Reads and discards a stream on a daemon thread, so a chatty child process can't
-    // fill its stderr/stdout pipe buffer and deadlock the copy we actually care about.
     private fun drainQuietly(stream: InputStream) {
         Thread {
-            try { stream.use { val buf = ByteArray(4096); while (it.read(buf) >= 0) { /* discard */ } } }
+            try { stream.use { val buf = ByteArray(4096); while (it.read(buf) >= 0) {  } } }
             catch (_: Exception) {}
         }.also { it.isDaemon = true }.start()
     }
@@ -59,11 +56,10 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
         val (readSide, writeSide) = ParcelFileDescriptor.createPipe()
         Thread {
             try {
-                // Nobody reads stderr; an undrained pipe past ~64KB would hang the child and the reader.
+
                 val proc = ProcessBuilder(*args).redirectError(ProcessBuilder.Redirect.to(java.io.File("/dev/null"))).start()
                 try {
-                    // stderr must be drained separately — it can't be merged into stdout
-                    // here because stdout is the tar data stream we forward to the caller.
+
                     drainQuietly(proc.errorStream)
                     proc.inputStream.use { src ->
                         ParcelFileDescriptor.AutoCloseOutputStream(writeSide).use { dst ->
@@ -81,11 +77,9 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
         readSide
     } catch (_: Exception) { null }
 
-    // ── Package Inventory ─────────────────────────────────────────────────────
-
     override fun listInstalledPackages(includeSystem: Boolean): List<Bundle> {
         val userId = callingUserId()
-        // Primary: InstalledPackagesCompat — works on Android 17 without exec
+
         try {
             val packages = InstalledPackagesCompat.getInstalledPackagesNoThrow(0L, userId)
             if (packages.isNotEmpty()) {
@@ -105,7 +99,7 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
                             putBoolean("isSystem", flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0)
                             putBoolean("isDebuggable", flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0)
                             putBoolean("allowBackup", flags and android.content.pm.ApplicationInfo.FLAG_ALLOW_BACKUP != 0)
-                            // An app is "frozen" when it is disabled for this user (pm disable-user).
+
                             putBoolean("isFrozen", ai?.enabled == false)
                         }
                     }
@@ -113,10 +107,7 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
         } catch (e: Exception) {
             Log.w(TAG, "listInstalledPackages IPC failed, falling back to exec", e)
         }
-        // Fallback: pm list packages — get disabled set once for isFrozen, versionName/allowBackup
-        // are unavailable without per-package queries in this path so left as safe defaults.
-        // --user: without it pm walks every user and errors on profiles shell can't access
-        // (Samsung Secure Folder, user 150), and other users' packages would mix in.
+
         val user = callingUserId().toString()
         val disabledPkgs = try {
             ShellExecutor.exec("pm", "list", "packages", "-d", "--user", user).lines()
@@ -154,7 +145,7 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
     override fun getApkPaths(packageName: String?): List<String> {
         if (packageName.isNullOrBlank()) return emptyList()
         val userId = callingUserId()
-        // Primary: ApplicationInfo.sourceDir + splitSourceDirs
+
         try {
             val ai = Android17Compat.getApplicationInfo(packageName, 0L, userId)
             if (ai != null) {
@@ -166,7 +157,7 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
         } catch (e: Exception) {
             Log.w(TAG, "getApkPaths IPC failed for $packageName, falling back", e)
         }
-        // Fallback: pm path parse
+
         return ShellExecutor.exec("pm", "path", packageName).lines()
             .filter { it.startsWith("package:") }
             .map { it.removePrefix("package:").trim() }
@@ -198,11 +189,9 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
         return b
     }
 
-    // ── Pre-backup / Pre-restore Utilities ───────────────────────────────────
-
     override fun forceStop(packageName: String?): Boolean {
         if (packageName.isNullOrBlank()) return false
-        // Primary: ActivityManagerApis.forceStopPackageNoThrow — works at shell UID
+
         return try {
             ActivityManagerApis.forceStopPackageNoThrow(packageName, callingUserId())
             true
@@ -215,22 +204,20 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
     override fun clearAppData(packageName: String?): Boolean {
         if (packageName.isNullOrBlank()) return false
         val userId = callingUserId()
-        // Primary: IPackageManager.clearApplicationUserData with blocking observer
+
         try {
             val pm = packageManagerService() ?: error("no package service")
             val latch = java.util.concurrent.CountDownLatch(1)
             val succeeded = java.util.concurrent.atomic.AtomicBoolean(false)
-            // Parcel.writeStrongBinder() requires a real android.os.Binder — Proxy.newProxyInstance
-            // implementing IBinder can't be marshaled cross-process, causing the call to throw.
-            // IPackageDataObserver: onRemoveCompleted(String packageName, boolean succeeded) at FIRST_CALL_TRANSACTION.
+
             val observer = object : android.os.Binder() {
                 init { attachInterface(null, "android.content.pm.IPackageDataObserver") }
                 override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
                     return when (code) {
                         IBinder.FIRST_CALL_TRANSACTION -> {
                             data.enforceInterface("android.content.pm.IPackageDataObserver")
-                            data.readString() // packageName (unused)
-                            succeeded.set(data.readInt() != 0) // boolean succeeded
+                            data.readString()
+                            succeeded.set(data.readInt() != 0)
                             latch.countDown()
                             reply?.writeNoException()
                             true
@@ -242,8 +229,7 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
             val method = pm.javaClass.methods.firstOrNull { it.name == "clearApplicationUserData" }
                 ?: error("clearApplicationUserData not found")
             method.invoke(pm, packageName, observer, userId)
-            // Only trust the IPC path if the observer actually reported success in time;
-            // otherwise fall through to the `pm clear` fallback rather than lying.
+
             if (latch.await(30, java.util.concurrent.TimeUnit.SECONDS) && succeeded.get()) return true
         } catch (e: Exception) {
             Log.w(TAG, "clearAppData IPC failed for $packageName, falling back", e)
@@ -251,15 +237,13 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
         return ShellExecutor.execCode("pm", "clear", packageName) == 0
     }
 
-    // ── ADB Backup / Restore ──────────────────────────────────────────────────
-
     override fun backupAppData(
         packageName: String?,
         includeApk: Boolean,
         includeShared: Boolean
     ): ParcelFileDescriptor? {
         if (packageName.isNullOrBlank()) return null
-        // A "package name" like -all or -shared would be read by bu as an option.
+
         if (!InputValidationUtils.isValidPackageName(packageName)) return null
         if (Build.VERSION.SDK_INT >= 32) return null
         val cmd = mutableListOf("bu", "backup")
@@ -276,7 +260,7 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
             return false
         }
         return try {
-            // Unread output would fill the pipe and block waitFor() on this binder thread.
+
             val proc = ProcessBuilder("bu", "restore")
                 .redirectOutput(ProcessBuilder.Redirect.to(java.io.File("/dev/null"))).redirectError(ProcessBuilder.Redirect.to(java.io.File("/dev/null"))).start()
             Thread {
@@ -290,13 +274,11 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
             }.also { it.isDaemon = true }.start()
             proc.waitFor() == 0
         } catch (_: Exception) {
-            // The writer thread never started, so nobody else closes the stream.
+
             runCatching { backupStream.close() }
             false
         }
     }
-
-    // ── External Storage Backup / Restore ─────────────────────────────────────
 
     override fun backupExternalData(packageName: String?): ParcelFileDescriptor? {
         if (!InputValidationUtils.isValidPackageName(packageName)) return null
@@ -309,15 +291,12 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
 
     override fun restoreExternalData(packageName: String?, tarStream: ParcelFileDescriptor?): Boolean {
         if (!InputValidationUtils.isValidPackageName(packageName) || tarStream == null) return false
-        // Staged and checked before anything is extracted: see VettedArchive.
+
         return VettedArchive.extract(tarStream, "/sdcard/Android/data/$packageName", null, TAG)
     }
 
-    // ── Streaming APK Install ─────────────────────────────────────────────────
-
     override fun createInstallSession(packageName: String?): Int {
-        // No -g: it granted the restored app every runtime permission it requests. A backup tool
-        // puts back the saved set with getPermissionState() / restorePermissions().
+
         val output = ShellExecutor.exec("pm", "install-create")
         val match = Regex("\\[(\\d+)]").find(output)
         return match?.groupValues?.get(1)?.toIntOrNull() ?: -1
@@ -355,12 +334,10 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
         ShellExecutor.execCode("pm", "install-abandon", sessionId.toString())
     }
 
-    // ── Permission State ──────────────────────────────────────────────────────
-
     override fun getPermissionState(packageName: String?): List<Bundle> {
         if (packageName.isNullOrBlank()) return emptyList()
         val userId = callingUserId()
-        // Primary: PackageInfo with GET_PERMISSIONS — all runtime perms + grant flags
+
         try {
             val info = Android17Compat.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS.toLong(), userId)
             if (info != null) {
@@ -376,7 +353,7 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
         } catch (e: Exception) {
             Log.w(TAG, "getPermissionState IPC failed for $packageName, falling back", e)
         }
-        // Fallback: pm dump parse
+
         val output = ShellExecutor.exec("pm", "dump", packageName)
         val result = mutableListOf<Bundle>()
         var inGranted = false; var inRequested = false
@@ -408,7 +385,7 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
         for (perm in permissions) {
             val name = perm.getString("name") ?: continue
             if (!perm.getBoolean("granted", false)) continue
-            // Primary: Android17Compat.grantRuntimePermission — handles Android 17 deviceId
+
             try {
                 Android17Compat.grantRuntimePermission(packageName, name, userId)
                 count++
@@ -418,8 +395,6 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
         }
         return count
     }
-
-    // ── BackupManager (bmgr) ──────────────────────────────────────────────────
 
     override fun isBackupEnabled(): Boolean {
         val out = ShellExecutor.exec("bmgr", "enabled")
@@ -449,8 +424,6 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
             ?.trim()?.removePrefix("*")?.trim() ?: ""
     }
 
-    // ── Settings Backup / Restore ─────────────────────────────────────────────
-
     override fun dumpSettings(namespace: String?): Bundle {
         val b = Bundle()
         val ns = when (namespace?.lowercase()) {
@@ -470,11 +443,11 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
             else -> return 0
         }
         if (settings == null || settings.isEmpty) return 0
-        // A backup can come from another device or a half-set-up one; never restore setup state.
+
         for (key in settings.keySet().toList()) {
             if (BootCriticalSettings.refuse(TAG, ns, key, settings.getString(key))) settings.remove(key)
         }
-        // Primary: ContentProvider PUT for each key
+
         var count = 0
         try {
             val userId = callingUserId()
@@ -495,15 +468,13 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
         } catch (e: Exception) {
             Log.w(TAG, "restoreSettings ContentProvider failed, falling back to exec", e)
         }
-        // Fallback: settings put exec
+
         for (key in settings.keySet()) {
             val value = settings.getString(key) ?: continue
             if (ShellExecutor.execCode("settings", "put", ns, key, value) == 0) count++
         }
         return count
     }
-
-    // ── OBB Data Backup / Restore ─────────────────────────────────────────────
 
     override fun backupObbData(packageName: String?): ParcelFileDescriptor? {
         if (!InputValidationUtils.isValidPackageName(packageName)) return null
@@ -519,13 +490,11 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
         return VettedArchive.extract(tarStream, "/sdcard/Android/obb/$packageName", null, TAG)
     }
 
-    // ── Detailed Package Metadata ─────────────────────────────────────────────
-
     override fun getPackageMetadata(packageName: String?): Bundle {
         val b = Bundle()
         if (packageName.isNullOrBlank()) return b
         val userId = callingUserId()
-        // Primary: PackageInfo + ApplicationInfo via Binder IPC
+
         try {
             val pi = Android17Compat.getPackageInfo(packageName, 0L, userId)
             val ai = pi?.applicationInfo ?: Android17Compat.getApplicationInfo(packageName, 0L, userId)
@@ -551,7 +520,7 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
         } catch (e: Exception) {
             Log.w(TAG, "getPackageMetadata IPC failed for $packageName, falling back", e)
         }
-        // Fallback: pm dump parse
+
         val dump = ShellExecutor.exec("pm", "dump", packageName)
         if (dump.isBlank()) return b
         for (line in dump.lines()) {
@@ -578,8 +547,6 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
         return b
     }
 
-    // ── Split APK Streaming ───────────────────────────────────────────────────
-
     override fun listApkSplits(packageName: String?): List<Bundle> {
         if (packageName.isNullOrBlank()) return emptyList()
         return getApkPaths(packageName).mapNotNull { path ->
@@ -604,8 +571,6 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
         }
     }
 
-    // ── App Freeze / Unfreeze ─────────────────────────────────────────────────
-
     private fun setApplicationEnabledSetting(packageName: String, state: Int): Boolean {
         return try {
             val pm = packageManagerService() ?: error("no package service")
@@ -622,42 +587,40 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
     override fun freezeApp(packageName: String?): Boolean {
         if (packageName.isNullOrBlank()) return false
         if (BootCriticalPackages.refuse(TAG, "freezeApp", packageName, 0)) return false
-        // COMPONENT_ENABLED_STATE_DISABLED_USER = 3
+
         if (setApplicationEnabledSetting(packageName, 3)) return true
         return ShellExecutor.execCode("pm", "disable-user", "--user", "0", packageName) == 0
     }
 
     override fun unfreezeApp(packageName: String?): Boolean {
         if (packageName.isNullOrBlank()) return false
-        // COMPONENT_ENABLED_STATE_DEFAULT = 0
+
         if (setApplicationEnabledSetting(packageName, 0)) return true
         return ShellExecutor.execCode("pm", "enable", "--user", "0", packageName) == 0
     }
 
     override fun isAppFrozen(packageName: String?): Boolean {
         if (packageName.isNullOrBlank()) return false
-        // Primary: ApplicationInfo.enabled — direct Binder IPC
+
         try {
             val ai = Android17Compat.getApplicationInfo(packageName, 0L, callingUserId())
             if (ai != null) return !ai.enabled
         } catch (e: Exception) {
             Log.w(TAG, "isAppFrozen IPC failed for $packageName, falling back", e)
         }
-        // Fallback: pm dump parse — "enabled=3" = DISABLED_USER, "enabled=2" = DISABLED
+
         return ShellExecutor.exec("pm", "dump", packageName).lines().any { line ->
             val t = line.trim()
             t.startsWith("enabled=") && (t.contains("=3") || t.contains("=2"))
         }
     }
 
-    // ── SMS Restore ───────────────────────────────────────────────────────────
-
     override fun insertSmsMessages(messages: List<Bundle>?): Int {
         if (messages.isNullOrEmpty()) return 0
         val smsUri = android.net.Uri.parse("content://sms")
         val smsAuthority = "sms"
         val userId = callingUserId()
-        // Primary: IContentProvider.insert() via Binder — no exec needed
+
         val provider = try {
             ActivityManagerApis.getContentProviderExternal(smsAuthority, userId, null, "com.android.shell")
         } catch (_: Exception) { null }
@@ -692,7 +655,7 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
                 }.getOrDefault(false)
                 if (inserted) { count++; continue }
             }
-            // Fallback: content insert exec
+
             val result = ShellExecutor.execCode(
                 "content", "insert", "--uri", "content://sms",
                 "--bind", "address:s:$address", "--bind", "body:s:$body",
@@ -703,11 +666,9 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
         return count
     }
 
-    // ── Permission Management ─────────────────────────────────────────────────
-
     override fun revokeRuntimePermission(packageName: String?, permission: String?): Boolean {
         if (packageName.isNullOrBlank() || permission.isNullOrBlank()) return false
-        // Only the manager's consent flow grants or revokes Shizuku access itself.
+
         if (ServerConstants.isApiPermission(permission)) return false
         return try {
             Android17Compat.revokeRuntimePermission(packageName, permission, callingUserId())
@@ -720,7 +681,7 @@ class BackupRestorePlusImpl(private val allowed: java.util.function.BooleanSuppl
 
     override fun grantRuntimePermission(packageName: String?, permission: String?): Boolean {
         if (packageName.isNullOrBlank() || permission.isNullOrBlank()) return false
-        // Only the manager's consent flow grants or revokes Shizuku access itself.
+
         if (ServerConstants.isApiPermission(permission)) return false
         return try {
             Android17Compat.grantRuntimePermission(packageName, permission, callingUserId())
