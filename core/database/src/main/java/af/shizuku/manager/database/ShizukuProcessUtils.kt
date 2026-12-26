@@ -4,24 +4,10 @@ import java.io.OutputStream
 import rikka.shizuku.Shizuku
 import timber.log.Timber
 
-/** Result of a privileged command run through [ShizukuProcessUtils.runPrivilegedCapture]. */
 data class ShizukuCaptureResult(val exitCode: Int, val stdout: String, val stderr: String)
 
-/**
- * Shared helper for running commands through `Shizuku.newProcess` and capturing their output.
- * Extracted from the copy-pasted drain logic that used to live separately in
- * `RootCompatHelper` (executePrivileged/streamToPrivilegedFile/runPrivilegedCapture) and
- * `ScriptSnippetManager.run`.
- */
 object ShizukuProcessUtils {
 
-    /**
-     * Runs [cmd] via Shizuku's privileged process API, draining stdout/stderr on background
-     * threads so a full pipe buffer can't hang the child. If [writeStdin] is given it's invoked
-     * with the process's stdin before waiting (the lambda must close it, e.g. via `.use { }`, so
-     * the child sees EOF); otherwise stdin is closed immediately. [joinTimeoutMs] bounds how long
-     * we wait for the drain threads once the process exits.
-     */
     fun runPrivilegedCapture(
         cmd: Array<String>,
         joinTimeoutMs: Long = 1500,
@@ -32,11 +18,7 @@ object ShizukuProcessUtils {
         }
         return try {
             val process = Shizuku.newProcess(cmd, null, null)
-            // StringBuffer (not StringBuilder) on purpose: the drain threads append() while the
-            // caller thread may read toString() on the join-timeout path below. StringBuffer's
-            // per-method synchronization makes that concurrent access safe (a torn read of a
-            // StringBuilder can throw AIOOBE / return corrupt text); worst case here is a partial
-            // but well-formed snapshot, which the "may be truncated" warning already covers.
+
             val out = StringBuffer()
             val err = StringBuffer()
             val outT = Thread {
@@ -71,14 +53,6 @@ object ShizukuProcessUtils {
         }
     }
 
-    /**
-     * Spawns [command] as a detached, persistent privileged daemon (UID 2000 / 0) that outlives
-     * the caller and the individual `newProcess` binder call (#531). Redirects stdin/stdout/stderr
-     * to `/dev/null` inside a new session (`setsid`) so pipe drain threads never block and the
-     * child is not torn down when the shell exits.
-     *
-     * @return the spawned child's PID (> 0), or -1 on failure.
-     */
     fun runDetached(command: String): Int {
         if (!Shizuku.pingBinder() || command.isBlank()) return -1
         return try {
@@ -87,8 +61,7 @@ object ShizukuProcessUtils {
             val process =
                 Shizuku.newProcess(
                     arrayOf("sh", "-c", wrapper),
-                    // null inherits the server's environment; a non-null array replaces it
-                    // entirely (no PATH, so `setsid` would not resolve).
+
                     null,
                     null,
                 )
@@ -108,13 +81,11 @@ object ShizukuProcessUtils {
         }
     }
 
-    /** Returns true if a privileged process with [pid] is currently alive. */
     fun isProcessAlive(pid: Int): Boolean {
         if (pid <= 0 || !Shizuku.pingBinder()) return false
         return runPrivilegedCapture(arrayOf("sh", "-c", "kill -0 $pid 2>/dev/null")).exitCode == 0
     }
 
-    /** Sends [signal] (default `TERM`) to a privileged process with [pid]. */
     fun killProcess(
         pid: Int,
         signal: String = "TERM",
