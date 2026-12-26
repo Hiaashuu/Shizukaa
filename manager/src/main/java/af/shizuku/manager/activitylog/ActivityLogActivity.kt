@@ -69,7 +69,7 @@ class ActivityLogFragment : Fragment() {
 
         val groups: List<LogDisplayGroup> =
             if (stackRepetitive) {
-                // Group consecutive or identical events by app + eventType + action within close proximity (or overall)
+
                 val groupedMap = linkedMapOf<String, MutableList<ActivityLogRecord>>()
                 for (record in filtered) {
                     val key = getGroupKey(record)
@@ -271,9 +271,7 @@ class ActivityLogFragment : Fragment() {
                 .inflate(inflater, container, false)
 
         emptyStateView = binding.emptyStateView
-        // ic_empty_log_24 is a generic document glyph unrelated to "activity log" as a concept;
-        // ic_history_24 is the same icon already used to represent this feature elsewhere
-        // (Settings > Advanced, Settings > About), so the empty state now matches.
+
         emptyStateView.setIcon(R.drawable.ic_history_24)
         emptyStateView.setTitle(getString(R.string.empty_state_title_activity_log_empty))
         emptyStateView.setDescription(getString(R.string.empty_state_description_activity_log_empty))
@@ -391,7 +389,6 @@ class ActivityLogFragment : Fragment() {
 
             val accentColor = applyEventType(record.eventType)
 
-            // Morphe-inspired timeline rail styling
             val outlineColor = resolveAttrColor(binding.root, com.google.android.material.R.attr.colorOutlineVariant)
             val haloColor = ColorUtils.setAlphaComponent(accentColor, 0x30)
             binding.rail.setColors(outlineColor, accentColor, haloColor)
@@ -400,7 +397,6 @@ class ActivityLogFragment : Fragment() {
             binding.rail.filled = group.isFirst || group.stackedRecords.isNotEmpty()
             binding.rail.setPulsing(group.isFirst)
 
-            // Repetitive Activity Stacking & Badge
             val groupKey = "${record.packageName}|${record.eventType}|${record.action}"
             val totalCount = group.stackedRecords.size + 1
             if (group.stackedRecords.isNotEmpty()) {
