@@ -22,22 +22,6 @@ import androidx.compose.ui.unit.dp
 import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
 
-/**
- * Single-choice preference rendered as an M3 Expressive connected button group (the replacement
- * for the segmented button). Stores its value as a String,
- * exactly like ListPreference, so it is a drop-in replacement for short (2-4 option) lists.
- *
- * XML:
- * ```
- * <af.shizuku.manager.settings.ConnectedButtonGroupPreference
- *     android:key="..."
- *     android:title="..."
- *     android:entries="@array/..."
- *     android:entryValues="@array/..."
- *     android:defaultValue="..." />
- * ```
- * Listen for changes with setOnPreferenceChangeListener; return false to veto.
- */
 class ConnectedButtonGroupPreference
     @JvmOverloads
     constructor(
@@ -49,11 +33,6 @@ class ConnectedButtonGroupPreference
 
         private val selected = mutableStateOf<String?>(null)
 
-        /**
-         * Optional colour feedback per option value: the colour the option would give its target
-         * now (an outline on the button, and its fill once picked), plus colours to run through
-         * when it gets picked, so a choice shows what it does. Null = plain button.
-         */
         var optionColors: ((String) -> OptionColors?)? = null
 
         var value: String?
@@ -124,11 +103,6 @@ class ConnectedButtonGroupPreference
         }
     }
 
-/**
- * Reusable single-choice row (shared by ConnectedButtonGroupPreference and compound cards), drawn as an
- * M3 Expressive connected button group: the selected button morphs to a full pill and pressed
- * buttons squish on the theme's expressive spring, with a segment-tick haptic on every change.
- */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ConnectedButtonGroup(
@@ -140,10 +114,7 @@ fun ConnectedButtonGroup(
     optionColors: List<OptionColors?>? = null,
 ) {
     val view = androidx.compose.ui.platform.LocalView.current
-    // Settings rows recycle their ComposeView between preferences. Keyed on the options, the
-    // buttons start from this row's own checked/unchecked shapes instead of carrying the morph
-    // state of whichever row used the view before (the selected one sometimes kept a segment
-    // shape until tapped).
+
     androidx.compose.runtime.key(labels) {
         androidx.compose.foundation.layout.Row(
             modifier = modifier.fillMaxWidth(),
@@ -167,8 +138,7 @@ fun ConnectedButtonGroup(
                         }
                     },
                     enabled = enabled,
-                    // The default unchecked container is near the card color and vanishes on dark /
-                    // AMOLED cards; a tonal container keeps every option visibly tappable.
+
                     colors =
                         if (accentColor != null) {
                             androidx.compose.material3.ToggleButtonDefaults.colors(
@@ -183,14 +153,13 @@ fun ConnectedButtonGroup(
                                 contentColor = scheme.onControlContainer,
                             )
                         },
-                    // Unpicked, the option still shows its colour as an outline.
+
                     border =
                         accentColor?.takeIf { !checked }?.let {
                             androidx.compose.foundation.BorderStroke(2.dp, it)
                         },
                     shapes = connectedMorphShapes(index, labels.size),
-                    // Tighter than the M3E default so 3-way rows like "Always light / Always dark /
-                    // Follow system" fit; long labels wrap to two centred lines instead of "Follo…".
+
                     contentPadding =
                         androidx.compose.foundation.layout
                             .PaddingValues(horizontal = 8.dp, vertical = 8.dp),
@@ -212,16 +181,11 @@ fun ConnectedButtonGroup(
     }
 }
 
-/** Colour feedback for one option of a [ConnectedButtonGroup]; see [ConnectedButtonGroupPreference.optionColors]. */
 data class OptionColors(
     val current: androidx.compose.ui.graphics.Color,
     val showcase: List<androidx.compose.ui.graphics.Color> = emptyList(),
 )
 
-/**
- * The option's colour, springing in when it changes. When the option gets picked it first runs
- * through [OptionColors.showcase] (e.g. the running green, then the stopped red), then settles.
- */
 @Composable
 private fun animatedAccent(
     colors: OptionColors,
@@ -259,7 +223,6 @@ private fun animatedAccent(
     return anim.value
 }
 
-/** Black or white text, whichever reads better on [background]. */
 private fun contentColorOn(background: androidx.compose.ui.graphics.Color) =
     if (androidx.core.graphics.ColorUtils.calculateLuminance(
             background.toArgb(),
@@ -270,12 +233,6 @@ private fun contentColorOn(background: androidx.compose.ui.graphics.Color) =
         androidx.compose.ui.graphics.Color.White
     }
 
-/**
- * Multi-select connected button group: each button turns its own option on or off, for a few
- * related switches that read better side by side. Not persisted itself; the screen supplies the
- * labels, reads the current state through [isChecked] and applies taps in [onToggle], usually by
- * driving the real (hidden) switch rows so their warnings, sync and backup rules still apply.
- */
 class ConnectedToggleGroupPreference
     @JvmOverloads
     constructor(
@@ -294,7 +251,6 @@ class ConnectedToggleGroupPreference
             isPersistent = false
         }
 
-        /** Re-reads [isChecked], e.g. after a confirmation dialog changed one of the options. */
         fun refresh() {
             val now = labels.indices.map(isChecked)
             if (now != checked.toList()) {
@@ -374,7 +330,7 @@ fun ConnectedToggleGroup(
                             .heightIn(min = 48.dp)
                             .semantics { role = androidx.compose.ui.semantics.Role.Checkbox },
                 ) {
-                    // A check on each selected option, so "on" never depends on colour alone.
+
                     androidx.compose.animation.AnimatedVisibility(visible = on) {
                         androidx.compose.material3.Icon(
                             painter =
@@ -399,12 +355,6 @@ fun ConnectedToggleGroup(
     }
 }
 
-/**
- * Explicit M3 Expressive connected-group shapes so the morph is unmistakable: unselected buttons
- * keep rounded outer ends but tight inner corners (a middle button reads as a segment, not a pill),
- * pressing squeezes the inner corners further, and the selected button springs to a full pill.
- * RoundedCornerShape -> RoundedCornerShape lets the theme's expressive motion scheme animate it.
- */
 @Composable
 private fun connectedMorphShapes(
     index: Int,
@@ -413,8 +363,7 @@ private fun connectedMorphShapes(
     val outer =
         androidx.compose.foundation.shape
             .CornerSize(50)
-    // md.comp.button-group.connected.small: inner corner = corner.small (8dp), pressed inner
-    // corner = corner.extra-small (4dp), selected = 50%.
+
     val inner =
         androidx.compose.foundation.shape
             .CornerSize(8.dp)
