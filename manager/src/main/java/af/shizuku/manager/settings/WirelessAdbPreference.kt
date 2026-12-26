@@ -69,32 +69,19 @@ import androidx.compose.ui.unit.dp
 import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
 
-/**
- * Consolidated Wireless ADB (TCP mode) card: master switch, port, auto-close, network protection
- * and trusted SSIDs in one Compose-rendered row. Replaces the seven individual tcp_* preferences.
- *
- * All values are read from / written to the shared settings prefs directly (the same keys the old
- * rows used), so TcpNetworkGuard and the fragment's OnSharedPreferenceChangeListener keep working.
- * Changes that may need a server restart (mode, port) are routed through [onTcpModeChangeRequest]
- * and [onPortChangeRequest] so the host fragment can prompt; the card only updates once the
- * supplied `apply` callback runs.
- */
 class WirelessAdbPreference
     @JvmOverloads
     constructor(
         context: Context,
         attrs: AttributeSet? = null,
     ) : Preference(context, attrs) {
-        /** Request to change TCP mode. Call `apply` to commit; default commits immediately. */
+
         var onTcpModeChangeRequest: ((enable: Boolean, apply: () -> Unit) -> Unit)? = null
 
-        /** Request to change the port (null = default 5555). Call `apply` to commit. */
         var onPortChangeRequest: ((port: Int?, randomized: Boolean, apply: () -> Unit) -> Unit)? = null
 
-        /** Called when the user enters a port outside 1..65535. */
         var onInvalidPort: (() -> Unit)? = null
 
-        /** TV: TCP mode is always on and the switch can't be toggled. */
         var tcpModeLocked: Boolean = false
             set(value) {
                 field = value
@@ -115,12 +102,10 @@ class WirelessAdbPreference
             isPersistent = false
         }
 
-        /** Shows/hides the "closing port" progress state while the fragment closes the live port. */
         fun setClosingPort(closing: Boolean) {
             closingPort.value = closing
         }
 
-        /** Re-reads every value from prefs (e.g. after an external change). */
         fun reload() {
             val prefs = ShizukuSettings.getPreferences()
             tcpMode.value = tcpModeLocked || ShizukuSettings.getTcpMode()
@@ -134,8 +119,7 @@ class WirelessAdbPreference
         override fun onBindViewHolder(holder: PreferenceViewHolder) {
             super.onBindViewHolder(holder)
             reload()
-            // preference_wireless_adb.xml has ComposeView as the root, so holder.itemView IS it.
-            // Guard against stale recycled ViewHolders from a mismatched type in the pool.
+
             val cv = holder.itemView as? ComposeView
             if (cv == null) {
                 Log.e("WirelessAdbPreference", "holder.itemView is ${holder.itemView.javaClass.name}, not ComposeView — skipping bind")
@@ -154,7 +138,6 @@ class WirelessAdbPreference
             onTcpModeChangeRequest?.invoke(enable, apply) ?: apply()
         }
 
-        /** Returns false (and reports) when [text] is not a valid port; blank means default. */
         private fun commitPort(
             text: String,
             randomized: Boolean = false,
@@ -212,7 +195,6 @@ class WirelessAdbPreference
             trustedSsids.value = NetworkTrust.trustedSsids()
         }
 
-        // The picker sheet writes the list; keep the chips in step with it.
         private val trustedListener =
             android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
                 if (key == NetworkTrust.KEY_TRUSTED_SSIDS) trustedSsids.value = NetworkTrust.trustedSsids()
@@ -246,7 +228,7 @@ class WirelessAdbPreference
                 contentColor = colors.onSurface,
             ) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    // Header: icon + title/summary + master switch
+
                     val switchEnabled = enabled && !tcpModeLocked && !closing
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -286,7 +268,7 @@ class WirelessAdbPreference
                             )
                         }
                         Spacer(Modifier.width(12.dp))
-                        // Row-level toggleable owns the click; the switch is visual only.
+
                         AppSwitch(checked = isOn, onCheckedChange = null, enabled = switchEnabled)
                     }
 
@@ -342,7 +324,6 @@ class WirelessAdbPreference
                                 }
                             }
 
-                            // Auto-close applies to both "open" and "trusted" protection modes.
                             AnimatedVisibility(
                                 visible = mode != NetworkTrust.MODE_OFF,
                                 enter = fadeIn() + expandVertically(),
@@ -460,7 +441,7 @@ class WirelessAdbPreference
         private fun TrustedNetworks(enabled: Boolean) {
             val context = LocalContext.current
             val view = LocalView.current
-            // One tap to trust the network you're on, without opening the picker.
+
             val current by produceState<String?>(null) { value = WifiNetworks.current(context.applicationContext) }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
