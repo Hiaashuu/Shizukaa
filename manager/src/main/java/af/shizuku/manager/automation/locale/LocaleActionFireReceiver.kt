@@ -10,17 +10,13 @@ import android.content.Context
 import android.content.Intent
 import timber.log.Timber
 
-/**
- * com.twofortyfouram.locale.intent.action.FIRE_SETTING handler: invoked by Tasker/Locale-
- * compatible apps when a plugin instance configured via LocaleActionEditActivity actually fires.
- */
 class LocaleActionFireReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
         intent: Intent,
     ) {
         val bundle = intent.getBundleExtra(EXTRA_BUNDLE) ?: return
-        // Any app can send this broadcast; only honour it when the user allowed automation apps.
+
         if (!af.shizuku.manager.ShizukuSettings
                 .isAutomationPluginAllowed()
         ) {
