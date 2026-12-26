@@ -27,13 +27,6 @@ class AdbMdns(
     private var running = false
     private var serviceName: String? = null
 
-    /**
-     * Host the discovered adb service resolved to, for consumers to connect to. Normalized so
-     * loopback stays "127.0.0.1" (byte-identical to the previous hard-coded behavior for the common
-     * on-device case); only a non-loopback *local-interface* address — as can happen under Android
-     * 16+ Local Network Protection, where the adb daemon may advertise a real interface rather than
-     * loopback — is surfaced, so pairing connects to the actual host instead of failing on 127.0.0.1.
-     */
     @Volatile
     var resolvedHost: String = "127.0.0.1"
         private set
@@ -46,7 +39,6 @@ class AdbMdns(
     private val resolveQueue = java.util.ArrayDeque<NsdServiceInfo>()
     private var isResolving = false
 
-    // Bumped per resolve; a timeout or late callback for an older one is ignored.
     private var resolveToken = 0
     private var resolveTimeoutJob: Job? = null
 
@@ -100,15 +92,13 @@ class AdbMdns(
                 resolveNext()
                 return
             }
-            // Some devices never call back for a resolve. Without this the queue stayed "busy"
-            // and nothing else on the network was ever resolved until discovery restarted.
+
             resolveTimeoutJob?.cancel()
             resolveTimeoutJob =
                 mdnsScope.launch {
                     delay(RESOLVE_TIMEOUT_MS)
                     Timber.tag(TAG).w("resolve of ${next.serviceName} timed out")
-                    // Android 14+ can cancel it; otherwise the stuck resolve keeps the next one
-                    // failing with FAILURE_ALREADY_ACTIVE.
+
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                         runCatching { nsdManager.stopServiceResolution(resolveListener) }
                     }
@@ -117,7 +107,6 @@ class AdbMdns(
         }
     }
 
-    // False for a stale resolve (already timed out), whose result is then dropped.
     internal fun onResolveFinished(token: Int): Boolean {
         synchronized(resolveQueue) {
             if (token != resolveToken || !isResolving) return false
@@ -155,7 +144,7 @@ class AdbMdns(
         hosts: List<InetAddress>,
         cleanHostAddress: String?,
     ): Boolean {
-        // 1. Try ConnectivityManager LinkProperties (works in background on Android 15/16/One UI 7)
+
         val cmMatched =
             runCatching {
                 val cm = context.getSystemService(ConnectivityManager::class.java)
@@ -170,7 +159,6 @@ class AdbMdns(
 
         if (cmMatched) return true
 
-        // 2. Try NetworkInterface.getNetworkInterfaces()
         val netInterfaceMatched =
             runCatching {
                 NetworkInterface
@@ -187,8 +175,6 @@ class AdbMdns(
 
         if (netInterfaceMatched) return true
 
-        // 3. For pairing service, if background netlink is restricted on One UI 7, allow if the address is a site-local or link-local IP
-        // when pairing was actively requested on this device
         if (serviceType == TLS_PAIRING && hosts.any { it.isSiteLocalAddress || it.isLinkLocalAddress }) {
             return true
         }
@@ -227,9 +213,7 @@ class AdbMdns(
             attempts < 5 &&
             !restartScheduled
         ) {
-            // Our own adbd advertised the service but the port isn't bound yet (it often lags the
-            // mDNS announcement). Restart discovery with a short backoff so it gets re-resolved.
-            // Services from other hosts on the LAN never get here, so they can't trigger restarts.
+
             attempts++
             restartScheduled = true
             val delayMs = attempts * 1000L
@@ -250,19 +234,11 @@ class AdbMdns(
         }
     }
 
-    /**
-     * Checks if the ADB service port is actively in use / responding on this device (issue #559).
-     *
-     * In upstream Shizuku, this only tested binding to `127.0.0.1:port`. On modern Android (15/16)
-     * and OEM ROMs (e.g., Honor MagicOS, Xiaomi HyperOS, OnePlus OxygenOS), wireless debugging
-     * binds directly to the network interface IP (e.g. wlan0) rather than loopback. A loopback bind
-     * succeeds in that case, falsely reporting the port as "not in use" and getting stuck searching forever.
-     */
     private fun isPortAvailable(
         host: InetAddress?,
         port: Int,
     ): Boolean {
-        // Step 1: If binding to 127.0.0.1 or ::1 throws IOException (EADDRINUSE), adbd is bound on loopback or 0.0.0.0 / ::
+
         try {
             ServerSocket().use {
                 it.bind(InetSocketAddress("127.0.0.1", port), 1)
@@ -279,8 +255,6 @@ class AdbMdns(
             return true
         }
 
-        // Step 2: adbd bound to the resolved interface IP only (e.g. wlan0) — the loopback bind
-        // above succeeds in that case, so also try binding the exact address mDNS resolved to.
         if (host != null && !host.isLoopbackAddress) {
             try {
                 ServerSocket().use {
@@ -291,7 +265,6 @@ class AdbMdns(
             }
         }
 
-        // Step 3: Check all active network interfaces
         val boundOnAnyInterface =
             runCatching {
                 val ifaces = NetworkInterface.getNetworkInterfaces() ?: return@runCatching false
@@ -313,7 +286,6 @@ class AdbMdns(
 
         if (boundOnAnyInterface) return true
 
-        // For adb connect (not pairing), a non-blocking TCP socket probe is also safe
         if (serviceType == TLS_CONNECT) {
             val targetHost = host?.hostAddress?.substringBefore('%') ?: "127.0.0.1"
             if (AdbPortProber.isPortOpen(port, 150, targetHost)) {
@@ -382,7 +354,7 @@ class AdbMdns(
         }
 
         override fun onServiceResolved(nsdServiceInfo: NsdServiceInfo) {
-            // A late answer (its resolve already timed out) is still a valid port.
+
             if (!adbMdns.onResolveFinished(token) && !adbMdns.running) return
             adbMdns.onServiceResolved(nsdServiceInfo)
         }
