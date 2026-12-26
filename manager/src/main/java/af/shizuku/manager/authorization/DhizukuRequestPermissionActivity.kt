@@ -15,18 +15,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import rikka.html.text.HtmlCompat
 
-/**
- * Answers Dhizuku.requestPermission() from Dhizuku-API 2.5+ clients (MDPC, OwnDroid forks…),
- * which start `<owner>.action.REQUEST_DHIZUKU_PERMISSION` when we're the device owner. Without
- * this activity the library reports "denied" straight away (#670).
- *
- * Users who never turned on Dhizuku Mode never see anything: the request is denied silently. So
- * is a request for an app that never connected to DhizukuProvider, because the uid in the
- * request can't be checked here.
- * Allowing stores a Dhizuku grant that works without the Shizuku service (DhizukuGrants), plus a
- * normal Shizuku+ grant while the service runs, so the app shows up (and can be revoked) in the
- * usual app list.
- */
 class DhizukuRequestPermissionActivity : AppActivity() {
     private var listener: IBinder? = null
     private var answered = false
@@ -34,13 +22,11 @@ class DhizukuRequestPermissionActivity : AppActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // The library puts the values both in the extras and in a nested "bundle" (older form).
         val extras = intent.getBundleExtra("bundle") ?: intent.extras
         val uid = extras?.getInt(PARAM_CLIENT_UID, -1) ?: -1
         listener = extras?.getBinder(PARAM_CLIENT_REQUEST_PERMISSION_BINDER)
         val packageName = if (uid >= 0) packageManager.getPackagesForUid(uid)?.firstOrNull() else null
 
-        // The uid is only what the request claims; see DhizukuProvider.rememberClient.
         if (!ShizukuSettings.isDhizukuModeEnabled() ||
             packageName == null ||
             listener == null ||
@@ -81,9 +67,7 @@ class DhizukuRequestPermissionActivity : AppActivity() {
                     lifecycleScope.launch {
                         val ok =
                             withContext(Dispatchers.IO) {
-                                // Dhizuku needs only the local grant. With Shizuku running it's
-                                // stored there too, so the app shows (and can be revoked) in the
-                                // app list.
+
                                 DhizukuGrants.grant(packageName, uid)
                                 try {
                                     if (rikka.shizuku.Shizuku.pingBinder()) AuthorizationManager.grant(packageName, uid)
@@ -107,9 +91,7 @@ class DhizukuRequestPermissionActivity : AppActivity() {
         dialog.setCanceledOnTouchOutside(false)
         try {
             dialog.show()
-            // Ignore taps that pass through another app's overlay (tapjacking). Only where the
-            // system doesn't block those itself (Android 11 and older): on newer releases this
-            // would also swallow taps under a screen dimmer or blue-light filter.
+
             if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) {
                 dialog.window?.decorView?.filterTouchesWhenObscured = true
             }
@@ -120,13 +102,11 @@ class DhizukuRequestPermissionActivity : AppActivity() {
     }
 
     override fun onDestroy() {
-        // Leaving without an answer must still unblock the caller (but not on rotation; the
-        // recreated activity asks again).
+
         if (!isChangingConfigurations) reply(false)
         super.onDestroy()
     }
 
-    // IDhizukuRequestPermissionListener.onRequestPermission(int) — oneway, so safe on main.
     private fun reply(granted: Boolean) {
         if (answered) return
         answered = true
