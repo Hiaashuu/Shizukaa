@@ -1,6 +1,5 @@
 package rikka.shizuku.server.util;
 
-
 import android.os.ParcelFileDescriptor;
 import android.util.Log;
 
