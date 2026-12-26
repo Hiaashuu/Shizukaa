@@ -32,17 +32,9 @@ public class SystemServiceHelper {
         }
     }
 
-    /**
-     * Returns a reference to a service with the given name.
-     *
-     * @param name the name of the service to get such as "package" for android.content.pm.IPackageManager
-     * @return a reference to the service, or <code>null</code> if the service doesn't exist
-     */
     public static IBinder getSystemService(@NonNull String name) {
         IBinder binder = SYSTEM_SERVICE_CACHE.get(name);
-        // A cached binder can outlive the service it points to (the owning process restarted and
-        // ServiceManager now hands out a new instance, or the process died outright) — a dead
-        // entry would otherwise be returned forever since map lookups never re-invoke getService.
+
         if (binder != null && !binder.isBinderAlive()) {
             SYSTEM_SERVICE_CACHE.remove(name);
             binder = null;
@@ -60,14 +52,6 @@ public class SystemServiceHelper {
         return binder;
     }
 
-    /**
-     * Returns transaction code from given class and method name.
-     *
-     * @param className  class name such as "android.content.pm.IPackageManager$Stub"
-     * @param methodName method name such as "getInstalledPackages"
-     * @return transaction code, or <code>null</code> if the class or the method doesn't exist
-     * @deprecated Use {@link ShizukuBinderWrapper} instead
-     */
     @Deprecated
     public static Integer getTransactionCode(@NonNull String className, @NonNull String methodName) {
         final String fieldName = "TRANSACTION_" + methodName;
@@ -109,32 +93,11 @@ public class SystemServiceHelper {
         return null;
     }
 
-    /**
-     * Obtain a new data parcel for {@link Shizuku#transactRemote(Parcel, Parcel, int)}.
-     *
-     * @param serviceName   system service name
-     * @param interfaceName class name for reflection
-     * @param methodName    method name for reflection
-     * @return data parcel
-     * @throws NullPointerException can't get system service or transaction code
-     * @deprecated Use {@link ShizukuBinderWrapper} instead
-     */
     @Deprecated
     public static Parcel obtainParcel(@NonNull String serviceName, @NonNull String interfaceName, @NonNull String methodName) {
         return obtainParcel(serviceName, interfaceName, interfaceName + "$Stub", methodName);
     }
 
-    /**
-     * Obtain a new data parcel for {@link Shizuku#transactRemote(Parcel, Parcel, int)}.
-     *
-     * @param serviceName   system service name
-     * @param interfaceName interface name
-     * @param className     class name for reflection
-     * @param methodName    method name for reflection
-     * @return data parcel
-     * @throws NullPointerException can't get system service or transaction code
-     * @deprecated Use {@link ShizukuBinderWrapper} instead
-     */
     @Deprecated
     public static Parcel obtainParcel(@NonNull String serviceName, @NonNull String interfaceName, @NonNull String className, @NonNull String methodName) {
         throw new UnsupportedOperationException("Direct use of Shizuku#transactRemote is no longer supported, please use ShizukuBinderWrapper");
