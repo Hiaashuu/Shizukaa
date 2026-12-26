@@ -13,7 +13,6 @@
         android:title="@string/app_management_context_select_multiple"
         app:showAsAction="never" />
 
-
     <item
         android:id="@+id/action_hidden_apps"
         android:title="@string/app_management_action_hidden_apps"
