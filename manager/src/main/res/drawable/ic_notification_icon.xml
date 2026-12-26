@@ -3,9 +3,7 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- Status-bar / notification small icon: same traced silhouette as ic_monochrome.xml
-         (cat in front of the hexagon, "+" on its top-right vertex), cropped tight to the
-         24dp grid so One UI's themed notification icons render the real logo (#530). -->
+
     <path
         android:fillColor="@android:color/white"
         android:fillType="evenOdd"
