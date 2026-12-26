@@ -43,12 +43,6 @@ public class Sui {
         return isSui;
     }
 
-    /**
-     * Request binder from Sui. This method must only be called once.
-     *
-     * @param packageName Package name of the current process
-     * @return If binder is received (this also shows if Sui is installed and if it is working)
-     */
     public static boolean init(String packageName) {
         IBinder binder = requestBinder();
         if (binder != null) {
