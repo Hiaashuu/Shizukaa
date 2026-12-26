@@ -5,4 +5,4 @@
 
 int rikka_rish_RishHost_registerNatives(JNIEnv *env);
 
-#endif //RIKKA_RISH_RISHHost_H
+#endif
