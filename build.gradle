@@ -43,8 +43,8 @@ idea.module {
 }
 
 ext {
-    versionCode = 100
-    versionName = "1.0.0"
+    versionCode = 101
+    versionName = "1.0.1"
 }
 
 abstract class KspSerialService implements org.gradle.api.services.BuildService<org.gradle.api.services.BuildServiceParameters.None> {}
