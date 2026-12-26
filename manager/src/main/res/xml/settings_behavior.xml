@@ -8,18 +8,12 @@
         android:icon="@drawable/ic_power_settings_new_24"
         android:defaultValue="true">
 
-
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="start_on_boot"
             android:title="@string/settings_start_on_boot"
             android:summary="@string/settings_start_on_boot_summary"
             android:icon="@drawable/ic_power_settings_new_24" />
 
-        <!-- Not persistent: the fragment sets the switch from the service's state, and a persisted
-             switch wrote that state back as the setting, an off that cancelled a new install's
-             pending default (and a stored on while the service was down). ShizukuSettings.setWatchdog
-             stores the user's choice. No android:defaultValue: absent reads as off, as getWatchdog()
-             does; a new install's on is stored at its first server start. -->
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="watchdog"
             android:persistent="false"
@@ -76,7 +70,6 @@
         android:title="@string/settings_behavior_category_wireless_adb"
         android:icon="@drawable/ic_adb_24"
         android:defaultValue="true">
-
 
         <af.shizuku.manager.settings.WirelessAdbPreference
             android:key="wireless_adb_card"
@@ -162,7 +155,6 @@
         android:icon="@drawable/ic_shield_24"
         android:defaultValue="false">
 
-
         <af.shizuku.manager.settings.PlusFeaturePreference
             android:key="binder_firewall_enabled"
             android:title="@string/settings_binder_firewall"
@@ -191,9 +183,6 @@
         android:icon="@drawable/ic_shield_24"
         android:defaultValue="false">
 
-        <!-- Opt-in checks shown under each access request (RequestPermissionActivity). The online
-             ones need an API key: VerifiedInstallPrefs asks for it before they turn on. -->
-        <!-- Expressive controls preview: the three checks below as one button group. -->
         <af.shizuku.manager.settings.ConnectedToggleGroupPreference
             android:key="verify_apk_group"
             android:title="@string/settings_verify_group_title"
@@ -234,15 +223,12 @@
 
     </af.shizuku.manager.settings.CollapsiblePreferenceCategory>
 
-
     <af.shizuku.manager.settings.CollapsiblePreferenceCategory
         android:key="category_behavior_notifications"
         android:title="@string/settings_behavior_category_notifications"
         android:icon="@drawable/ic_notifications_24"
         android:defaultValue="false">
 
-
-        <!-- A preset over the switches below; shows Custom when they've been set one by one. -->
         <ListPreference
             android:key="assistant_level"
             android:title="@string/settings_assistant_level"
@@ -251,8 +237,6 @@
             android:persistent="false"
             android:icon="@drawable/ic_outline_info_24" />
 
-        <!-- No defaultValue: BehaviorSettingsFragment sets it from getHelperNotificationLevel(), which
-             carries over the old "Crash notifications" switch. -->
         <ListPreference
             android:key="helper_notifications"
             android:title="@string/settings_helper_notifications"
@@ -288,7 +272,6 @@
         android:title="@string/settings_behavior_category_compat"
         android:icon="@drawable/ic_devices_24"
         android:defaultValue="false">
-
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="legacy_rish_keepalive"
