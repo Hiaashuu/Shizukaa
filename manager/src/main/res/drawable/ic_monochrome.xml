@@ -4,12 +4,7 @@
     android:viewportWidth="432"
     android:viewportHeight="432"
     android:tint="?attr/colorControlNormal">
-    <!-- Single-colour silhouette of the upstream Shizuku art: the cat head in front of the
-         hexagon, a thin transparent gap separating them (eyes knocked out), plus the "+" badge
-         centred on the hexagon's top-right vertex with its own gap. Traced from the real
-         launcher bitmaps (not hand-drawn) and scaled so every point sits inside the 66dp
-         adaptive-icon safe circle (radius 116 of 132 in this 432-unit space, so the cat's lower-left edge keeps clear of squircle masks such as One UI's), so circular
-         launcher masks (Pixel themed icons, One UI) don't clip it (#530). -->
+
     <path
         android:fillColor="#FFFFFFFF"
         android:fillType="evenOdd"
