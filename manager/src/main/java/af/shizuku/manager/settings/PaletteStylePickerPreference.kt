@@ -65,10 +65,6 @@ import com.google.android.material.color.utilities.SchemeVibrant
 import com.google.android.material.color.utilities.TonalPalette
 import com.google.android.material.color.utilities.Variant
 
-/**
- * Accent seeds per custom_accent key. Copy of SEEDS / DEFAULT_SEED in
- * scripts/dev/palette/GenerateAccents.java - keep the two in step.
- */
 internal object PaletteSeeds {
     private const val DEFAULT_SEED = 0xFF4355B9.toInt()
 
@@ -87,12 +83,6 @@ internal object PaletteSeeds {
         }
 }
 
-/**
- * Palette style picker: one tile per style (SharedPreferences key palette_style, String), each
- * previewing primary / secondary / tertiary of that style for the chosen accent and the current
- * light or dark mode. Disabled (greyed) while system colours are on; the fragment owns that and
- * the recreate, this class only draws and stores.
- */
 class PaletteStylePickerPreference
     @JvmOverloads
     constructor(
@@ -154,7 +144,7 @@ class PaletteStylePickerPreference
                         if (value != selected.value && callChangeListener(value)) {
                             selected.value = value
                             persistString(value)
-                            notifyChanged() // summary shows the label
+                            notifyChanged()
                         }
                     }
                 }
@@ -180,7 +170,6 @@ internal object PaletteStyles {
             else -> R.string.settings_palette_style_shizuku
         }
 
-    /** The scheme a style builds for [seed]; contrast 0 (standard), as the tile only previews hues. */
     private fun scheme(
         key: String,
         seed: Int,
@@ -194,12 +183,11 @@ internal object PaletteStyles {
             "neutral" -> SchemeNeutral(hct, dark, 0.0)
             "monochrome" -> SchemeMonochrome(hct, dark, 0.0)
             "fidelity" -> SchemeFidelity(hct, dark, 0.0)
-            "content", "shizuku" -> SchemeContent(hct, dark, 0.0) // Shizuku = Content on the icon seed
+            "content", "shizuku" -> SchemeContent(hct, dark, 0.0)
             "rainbow" -> SchemeRainbow(hct, dark, 0.0)
             "fruit_salad" -> SchemeFruitSalad(hct, dark, 0.0)
             else -> {
-                // Classic: the CorePalette recipe from GenerateAccents.java's ACCENT
-                // variant (primary chroma 48..64, muted secondary, tertiary hue +60).
+
                 val hue = hct.hue
                 val chroma = hct.chroma.coerceIn(48.0, 64.0)
                 DynamicScheme(
@@ -217,7 +205,6 @@ internal object PaletteStyles {
         }
     }
 
-    /** Primary, secondary, tertiary of a style for the accent seed. */
     fun swatches(
         key: String,
         seed: Int,
@@ -274,7 +261,7 @@ private fun PaletteTiles(
                             .heightIn(min = 48.dp)
                             .clip(shape)
                             .background(fill)
-                            // Ring only on the selected tile; unselected tiles stay borderless.
+
                             .border(2.dp, if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent, shape)
                             .semantics { contentDescription = description }
                             .selectable(selected = isSelected, enabled = enabled, role = Role.RadioButton) {
@@ -284,7 +271,7 @@ private fun PaletteTiles(
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
                         swatches[key].orEmpty().forEach { color ->
-                            // Hairline outline keeps a dark swatch visible on AMOLED black.
+
                             Box(
                                 Modifier
                                     .size(24.dp)
