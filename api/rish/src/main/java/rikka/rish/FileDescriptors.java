@@ -36,7 +36,7 @@ class FileDescriptors {
 
     public static int getFd(FileDescriptor fileDescriptor) {
         try {
-            //noinspection ConstantConditions
+
             return (int) getInt.invoke(fileDescriptor);
         } catch (IllegalAccessException | InvocationTargetException ignored) {
             return -1;
