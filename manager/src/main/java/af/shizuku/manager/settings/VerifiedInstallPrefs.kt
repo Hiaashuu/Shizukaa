@@ -11,11 +11,6 @@ import androidx.preference.Preference
 import androidx.preference.TwoStatePreference
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
-/**
- * App safety check rows (Startup & behavior): the local check, the VirusTotal and Pithus lookups and
- * their API key rows. The online checks do nothing without a key, so they ask for one before they
- * turn on, and clearing a key turns its check off. RequestPermissionActivity reads the same keys.
- */
 object VerifiedInstallPrefs {
     const val VIRUSTOTAL_KEY_URL = "https://www.virustotal.com/gui/my-apikey"
     const val PITHUS_KEY_URL = "https://beta.pithus.org"
@@ -25,7 +20,6 @@ object VerifiedInstallPrefs {
     private const val PITHUS_SWITCH = "verify_apk_pithus"
     private const val PITHUS_MANAGE = "pithus_api_key_manage"
 
-    /** Prefs whose change should refresh the key rows (see [refresh]). */
     val WATCHED_KEYS =
         setOf(VT_SWITCH, PITHUS_SWITCH, ShizukuSettings.Keys.KEY_VIRUSTOTAL_API_KEY, ShizukuSettings.Keys.KEY_PITHUS_API_KEY)
 
@@ -58,7 +52,6 @@ object VerifiedInstallPrefs {
         }
     }
 
-    /** Key rows: saved, missing while their check is on, or not set. */
     fun refresh(fragment: BaseSettingsFragment) {
         fun summary(
             switchKey: String,
@@ -74,7 +67,6 @@ object VerifiedInstallPrefs {
         fragment.findPreference<Preference>(PITHUS_MANAGE)?.setCustomSummary(summary(PITHUS_SWITCH, ShizukuSettings.getPithusApiKey()))
     }
 
-    /** With [onCleared], a blank entry removes a saved key; otherwise a key is required. */
     fun promptVirusTotalKey(
         context: Context,
         onSaved: (String) -> Unit,
