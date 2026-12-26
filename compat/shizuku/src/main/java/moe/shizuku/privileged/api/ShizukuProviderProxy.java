@@ -6,16 +6,6 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
 
-/**
- * Proxy ContentProvider at authority "moe.shizuku.privileged.api.shizuku".
- *
- * Shizuku API v11+ apps retrieve the Shizuku binder by calling
- * ContentResolver.call() on this authority. Without it, only apps using the
- * legacy broadcast path (REQUEST_BINDER) can connect — v11+ apps silently fail.
- *
- * Forwards all call() invocations to the real ShizukuManagerProvider in the
- * Shizuku+ manager at authority "com.hiaashuu.shizukaa.shizuku".
- */
 public class ShizukuProviderProxy extends ContentProvider {
 
     private static final String REAL_AUTHORITY = "com.hiaashuu.shizukaa.shizuku";
@@ -35,7 +25,6 @@ public class ShizukuProviderProxy extends ContentProvider {
         }
     }
 
-    // Shizuku only uses call() — stubs satisfy ContentProvider's abstract contract.
     @Override public Cursor query(Uri u, String[] p, String s, String[] a, String o) { return null; }
     @Override public String getType(Uri uri) { return null; }
     @Override public Uri insert(Uri uri, ContentValues values) { return null; }
