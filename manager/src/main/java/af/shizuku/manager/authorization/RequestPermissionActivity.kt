@@ -32,9 +32,6 @@ import rikka.shizuku.ShizukuApiConstants.REQUEST_PERMISSION_REPLY_IS_ONETIME
 class RequestPermissionActivity : AppActivity() {
     private lateinit var dialog: Dialog
 
-    // Dispatches the result to the requesting app via Binder.
-    // Must be called from Dispatchers.IO — dispatchPermissionConfirmationResult is a
-    // synchronous Binder call; running it on Main causes ANR (SHIZUKUPLUS-21).
     private fun dispatchResult(
         requestUid: Int,
         requestPid: Int,
@@ -58,11 +55,7 @@ class RequestPermissionActivity : AppActivity() {
         val uid = intent.getIntExtra("uid", -1)
         val pid = intent.getIntExtra("pid", -1)
         val requestCode = intent.getIntExtra("requestCode", -1)
-        // ai is null when the server couldn't resolve the caller via PackageManager (device/profile
-        // PM-lookup gap, #391 follow-up) - previously that silently finish()'d here with no dispatch,
-        // leaving the caller's requestPermission() call hanging forever. uid/pid/requestCode are
-        // always present (the server only starts this activity with them set), so fall back to the
-        // callingPackage label instead of dropping the request.
+
         val ai =
             androidx.core.content.IntentCompat
                 .getParcelableExtra(intent, "applicationInfo", ApplicationInfo::class.java)
@@ -73,9 +66,7 @@ class RequestPermissionActivity : AppActivity() {
         }
 
         lifecycleScope.launch {
-            // pingBinder() is a synchronous Binder call — run on IO so the main thread
-            // stays free. withTimeout only cancels at suspension points, so moving the
-            // blocking call to IO is the only safe way to prevent ANR here.
+
             val binderReady =
                 try {
                     withTimeout(5000) {
@@ -107,7 +98,6 @@ class RequestPermissionActivity : AppActivity() {
                 return@launch
             }
 
-            // checkRemotePermission is a synchronous Binder call — run on IO
             val hasSelfPermission =
                 withContext(Dispatchers.IO) {
                     try {
@@ -132,7 +122,7 @@ class RequestPermissionActivity : AppActivity() {
         hasSelfPermission: Boolean,
     ) {
         if (!hasSelfPermission) {
-            // Can't grant — dispatch denial and show informational dialog
+
             lifecycleScope.launch(Dispatchers.IO) {
                 dispatchResult(uid, pid, requestCode, allowed = false, onetime = true)
             }
@@ -152,8 +142,7 @@ class RequestPermissionActivity : AppActivity() {
         val binding =
             ConfirmationDialogBinding.inflate(layoutInflater).apply {
                 button1.setOnClickListener {
-                    // Dispatch result on IO then dismiss — keeps UI responsive while
-                    // the Binder call completes without blocking the main thread
+
                     val pkg = ai?.packageName ?: callingPackage ?: "unknown"
                     af.shizuku.manager.database.ActivityLogManager
                         .log(label.toString(), pkg, "Permission: Granted by user")
@@ -189,26 +178,18 @@ class RequestPermissionActivity : AppActivity() {
                 .setOnDismissListener { finish() }
                 .create()
         dialog.setCanceledOnTouchOutside(false)
-        // Ignore taps that pass through another app's overlay (tapjacking). Only where the system
-        // doesn't block those itself (Android 11 and older): on newer releases this would also
-        // swallow taps under a screen dimmer or blue-light filter. The buttons live in this view.
+
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) {
             binding.root.filterTouchesWhenObscured = true
         }
         try {
             dialog.show()
         } catch (_: WindowManager.BadTokenException) {
-            // Activity window detached by the time the coroutine resumed
+
             finish()
         }
     }
 
-    /**
-     * The quick safety check under the request, all opt-in (Settings → App safety check): install
-     * source, signer, and VirusTotal / Pithus verdicts when the user turned those on and added a key.
-     * With everything off, nothing runs and the request looks like stock Shizuku's. Fills in as answers arrive; the
-     * buttons work the whole time.
-     */
     private fun bindSafetyCheck(
         view: android.widget.TextView,
         packageName: String,
@@ -252,7 +233,7 @@ class RequestPermissionActivity : AppActivity() {
                         resources.getQuantityString(R.plurals.safety_check_installed_days, days, days)
                     }
                 lines += "$from · $age"
-                // Short form, grouped like a fingerprint; enough to compare against the developer's.
+
                 local.signerSha256?.let { sha ->
                     lines +=
                         getString(
