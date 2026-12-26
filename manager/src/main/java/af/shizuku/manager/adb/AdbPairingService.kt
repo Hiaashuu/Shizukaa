@@ -25,10 +25,6 @@ import java.net.ConnectException
 class AdbPairingService : Service() {
     enum class Phase { IDLE, SEARCHING, FOUND, PAIRING, PAIRED, STARTING, FAILED }
 
-    /**
-     * Why the pairing screen should show a particular variant of [Phase]: SEARCHING after the
-     * dialog's code went away is CODE_EXPIRED, FAILED says which failure it was.
-     */
     enum class Reason { NONE, WRONG_CODE, CODE_EXPIRED, CANT_CONNECT, KEY_STORE, TIMED_OUT, UNKNOWN }
 
     data class State(
@@ -61,7 +57,6 @@ class AdbPairingService : Service() {
 
         private val stateFlow = MutableStateFlow(State(Phase.IDLE))
 
-        /** Where pairing stands, for the pairing screen's live status (both pairing paths). */
         val state: StateFlow<State> = stateFlow.asStateFlow()
 
         internal fun setState(
@@ -72,7 +67,6 @@ class AdbPairingService : Service() {
             stateFlow.value = State(phase, detail, reason)
         }
 
-        /** The Reason for a pairing failure, shared by both pairing paths. */
         internal fun reasonFor(error: Throwable?): Reason =
             when (error) {
                 is AdbInvalidPairingCodeException -> Reason.WRONG_CODE
@@ -81,29 +75,18 @@ class AdbPairingService : Service() {
                 else -> Reason.UNKNOWN
             }
 
-        /**
-         * Starts (or refreshes) the pairing service so its "enter code" notification is rebuilt,
-         * e.g. after Legacy pairing was turned on from the pairing screen.
-         */
         fun refreshIntent(context: Context): Intent = Intent(context, AdbPairingService::class.java).setAction(refreshAction)
 
-        // Port of the pairing service the open "Pair with code" dialog advertises, or -1. Read by
-        // the auto-fill accessibility service, which prefers it over the port parsed from screen.
         @Volatile
         var discoveredPairingPort: Int = -1
             private set
 
-        // When the last pairing succeeded, and whether the server start was already queued for it.
         @Volatile
         private var pairedAtMs = 0L
 
         @Volatile
         private var startQueuedForPairing = false
 
-        /**
-         * Records a successful pairing; returns true when the server start was queued in the
-         * background (WRITE_SECURE_SETTINGS held), so nothing else should start it again.
-         */
         internal fun onPaired(context: Context): Boolean {
             pairedAtMs = android.os.SystemClock.elapsedRealtime()
             val canStartInBackground =
@@ -117,11 +100,6 @@ class AdbPairingService : Service() {
             return canStartInBackground
         }
 
-        /**
-         * True once for a pairing that succeeded in the last two minutes and whose server start
-         * was not queued yet - the pairing screen then starts the server itself when the user
-         * comes back to it.
-         */
         internal fun consumeRecentPairingNeedingStart(): Boolean {
             val recent =
                 pairedAtMs != 0L &&
@@ -131,7 +109,6 @@ class AdbPairingService : Service() {
             return needsStart
         }
 
-        /** Stops a running pairing service and removes its notification (another path paired). */
         internal fun dismiss(context: Context) {
             try {
                 context.stopService(Intent(context, AdbPairingService::class.java))
@@ -141,10 +118,6 @@ class AdbPairingService : Service() {
             context.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
         }
 
-        /**
-         * The pairing helper's result, as this service's notification, for when its toast is held
-         * back: the user is in Settings, and a failed pairing would otherwise end silently.
-         */
         internal fun notifyResult(
             context: Context,
             text: String,
@@ -162,8 +135,7 @@ class AdbPairingService : Service() {
                         setAllowBubbles(false)
                     },
                 )
-                // Its own id: the pairing service cancels NOTIFICATION_ID when it stops, which
-                // removed this result as soon as it appeared.
+
                 nm.notify(
                     RESULT_NOTIFICATION_ID,
                     Notification
@@ -207,13 +179,9 @@ class AdbPairingService : Service() {
 
     private var adbMdns: AdbMdns? = null
 
-    // Set once a code was submitted: from then on the notification shows progress and the result,
-    // and a "service lost" (Settings closes the dialog when pairing succeeds) must not replace it.
     @Volatile
     private var pairingSubmitted = false
 
-    // The port the "enter code" notification last alerted for. mDNS can drop and re-find the same
-    // service; only a new dialog (new port) pops up again.
     private var alertedPort = -1
 
     private val observer =
@@ -222,8 +190,7 @@ class AdbPairingService : Service() {
             if (pairingSubmitted) return@Observer
             val nm = getSystemService(NotificationManager::class.java)
             if (port <= 0) {
-                // The pairing dialog was closed: drop the reply action, it points at a dead port.
-                // Settings only closes it when the user leaves or cancels it, so its code is gone.
+
                 if (discoveredPairingPort > 0) {
                     discoveredPairingPort = -1
                     setState(Phase.SEARCHING, reason = Reason.CODE_EXPIRED)
@@ -234,14 +201,9 @@ class AdbPairingService : Service() {
             discoveredPairingPort = port
             if (!AdbPairingAccessibilityService.isPairing) setState(Phase.FOUND)
 
-            // Alert (heads-up over Settings) when a pairing dialog appears, so the code can be typed
-            // straight into the notification without leaving the dialog - unless the auto-fill
-            // accessibility service is already pairing with the code it read from the screen.
             val alert = port != alertedPort && !AdbPairingAccessibilityService.isPairing
             if (alert) alertedPort = port
 
-            // Since the service could be killed before user finishing input,
-            // we need to put the port into Intent
             nm.notify(NOTIFICATION_ID, createInputNotification(port, alert))
         }
 
@@ -317,11 +279,7 @@ class AdbPairingService : Service() {
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_MANIFEST,
                 )
             } catch (e: Throwable) {
-                // startForeground can be denied by the OS: a FGS-start-not-allowed from background,
-                // or a connectedDevice-FGS SecurityException on OEMs that don't grant the required
-                // companion permission (SHIZUKUPLUS-6E). The pairing notification IS the UI the user
-                // needs, so post it directly whenever FGS fails — pairing still works without the
-                // foreground-service upgrade. Warn (not error) so it doesn't read as a hard crash.
+
                 Timber.tag(tag).w(e, "startForeground failed; posting pairing notification without FGS")
                 try {
                     getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification)
@@ -333,8 +291,6 @@ class AdbPairingService : Service() {
         return START_REDELIVER_INTENT
     }
 
-    // The system's limit for this service type. Removing the notification is the only sign: a
-    // toast would show over whatever app the user is in.
     override fun onTimeout(startId: Int) {
         if (!pairingSubmitted) setState(Phase.FAILED, reason = Reason.TIMED_OUT)
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -369,7 +325,7 @@ class AdbPairingService : Service() {
             val current = state.value
             when {
                 discoveredPairingPort > 0 -> setState(Phase.FOUND)
-                // Keep "the code closed" while still waiting for a new dialog.
+
                 current.phase == Phase.SEARCHING -> setState(Phase.SEARCHING, reason = current.reason)
                 else -> setState(Phase.SEARCHING)
             }
@@ -385,8 +341,7 @@ class AdbPairingService : Service() {
         pairingSubmitted = true
         setState(Phase.PAIRING)
         serviceScope.launch {
-            // Prefer the mDNS-resolved host; falls back to loopback if discovery isn't live (e.g.
-            // the service was killed and restarted from the reply intent, which only carries the port).
+
             val host = adbMdns?.resolvedHost ?: "127.0.0.1"
 
             val key =
@@ -394,8 +349,7 @@ class AdbPairingService : Service() {
                     AdbKey(PreferenceAdbKeyStore(ShizukuSettings.getPreferences()), "shizuku+")
                 } catch (e: Throwable) {
                     Timber.tag(tag).e(e, "failed to load or create AdbKey")
-                    // Report it like any other failure; returning here left the screen on
-                    // "Pairing" and the notification on its progress state for good.
+
                     handleResult(false, AdbKeyException(e))
                     return@launch
                 }
@@ -430,11 +384,7 @@ class AdbPairingService : Service() {
             text = null
 
             stopSearch()
-            // No activity launch here: CLEAR_TOP on MainActivity would tear down onboarding / the
-            // pairing tutorial, and a background activity start is blocked on Android 10+ anyway.
-            // With WRITE_SECURE_SETTINGS the start is queued in the background; otherwise the
-            // success notification carries the Start action and the pairing screen starts the
-            // server when the user returns to it.
+
             autoStarted = onPaired(this)
             setState(if (autoStarted) Phase.STARTING else Phase.PAIRED)
         } else {
@@ -448,8 +398,7 @@ class AdbPairingService : Service() {
                         else -> R.string.pairing_v2_failed_title
                     },
                 )
-            // A readable line for every cause; the stack trace of an unknown one goes to the log
-            // (and Service Doctor), not into a notification.
+
             text =
                 getString(
                     when (reason) {
@@ -475,8 +424,7 @@ class AdbPairingService : Service() {
                 .setSmallIcon(R.drawable.ic_notification_icon)
                 .setContentTitle(title)
                 .apply { if (text != null) style = Notification.BigTextStyle().bigText(text) }
-                // The result alerts once (no setOnlyAlertOnce): the user is still in Settings, and
-                // the heads-up is where they see a wrong code or tap Start.
+
                 .setContentText(
                     when {
                         !success -> text
@@ -491,7 +439,7 @@ class AdbPairingService : Service() {
                         if (!autoStarted) {
                             addAction(startNotificationAction)
                         } else {
-                            // The start worker posts its own progress; this is only a note.
+
                             setTimeoutAfter(60_000L)
                         }
                         setAutoCancel(true)
@@ -547,8 +495,7 @@ class AdbPairingService : Service() {
                 this,
                 stopRequestId,
                 stopIntent(this),
-                // FLAG_IMMUTABLE has existed since API 23; there's no reason to leave these mutable
-                // pre-S like the >= S gate previously did.
+
                 PendingIntent.FLAG_IMMUTABLE,
             )
 
@@ -566,8 +513,7 @@ class AdbPairingService : Service() {
                 this,
                 retryRequestId,
                 startIntent(this),
-                // FLAG_IMMUTABLE has existed since API 23; there's no reason to leave these mutable
-                // pre-S like the >= S gate previously did.
+
                 PendingIntent.FLAG_IMMUTABLE,
             )
 
@@ -617,7 +563,7 @@ class AdbPairingService : Service() {
         }
 
     private fun replyNotificationAction(port: Int): Notification.Action {
-        // Ensure pending intent is created
+
         PendingIntent.getForegroundService(
             this,
             replyRequestId,
@@ -634,7 +580,6 @@ class AdbPairingService : Service() {
 
     private val searchingNotification by unsafeLazy { buildSearchingNotification(expired = false) }
 
-    // Same actions as the searching one; says the old code is gone instead of only "searching".
     private val expiredNotification by unsafeLazy { buildSearchingNotification(expired = true) }
 
     private fun buildSearchingNotification(expired: Boolean): Notification {
@@ -714,10 +659,7 @@ class AdbPairingService : Service() {
             .setContentTitle(getString(R.string.notification_adb_pairing_service_found_title))
             .setContentText(getString(R.string.pairing_v2_notif_found_text))
             .setSmallIcon(R.drawable.ic_notification_icon)
-            // No content intent: tapping the body would open an activity over Settings and can
-            // close the system pairing dialog (invalidating the code). Inline reply only.
-            // Not setOnlyAlertOnce: this replaces the "searching" notification under the same id,
-            // and only an alerting update shows as a heads-up over the Settings dialog.
+
             .setOnlyAlertOnce(!alert)
             .addAction(replyNotificationAction(port))
             .build()
