@@ -79,7 +79,7 @@ android {
         }
 
         dex {
-            useLegacyPackaging = false
+            useLegacyPackaging = true
         }
         resources {
             excludes += ["**"]
