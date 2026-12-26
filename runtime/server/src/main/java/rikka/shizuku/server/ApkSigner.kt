@@ -13,24 +13,13 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import java.util.Base64
 
-/**
- * Signs an APK with V1 (JAR) + V2 signatures using an ephemeral RSA-2048 key.
- * No external tools required — pure JVM crypto from ART's built-in providers.
- *
- * Usage:
- *   val signed = ApkSigner.sign(patchedApkBytes)
- */
 internal object ApkSigner {
-
-    // ── Key pair (generated once per process lifetime) ─────────────────────
 
     private val keyPair by lazy {
         KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
     }
     private val privateKey: PrivateKey get() = keyPair.private
     private val publicKey: PublicKey  get() = keyPair.public
-
-    // ── DER encoding primitives ─────────────────────────────────────────────
 
     private fun derLen(n: Int): ByteArray = when {
         n < 0x80 -> byteArrayOf(n.toByte())
@@ -80,17 +69,13 @@ internal object ApkSigner {
         return out
     }
 
-    // Encode a positive BigInteger-style byte array with a leading 0x00 if high bit set
     private fun posInt(b: ByteArray) = int(if (b[0].toInt() and 0x80 != 0) byteArrayOf(0) + b else b)
-
-    // ── X.509 self-signed certificate (DER) ────────────────────────────────
 
     private val certDer: ByteArray by lazy { buildCert() }
 
     private fun buildCert(): ByteArray {
-        val rsaPub = publicKey.encoded  // SubjectPublicKeyInfo DER from JVM
+        val rsaPub = publicKey.encoded
 
-        // OIDs
         val oidSha256WithRsa = oid(1, 2, 840, 113549, 1, 1, 11)
         val oidCn            = oid(2, 5, 4, 3)
         val sigAlg = seq(oidSha256WithRsa, nullDer())
@@ -99,20 +84,18 @@ internal object ApkSigner {
         val validity = seq(utcTime("200101000000Z"), utcTime("491231235959Z"))
         val spki = ByteArray(rsaPub.size).also { System.arraycopy(rsaPub, 0, it, 0, rsaPub.size) }
 
-        // Serial number: 1
         val serial = posInt(byteArrayOf(0x01))
 
         val tbsCert = seq(
-            ctx(0, byteArrayOf(0x02)),  // version = v3
+            ctx(0, byteArrayOf(0x02)),
             serial,
             sigAlg,
-            name,           // issuer
+            name,
             validity,
-            name,           // subject
+            name,
             spki
         )
 
-        // Sign tbsCert
         val rawSig = Signature.getInstance("SHA256withRSA").apply {
             initSign(privateKey)
             update(tbsCert)
@@ -120,8 +103,6 @@ internal object ApkSigner {
 
         return seq(tbsCert, sigAlg, bits(rawSig))
     }
-
-    // ── V1 Signing (JAR / MANIFEST.MF + CERT.SF + CERT.RSA) ───────────────
 
     private fun sha256b64(data: ByteArray): String =
         Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-256").digest(data))
@@ -134,10 +115,6 @@ internal object ApkSigner {
         return sb.toString()
     }
 
-    /**
-     * Strips old META-INF signature files and re-signs with V1.
-     * Returns the new ZIP bytes (unsigned entries only + new META-INF/).
-     */
     private fun signV1(entries: List<Pair<String, ByteArray>>): ByteArray {
         val manifest = StringBuilder()
         manifest.append("Manifest-Version: 1.0\r\nCreated-By: 1.0 (ShizukuPlus)\r\n\r\n")
@@ -151,7 +128,6 @@ internal object ApkSigner {
 
         val mfBytes = manifest.toString().toByteArray(Charsets.UTF_8)
 
-        // CERT.SF
         val sf = StringBuilder()
         sf.append("Signature-Version: 1.0\r\n")
         sf.append("SHA-256-Digest-Manifest: ${sha256b64(mfBytes)}\r\n")
@@ -165,10 +141,8 @@ internal object ApkSigner {
         }
         val sfBytes = sf.toString().toByteArray(Charsets.UTF_8)
 
-        // CERT.RSA — PKCS#7 detached signature
         val certRsa = buildPkcs7(sfBytes)
 
-        // Repack ZIP
         val out = ByteArrayOutputStream()
         val zos = ZipOutputStream(out)
         zos.setMethod(ZipOutputStream.DEFLATED)
@@ -188,7 +162,6 @@ internal object ApkSigner {
         return out.toByteArray()
     }
 
-    // PKCS#7 SignedData (detached, no content, SHA-256, RSA)
     private fun buildPkcs7(toBeSigned: ByteArray): ByteArray {
         val oidData           = oid(1, 2, 840, 113549, 1, 7, 1)
         val oidSignedData     = oid(1, 2, 840, 113549, 1, 7, 2)
@@ -204,7 +177,6 @@ internal object ApkSigner {
             update(toBeSigned)
         }.sign()
 
-        // IssuerAndSerialNumber
         val issuer = seq(set(seq(oid(2, 5, 4, 3), utf8("ShizukuPlus"))))
         val serial = posInt(byteArrayOf(0x01))
         val issuerAndSerial = seq(issuer, serial)
@@ -213,7 +185,7 @@ internal object ApkSigner {
         val encryptAlgId   = seq(oidRsa,  nullDer())
 
         val signerInfo = seq(
-            int(byteArrayOf(0x01)),   // version
+            int(byteArrayOf(0x01)),
             issuerAndSerial,
             digestAlgId,
             encryptAlgId,
@@ -222,20 +194,18 @@ internal object ApkSigner {
 
         val digestAlgorithms = set(digestAlgId)
 
-        val encapContentInfo = seq(oidData)  // detached: no content
+        val encapContentInfo = seq(oidData)
 
         val signedData = seq(
-            int(byteArrayOf(0x01)),            // version
+            int(byteArrayOf(0x01)),
             digestAlgorithms,
             encapContentInfo,
-            tlv(0xA0, certBytes),              // [0] certificates
-            set(signerInfo)                    // signerInfos
+            tlv(0xA0, certBytes),
+            set(signerInfo)
         )
 
         return seq(oidSignedData, ctx(0, signedData))
     }
-
-    // ── V2 APK Signature Block ──────────────────────────────────────────────
 
     private fun Int.le(): ByteArray = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(this).array()
     private fun Long.le(): ByteArray = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putLong(this).array()
@@ -243,7 +213,7 @@ internal object ApkSigner {
     private fun lengthPrefixed(data: ByteArray): ByteArray = data.size.le() + data
     private fun lengthPrefixed64(data: ByteArray): ByteArray = data.size.toLong().le() + data
 
-    private const val CHUNK_SIZE = 1024 * 1024  // 1 MB
+    private const val CHUNK_SIZE = 1024 * 1024
 
     private fun digestSection(data: ByteArray, offset: Int, length: Int): List<ByteArray> {
         val chunks = mutableListOf<ByteArray>()
@@ -270,7 +240,7 @@ internal object ApkSigner {
     }
 
     private fun locateZipSections(apk: ByteArray): Triple<Int, Int, Int> {
-        // Locate EOCD by scanning backwards for signature 0x06054b50
+
         var eocdOffset = apk.size - 22
         while (eocdOffset >= 0) {
             val sig = ByteBuffer.wrap(apk, eocdOffset, 4).order(ByteOrder.LITTLE_ENDIAN).int
@@ -291,15 +261,13 @@ internal object ApkSigner {
         val allChunks = sec1 + sec2 + sec3
         val apkDigest = topLevelDigest(allChunks)
 
-        // Signed data structure for V2
-        val algoId     = 0x0103.le()   // RSASSA-PKCS1-v1_5 with SHA2-256
+        val algoId     = 0x0103.le()
         val digestPair = lengthPrefixed(algoId + lengthPrefixed(apkDigest))
         val digests    = lengthPrefixed(digestPair)
         val certs      = lengthPrefixed(lengthPrefixed(certDer))
-        val attributes = lengthPrefixed(ByteArray(0))  // empty
+        val attributes = lengthPrefixed(ByteArray(0))
         val signedData = lengthPrefixed(digests + certs + attributes)
 
-        // Signature
         val rawSig = Signature.getInstance("SHA256withRSA").apply {
             initSign(privateKey)
             update(signedData)
@@ -307,20 +275,17 @@ internal object ApkSigner {
         val sigPair  = lengthPrefixed(algoId + lengthPrefixed(rawSig))
         val sigs     = lengthPrefixed(sigPair)
 
-        // Public key (SubjectPublicKeyInfo DER)
         val pubKeyBytes = publicKey.encoded
         val pubKeyLp    = lengthPrefixed(pubKeyBytes)
 
         val signer      = lengthPrefixed(signedData + sigs + pubKeyLp)
         val signerList  = lengthPrefixed(signer)
 
-        // ID-value pair for V2 block (ID = 0x7109871a)
         val blockId  = 0x7109871a.le()
         val idValue  = lengthPrefixed64(blockId + signerList)
 
-        // APK Signing Block
         val idValues   = idValue
-        val blockSize  = (idValues.size + 8 + 16).toLong()  // pairs + size64 + magic
+        val blockSize  = (idValues.size + 8 + 16).toLong()
         return blockSize.le() + idValues + blockSize.le() + "APK Sig Block 42".toByteArray(Charsets.US_ASCII)
     }
 
@@ -330,13 +295,8 @@ internal object ApkSigner {
         return result
     }
 
-    // ── Public entry point ──────────────────────────────────────────────────
-
-    /**
-     * Strip old signatures, add V1+V2 signatures. Returns the signed APK bytes.
-     */
     fun sign(apkBytes: ByteArray): ByteArray {
-        // 1. Read all entries, strip old META-INF sig files
+
         val entries = mutableListOf<Pair<String, ByteArray>>()
         ZipInputStream(apkBytes.inputStream()).use { zis ->
             var entry = zis.nextEntry
@@ -346,7 +306,7 @@ internal object ApkSigner {
                     entries.add(name to zis.readBytes())
                 } else {
                     val upper = name.uppercase()
-                    // Keep only non-signature META-INF entries
+
                     if (!upper.endsWith(".SF") && !upper.endsWith(".RSA") &&
                         !upper.endsWith(".DSA") && !upper.endsWith(".EC") &&
                         upper != "META-INF/MANIFEST.MF") {
@@ -358,20 +318,17 @@ internal object ApkSigner {
             }
         }
 
-        // 2. Build V1-signed ZIP (MANIFEST.MF + CERT.SF + CERT.RSA inside)
         val v1Apk = signV1(entries)
 
-        // 3. Insert V2 signing block before the Central Directory
         val (cdOffset, cdSize, eocdOffset) = locateZipSections(v1Apk)
         val cdBytes   = v1Apk.copyOfRange(cdOffset, cdOffset + cdSize)
         val eocdBytes = v1Apk.copyOfRange(eocdOffset, v1Apk.size)
 
-        val v2Block = buildV2Block(v1Apk.copyOfRange(0, cdOffset), cdBytes, updateEocdCdOffset(eocdBytes, cdOffset /* placeholder for size calc */))
+        val v2Block = buildV2Block(v1Apk.copyOfRange(0, cdOffset), cdBytes, updateEocdCdOffset(eocdBytes, cdOffset ))
 
         val newCdOffset = cdOffset + v2Block.size
         val eocdPatched = updateEocdCdOffset(eocdBytes, newCdOffset)
 
-        // Rebuild: [entries section][v2 block][central directory][eocd]
         return v1Apk.copyOfRange(0, cdOffset) + v2Block + cdBytes + eocdPatched
     }
 }
