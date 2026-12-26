@@ -14,10 +14,6 @@ import rikka.shizuku.Shizuku
 import timber.log.Timber
 import java.io.StringWriter
 
-/**
- * AICore+ Automation Bridge
- * Provides privileged UI hierarchy dumping and physical input simulation for AI automation.
- */
 class AICorePlusService : AccessibilityService() {
     private val bridge =
         object : IAIAutomationBridge.Stub() {
@@ -60,7 +56,7 @@ class AICorePlusService : AccessibilityService() {
         }
 
     companion object {
-        // WeakReference prevents leaking the AccessibilityService across reconnects
+
         private var _instance: java.lang.ref.WeakReference<AICorePlusService>? = null
         val instance: AICorePlusService? get() = _instance?.get()
     }
@@ -69,8 +65,7 @@ class AICorePlusService : AccessibilityService() {
         super.onServiceConnected()
         _instance = java.lang.ref.WeakReference(this)
         Timber.d("AICorePlusService connected")
-        // Connected means it is enabled; remembered as consent for the OEM-disable self-heal, unless
-        // it was already on from a build that could enable it by itself.
+
         if (!af.shizuku.manager.ShizukuSettings
                 .isAICoreAccessibilityInherited()
         ) {
@@ -95,8 +90,7 @@ class AICorePlusService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
-        // This service primarily acts as a bridge for explicit commands,
-        // but can optionally listen for specific UI transitions if needed.
+
     }
 
     override fun onInterrupt() {
@@ -106,15 +100,11 @@ class AICorePlusService : AccessibilityService() {
     override fun onDestroy() {
         super.onDestroy()
         _instance = null
-        // Destroyed while the process lives = the service was turned off.
+
         af.shizuku.manager.ShizukuSettings
             .clearAICoreAccessibilityInherited()
     }
 
-    /**
-     * Dumps the current view hierarchy starting from the active window root.
-     * @return XML string representation of the hierarchy.
-     */
     fun dumpHierarchy(): String {
         if (!af.shizuku.manager.ShizukuSettings
                 .isAICoreExperimentalEnabled()
@@ -134,9 +124,6 @@ class AICorePlusService : AccessibilityService() {
         }
     }
 
-    /**
-     * Alias for dumpHierarchy to match IAICorePlus AIDL.
-     */
     fun getWindowHierarchy(): String = dumpHierarchy()
 
     private fun buildXml(
@@ -178,9 +165,6 @@ class AICorePlusService : AccessibilityService() {
         xml.endTag(null, "node")
     }
 
-    /**
-     * Simulates a physical tap at the given coordinates.
-     */
     fun performTap(
         x: Float,
         y: Float,
@@ -196,17 +180,11 @@ class AICorePlusService : AccessibilityService() {
         return dispatchGesture(gesture, null, null)
     }
 
-    /**
-     * Alias for performTap to match IAICorePlus AIDL.
-     */
     fun simulateTouch(
         x: Float,
         y: Float,
     ): Boolean = performTap(x, y)
 
-    /**
-     * Simulates a swipe between two coordinates.
-     */
     fun performSwipe(
         startX: Float,
         startY: Float,
@@ -229,9 +207,6 @@ class AICorePlusService : AccessibilityService() {
         return dispatchGesture(gesture, null, null)
     }
 
-    /**
-     * Alias for performSwipe to match IAICorePlus AIDL.
-     */
     fun simulateSwipe(
         x1: Float,
         y1: Float,
@@ -241,10 +216,6 @@ class AICorePlusService : AccessibilityService() {
     ): Boolean =
         performSwipe(x1, y1, x2, y2, duration.toLong())
 
-    /**
-     * Simulates typing text input.
-     * Note: Requires a focused input field and may use the Clipboard or ImeService.
-     */
     fun simulateText(text: String): Boolean {
         if (!af.shizuku.manager.ShizukuSettings
                 .isAICoreExperimentalEnabled()
@@ -264,10 +235,6 @@ class AICorePlusService : AccessibilityService() {
         return result
     }
 
-    /**
-     * Get a color sample from any pixel on the screen.
-     * Uses AccessibilityService.takeScreenshot on API 30+.
-     */
     fun getPixelColor(
         x: Int,
         y: Int,
@@ -288,7 +255,7 @@ class AICorePlusService : AccessibilityService() {
                     override fun onSuccess(screenshot: AccessibilityService.ScreenshotResult) {
                         val hardwareBuffer = screenshot.hardwareBuffer
                         try {
-                            // getPixel isn't supported on a hardware bitmap; read from a software copy.
+
                             val bitmap =
                                 android.graphics.Bitmap
                                     .wrapHardwareBuffer(hardwareBuffer, screenshot.colorSpace)
@@ -298,7 +265,7 @@ class AICorePlusService : AccessibilityService() {
                             }
                             bitmap?.recycle()
                         } finally {
-                            // A full-screen buffer each call; don't leave it to the GC.
+
                             hardwareBuffer.close()
                             latch.countDown()
                         }
@@ -317,10 +284,6 @@ class AICorePlusService : AccessibilityService() {
         return android.graphics.Color.TRANSPARENT
     }
 
-    /**
-     * Schedule a high-priority task on the Neural Processing Unit (NPU).
-     * Stub for AICore 5 advanced methods.
-     */
     fun scheduleNPULoad(params: android.os.Bundle): Boolean {
         if (!af.shizuku.manager.ShizukuSettings
                 .isAICoreExperimentalEnabled()
@@ -328,14 +291,10 @@ class AICorePlusService : AccessibilityService() {
             return false
         }
         Timber.d("Scheduling NPU load via AICore+ Bridge: $params")
-        // In a real implementation, this would communicate with a vendor-specific NPU service
+
         return true
     }
 
-    /**
-     * Capture a privileged screenshot of a specific window/layer for AI analysis.
-     * Uses AccessibilityService.takeScreenshot on API 30+.
-     */
     fun captureLayer(layerId: Int): android.graphics.Bitmap? {
         if (!af.shizuku.manager.ShizukuSettings
                 .isAICoreExperimentalEnabled()
@@ -353,7 +312,7 @@ class AICorePlusService : AccessibilityService() {
                     override fun onSuccess(screenshot: AccessibilityService.ScreenshotResult) {
                         val hardwareBuffer = screenshot.hardwareBuffer
                         try {
-                            // Convert to software bitmap so it can be returned/processed
+
                             val hwBitmap = android.graphics.Bitmap.wrapHardwareBuffer(hardwareBuffer, screenshot.colorSpace)
                             resultBitmap = hwBitmap?.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
                         } finally {
@@ -375,10 +334,6 @@ class AICorePlusService : AccessibilityService() {
         return null
     }
 
-    /**
-     * Get current system intelligence context.
-     * Returns real data about the device and service state.
-     */
     fun getSystemContext(): android.os.Bundle =
         android.os.Bundle().apply {
             putString("bridge_version", "1.6.0")
@@ -387,7 +342,6 @@ class AICorePlusService : AccessibilityService() {
             putString("device_model", android.os.Build.MODEL)
             putString("android_version", android.os.Build.VERSION.RELEASE)
 
-            // Detect if we're on a heavy skin like One UI or MIUI
             val brand =
                 android.os.Build.BRAND
                     .lowercase()
@@ -397,7 +351,6 @@ class AICorePlusService : AccessibilityService() {
             putBoolean("is_samsung", brand.contains("samsung") || manufacturer.contains("samsung"))
             putBoolean("is_xiaomi", brand.contains("xiaomi") || manufacturer.contains("xiaomi"))
 
-            // Add current foreground activity info if possible
             rootInActiveWindow?.let { root ->
                 putString("foreground_package", root.packageName?.toString())
                 @Suppress("DEPRECATION")
