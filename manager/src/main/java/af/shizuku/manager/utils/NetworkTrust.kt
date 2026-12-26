@@ -7,14 +7,6 @@ import android.net.NetworkCapabilities
 import android.net.wifi.WifiInfo
 import android.os.Build
 
-/**
- * Classifies the current network for TCP-mode protection (#518).
- *
- * Only Wi-Fi/Ethernet LAN exposure matters here: a device on cellular (or its own hotspot) isn't
- * reachable by strangers scanning a shared LAN, so those count as trusted. Open-network and
- * captive-portal detection need no location permission; matching a saved SSID does, and degrades
- * to "unknown SSID" when the platform redacts it.
- */
 object NetworkTrust {
     const val MODE_OFF = "off"
     const val MODE_OPEN = "open"
@@ -28,7 +20,7 @@ object NetworkTrust {
 
     data class Assessment(
         val verdict: Verdict,
-        /** Human-readable reason for logs/notifications; null when trusted. */
+
         val reason: Reason?,
         val ssid: String?,
     )
@@ -52,17 +44,14 @@ object NetworkTrust {
             .apply()
     }
 
-    /** True when Wi-Fi security type can be read (API 31+); below that only captive portals are detectable. */
     @JvmStatic
     fun canDetectOpenNetworks(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-    /** The SSID of the current Wi-Fi network, or null when not on Wi-Fi or the platform redacts it. */
     @JvmStatic
     fun currentSsid(context: Context): String? {
         val fromTransport = wifiInfo(context)?.let { cleanSsid(it.ssid) }
         if (fromTransport != null) return fromTransport
-        // On API 31+ the NetworkCapabilities copy is redacted; WifiManager still returns the name
-        // to an app holding location access (deprecated, but the only no-callback route).
+
         @Suppress("DEPRECATION")
         val fromManager =
             runCatching {
@@ -75,16 +64,11 @@ object NetworkTrust {
         return fromManager
     }
 
-    /**
-     * The current SSID through location access, or, off the main thread, through the shell when
-     * that access is missing. Networks picked from the device's list must match here too, and
-     * nothing asks for location, so without the shell route "Trusted only" never trusted anything.
-     */
     @JvmStatic
     fun resolveSsid(context: Context): String? {
         currentSsid(context)?.let { return it }
         if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) return null
-        // Capability callbacks fire on every signal change; ask the shell once per network.
+
         val cm = context.getSystemService(ConnectivityManager::class.java) ?: return null
         val handle = cm.activeNetwork?.networkHandle ?: return null
         val now = android.os.SystemClock.elapsedRealtime()
@@ -94,11 +78,9 @@ object NetworkTrust {
         return WifiNetworks.currentViaShellBlocking().also { shellSsidCache = Triple(handle, it, now) }
     }
 
-    /** Network handle, its SSID from the shell (null when it couldn't be read), and when. */
     @Volatile
     private var shellSsidCache: Triple<Long, String?, Long>? = null
 
-    // A failed read (e.g. the service wasn't up yet) is retried after this long.
     private const val SHELL_MISS_RETRY_MS = 30_000L
 
     @JvmStatic
@@ -122,7 +104,6 @@ object NetworkTrust {
         return Assessment(Verdict.TRUSTED, null, ssid)
     }
 
-    /** True when the current network should not carry an exposed ADB TCP port under the user's policy. */
     @JvmStatic
     fun shouldBlockTcp(context: Context): Boolean = mode() != MODE_OFF && assess(context).verdict == Verdict.UNTRUSTED
 
@@ -133,8 +114,7 @@ object NetworkTrust {
 
     private fun activeCapabilities(context: Context): NetworkCapabilities? {
         val cm = context.getSystemService(ConnectivityManager::class.java) ?: return null
-        // Some Android 11 ROMs throw "Package android does not belong to <uid>" here; an unknown
-        // network then counts as trusted rather than aborting the start (SHIZUKUPLUS-AD).
+
         return try {
             cm.getNetworkCapabilities(cm.activeNetwork ?: return null)
         } catch (e: SecurityException) {
