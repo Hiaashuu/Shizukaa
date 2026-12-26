@@ -128,7 +128,6 @@
 
         </LinearLayout>
 
-        <!-- Expressive controls preview: Start, with pairing and the guide in its menu. -->
         <com.google.android.material.button.MaterialSplitButton
             android:id="@+id/split_start"
             android:layout_width="match_parent"
