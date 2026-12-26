@@ -28,12 +28,6 @@ public abstract class RishService {
 
         int callingPid = Binder.getCallingPid();
 
-        // Termux app set PATH and LD_PRELOAD to Termux's internal path.
-        // Adb does not have sufficient permissions to access such places.
-
-        // Under adb, users need to set RISH_PRESERVE_ENV=1 to preserve env.
-        // Under root, keep env unless RISH_PRESERVE_ENV=0 is set.
-
         boolean allowEnv = IS_ROOT;
         if (env != null) {
             for (String e : env) {
