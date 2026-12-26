@@ -11,10 +11,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-/**
- * Handles the "Close port" action on the untrusted-network TCP problem (#518) and "Turn on TCP
- * Mode" on the port-discovery one.
- */
 class TcpGuardReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
@@ -23,7 +19,7 @@ class TcpGuardReceiver : BroadcastReceiver() {
         if (intent?.action == ACTION_ENABLE_TCP_MODE) {
             ShizukuSettings.setTcpMode(true)
             ShizukuIssues.clear(context, ShizukuIssues.KEY_PORT_DISCOVERY)
-            // A tap on the problem, like its Retry: an explicit start.
+
             NotifAttemptReceiver.attempt(context.applicationContext)
             return
         }
