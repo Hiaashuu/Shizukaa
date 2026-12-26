@@ -2,9 +2,6 @@ package rikka.shizuku;
 
 import android.os.RemoteException;
 
-/**
- * @since added from version 9
- */
 public class ShizukuSystemProperties {
 
     public static String get(String key) throws RemoteException {
