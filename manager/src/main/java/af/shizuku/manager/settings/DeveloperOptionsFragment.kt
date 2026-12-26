@@ -30,7 +30,6 @@ class DeveloperOptionsFragment : BaseSettingsFragment() {
 
         setUpPlusLogAccess()
 
-        // Hides the Backup & Restore category in Advanced (#461), which re-reads it on resume.
         findPreference<TwoStatePreference>("hide_backup_settings")?.apply {
             isChecked = ShizukuSettings.isHideBackupSettingsEnabled()
             setOnPreferenceChangeListener { _, newValue ->
@@ -39,7 +38,6 @@ class DeveloperOptionsFragment : BaseSettingsFragment() {
             }
         }
 
-        // Notification system master switch
         findPreference<TwoStatePreference>(KEY_NOTIFICATION_SYSTEM_ENABLED)?.apply {
             isChecked = ShizukuSettings.isNotificationSystemEnabled()
             setOnPreferenceChangeListener { _, v ->
@@ -91,8 +89,6 @@ class DeveloperOptionsFragment : BaseSettingsFragment() {
             true
         }
 
-        // Unrestricted third-party access: confirm before turning on. Both are Plus rows, which
-        // sync themselves once the new value is saved.
         listOf(KEY_UNRESTRICTED_APP_DATA, KEY_UNRESTRICTED_PERSONAL_DATA).forEach { key ->
             findPreference<TwoStatePreference>(key)?.setOnPreferenceChangeListener { pref, v ->
                 val enabled = v as? Boolean ?: return@setOnPreferenceChangeListener false
@@ -110,7 +106,6 @@ class DeveloperOptionsFragment : BaseSettingsFragment() {
             }
         }
 
-        // Manual Crash Report
         findPreference<Preference>("manual_report")?.apply {
             val ctx = context ?: return@apply
             val hasLastCrash = CrashHandler.getLastCrashReport(ctx) != null
@@ -147,7 +142,7 @@ class DeveloperOptionsFragment : BaseSettingsFragment() {
         crashes: List<LoggedCrash>?,
         hasLastCrash: Boolean,
     ) = viewLifecycleOwner.lifecycleScope.launch {
-        // Reading logcat and scrubbing the whole report is slow: not on the main thread.
+
         val report = withContext(Dispatchers.IO) { CrashReporter.generateReport(ctx, crashes) }
         val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(
@@ -167,10 +162,6 @@ class DeveloperOptionsFragment : BaseSettingsFragment() {
         }
     }
 
-    /**
-     * Lets the user choose which logged crashes go into the report (#628); the newest is checked.
-     * With no history (crashes from before it existed) it falls back to the last crash file.
-     */
     private fun pickCrashes(
         ctx: Context,
         onPicked: (List<LoggedCrash>?) -> Unit,
@@ -193,7 +184,6 @@ class DeveloperOptionsFragment : BaseSettingsFragment() {
         )
     }
 
-    /** Widening what `plus log` shows asks first; narrowing never does. The service enforces both. */
     private fun setUpPlusLogAccess() {
         val showCommands = findPreference<TwoStatePreference>(KEY_PLUS_LOG_SHOW_COMMANDS)
         val access = findPreference<ConnectedButtonGroupPreference>(KEY_PLUS_LOG_ACCESS) ?: return
