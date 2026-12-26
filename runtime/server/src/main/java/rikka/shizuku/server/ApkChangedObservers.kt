@@ -14,14 +14,8 @@ private val observers = Collections.synchronizedMap(HashMap<String, ApkChangedOb
 
 object ApkChangedObservers {
 
-    /**
-     * Starts watching the folder that holds [apkPath] and adds [listener]. Returns false when the
-     * folder isn't there yet (mid-update), so the caller can retry instead of watching nothing.
-     */
     @JvmStatic
     fun start(apkPath: String, listener: ApkChangedListener): Boolean {
-        // inotify watchs inode, if the there are still processes holds the file, DELTE_SELF will not be triggered
-        // so we need to watch the parent folder
 
         val path = File(apkPath).parent ?: return false
         synchronized(observers) {
@@ -38,10 +32,6 @@ object ApkChangedObservers {
         }
     }
 
-    /**
-     * Removes [listener] everywhere and stops observers left without listeners. Iterates under the
-     * map's lock: an APK event removes its own observer from the FileObserver thread.
-     */
     @JvmStatic
     fun stop(listener: ApkChangedListener) {
         synchronized(observers) {
@@ -60,7 +50,6 @@ object ApkChangedObservers {
 
 class ApkChangedObserver(private val path: String) : FileObserver(path, DELETE) {
 
-    // Read on the FileObserver thread while other threads add and remove.
     private val listeners = CopyOnWriteArraySet<ApkChangedListener>()
 
     fun addListener(listener: ApkChangedListener): Boolean {
@@ -78,13 +67,13 @@ class ApkChangedObserver(private val path: String) : FileObserver(path, DELETE) 
     override fun onEvent(event: Int, path: String?) {
         Log.d("ShizukuServer", "onEvent: ${eventToString(event)} $path")
 
-        if ((event and 0x00008000 /* IN_IGNORED */) != 0 || path == null) {
+        if ((event and 0x00008000 ) != 0 || path == null) {
             return
         }
 
         if (path == "base.apk") {
             stopWatching()
-            // Remove from observers map so a subsequent start() on the same folder isn't handed a stopped observer
+
             observers.remove(this.path, this)
             ArrayList(listeners).forEach { it.onApkChanged() }
         }
