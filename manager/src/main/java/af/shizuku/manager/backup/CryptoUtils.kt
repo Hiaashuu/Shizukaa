@@ -11,13 +11,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 object CryptoUtils {
-    // The auth-required alias is versioned (_v2): keys created before the device-credential fix
-    // (#332/#315) were biometric-only, so a password/PIN-locked device could pass canAuthenticate,
-    // authenticate with its credential, yet the credential couldn't unlock the biometric-only key -
-    // surfacing as IllegalBlockSizeException("Key user not authenticated") at doFinal. Those old
-    // keys can't be "upgraded" in place, so v2 forces a fresh, device-credential-capable key for
-    // everyone. Cost: auth-protected backups made before this fix can't be restored (re-create
-    // them); acceptable since that path was largely broken on non-biometric devices anyway.
+
     private const val KEY_ALIAS_AUTH = "ShizukuPlusBackupKey_v2"
     private const val KEY_ALIAS_NO_AUTH = "ShizukuPlusBackupKey_no_auth"
     private const val ANDROID_KEYSTORE = "AndroidKeyStore"
@@ -55,17 +49,13 @@ object CryptoUtils {
         if (userAuthRequired) {
             builder.setUserAuthenticationRequired(true)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                // Accept EITHER a biometric or the device credential (PIN/pattern/password), matching
-                // what BiometricLock allows. Without this the key defaults to biometric-only, so a
-                // password-locked device with no biometric enrolled can never unlock it (#315/#332).
-                // Timeout 0 = authenticate per use, keeping the existing CryptoObject flow intact.
+
                 builder.setUserAuthenticationParameters(
                     0,
                     KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL,
                 )
             }
-            // Pre-R keeps the legacy biometric-only CryptoObject binding (BiometricLock already
-            // forces BIOMETRIC_STRONG when a CryptoObject is passed below API 30).
+
         }
 
         keyGenerator.init(builder.build())
@@ -86,9 +76,7 @@ object CryptoUtils {
         try {
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateSecretKey(userAuthRequired))
         } catch (_: KeyPermanentlyInvalidatedException) {
-            // Android invalidates the key by design when the device's biometrics/screen-lock
-            // change (#332). Safe to regenerate here since we're encrypting a brand-new backup,
-            // not trying to decrypt existing ciphertext tied to the old key material.
+
             deleteKey(userAuthRequired)
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateSecretKey(userAuthRequired))
         }
@@ -110,29 +98,16 @@ object CryptoUtils {
     ): Cipher {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         val spec = GCMParameterSpec(128, iv)
-        // If the key alias is gone (the app was uninstalled/reinstalled, or its data was cleared),
-        // getOrCreateSecretKey would silently MINT A BRAND-NEW key. Decryption would then fail deep
-        // inside doFinal() with an opaque AEADBadTagException AND leave a useless orphan key behind
-        // (#370). Detect the missing key up front and throw a clear, catchable error instead: a
-        // hardware-backed keystore key is non-exportable and destroyed on uninstall, so a backup can
-        // genuinely only be restored by the same installation that made it.
+
         if (!keyExists(userAuthRequired)) {
             throw BackupKeyUnavailableException()
         }
-        // No auto-regeneration here: an invalidated key's material is gone for good, so a fresh
-        // key could never decrypt ciphertext written under the old one. Let it throw - the
-        // caller shows KeyPermanentlyInvalidatedException with a message explaining the backup
-        // is unrecoverable, rather than silently producing a cipher that can't decrypt anything.
+
         cipher.init(Cipher.DECRYPT_MODE, getOrCreateSecretKey(userAuthRequired), spec)
         return cipher
     }
 }
 
-/**
- * Thrown when a settings backup can't be decrypted because its AndroidKeyStore key no longer exists
- * on this device (typically after uninstall/reinstall or clearing app data). Distinct from
- * AEADBadTagException so the UI can explain the real cause rather than showing a raw crypto error.
- */
 class BackupKeyUnavailableException :
     java.security.GeneralSecurityException(
         "The encryption key for this backup no longer exists on this device. Settings backups are " +
