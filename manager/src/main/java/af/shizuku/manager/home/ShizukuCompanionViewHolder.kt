@@ -43,15 +43,9 @@ class ShizukuCompanionViewHolder(
             }
     }
 
-    /**
-     * Runs [cmd] via Shizuku if available, falling back to root. Returns true on success.
-     * Centralizes the Shizuku-then-root fallback so install/disable don't duplicate it.
-     */
     private suspend fun runPrivilegedCommand(cmd: String): Boolean =
         withContext(Dispatchers.IO) {
-            // Callers launch via HomeActivity's Main-dispatched coroutine scope - process.waitFor()
-            // and Shell.exec() are both blocking IPC/subprocess waits, so without this dispatch
-            // they'd block the main thread for the duration of the command (ANR - SHIZUKUPLUS-7H/7P).
+
             if (Shizuku.pingBinder()) {
                 var process: Process? = null
                 try {
@@ -60,8 +54,7 @@ class ShizukuCompanionViewHolder(
                 } catch (_: Exception) {
                     false
                 } finally {
-                    // waitFor() can throw if the binder dies mid-command; without the finally the
-                    // process handle (and its pipes) leaks on that path.
+
                     try {
                         process?.destroy()
                     } catch (_: Exception) {
@@ -136,7 +129,6 @@ class ShizukuCompanionViewHolder(
     init {
         HomeEditMode.bindCardGestures(containerBinding, this)
 
-        // Hold for the add-on menu: each add-on that can be installed right now (#670).
         binding.button1.setOnLongClickListener { v ->
             showAddonMenu(v)
             true
@@ -151,8 +143,7 @@ class ShizukuCompanionViewHolder(
                 scope.launch {
                     val success = runPrivilegedCommand("pm disable-user --user 0 ${StockShizukuCompat.PACKAGE}")
                     withContext(Dispatchers.Main) {
-                        // Re-enable unconditionally so a reload Fail (e.g. binder death) doesn't
-                        // leave the button permanently locked — onBind() resets it on success.
+
                         binding.button1.isEnabled = true
                         Toast
                             .makeText(
@@ -164,17 +155,10 @@ class ShizukuCompanionViewHolder(
                     }
                 }
             } else if (v.context.packageName == StockShizukuCompat.PACKAGE) {
-                // The dropin flavor's own applicationId IS StockShizukuCompat.PACKAGE, and the compat
-                // shim APK targets that same package with the same signing key — installing it here
-                // would silently pm-install the shim stub over this running app (#334). HomeAdapter
-                // shouldn't route dropin builds into this branch (isCompatAppInstalled() now treats
-                // self as already occupying the role), but this is the hard stop that actually
-                // prevents the destructive install regardless of how this click was reached.
+
                 Toast.makeText(v.context, R.string.compat_hub_install_fail, Toast.LENGTH_SHORT).show()
             } else if (StockShizukuCompat.isPackageOccupiedByDifferentSigner(v.context)) {
-                // #412: pm install -r always fails with INSTALL_FAILED_UPDATE_INCOMPATIBLE here
-                // (opaquely, before this check existed) - something else, e.g. genuine stock
-                // Shizuku, already occupies moe.shizuku.privileged.api with a different cert.
+
                 Toast.makeText(v.context, R.string.compat_hub_install_signature_conflict, Toast.LENGTH_LONG).show()
             } else {
                 showProgress(v.context.getString(R.string.compat_hub_installing), 20)
@@ -182,11 +166,7 @@ class ShizukuCompanionViewHolder(
                     withContext(Dispatchers.Main) {
                         updateProgress(v.context.getString(R.string.compat_hub_progress_preparing), 35)
                     }
-                    // Read APK bytes from assets into memory — avoids writing to any app-owned
-                    // storage path before invoking the privileged process. On Android 11+, scoped
-                    // storage blocks shell (UID 2000) from reading /sdcard/Android/data/<pkg>/,
-                    // and internal cacheDir is sandboxed from shell too, so the old cp-then-install
-                    // approach silently failed with "Permission denied" on these paths (#446).
+
                     val apkBytes =
                         withContext(Dispatchers.IO) {
                             try {
@@ -211,9 +191,6 @@ class ShizukuCompanionViewHolder(
                         updateProgress(v.context.getString(R.string.compat_hub_progress_preparing), 60)
                     }
 
-                    // rm -f first: a previous failed install may have left a chmod 000 file that
-                    // would block the cat redirect. /data/local/tmp is world-writable so rm works
-                    // even on a 000-permission file owned by shell UID 2000.
                     val installScript = "rm -f /data/local/tmp/compat.apk; cat > /data/local/tmp/compat.apk && chmod 644 /data/local/tmp/compat.apk && pm install -r /data/local/tmp/compat.apk 2>&1; echo EXIT:\$?; rm -f /data/local/tmp/compat.apk"
                     val installOutput =
                         withContext(Dispatchers.IO) {
@@ -221,11 +198,7 @@ class ShizukuCompanionViewHolder(
                                 withContext(Dispatchers.Main) {
                                     updateProgress(v.context.getString(R.string.compat_hub_installing), 85)
                                 }
-                                // Pipe APK bytes directly to the shell's stdin — cat writes to
-                                // /data/local/tmp (world-accessible by shell UID 2000) without
-                                // ever touching app-private storage the privileged process can't read.
-                                // cat finishes when we close stdin, then && runs pm install; no
-                                // concurrent stdout/stdin needed so no deadlock risk.
+
                                 val process =
                                     try {
                                         Shizuku.newProcess(arrayOf("sh", "-c", installScript), null, null)
@@ -249,16 +222,14 @@ class ShizukuCompanionViewHolder(
                                         }
                                     }
                                 } else {
-                                    // newProcess() returned null — device restricts Shizuku process
-                                    // spawning (Samsung One UI 8 / Android 16 SELinux policy). Signal
-                                    // the caller to fall back to the system installer UI.
+
                                     "NEWPROCESS_NULL"
                                 }
                             } else if (MigrationHelper.isRootAvailable()) {
                                 withContext(Dispatchers.Main) {
                                     updateProgress(v.context.getString(R.string.compat_hub_installing), 85)
                                 }
-                                // Root can read internal storage — extract there and install directly.
+
                                 val tmpApk = java.io.File(v.context.cacheDir, "compat.apk")
                                 try {
                                     tmpApk.writeBytes(apkBytes)
@@ -280,8 +251,6 @@ class ShizukuCompanionViewHolder(
                             }
                         }
 
-                    // If newProcess was blocked, prepare the APK in cacheDir for the system
-                    // installer fallback (IO work done here so Main dispatch below is fast).
                     val systemInstallerUri =
                         if (installOutput == "NEWPROCESS_NULL") {
                             withContext(Dispatchers.IO) {
@@ -304,10 +273,7 @@ class ShizukuCompanionViewHolder(
 
                     val success = installOutput.contains("EXIT:0")
                     if (!success && installOutput != "NEWPROCESS_NULL") {
-                        // No privileged access or no output means Shizuku+ wasn't usable at that
-                        // moment, not a bug (SHIZUKUPLUS-93/77/9N); only a real pm error is one.
-                        // So are refusals the user or device policy made (install via USB off,
-                        // a cancelled prompt, no space, wrong ABI).
+
                         val expected =
                             installOutput.isBlank() ||
                                 installOutput.contains("no privileged access") ||
@@ -334,7 +300,7 @@ class ShizukuCompanionViewHolder(
                             success ->
                                 Toast.makeText(v.context, R.string.compat_hub_install_success, Toast.LENGTH_SHORT).show()
                             systemInstallerUri != null -> {
-                                // Device blocks newProcess — open system installer as fallback.
+
                                 Toast.makeText(v.context, R.string.compat_hub_install_fail_newprocess, Toast.LENGTH_LONG).show()
                                 try {
                                     val intent =
@@ -384,8 +350,7 @@ class ShizukuCompanionViewHolder(
         binding.button2.setOnClickListener { v ->
             af.shizuku.manager.utils.HapticUtils
                 .tap(v)
-            // The privileged path removes the package and its data with no system dialog, so ask
-            // first - one stray tap must not wipe the user's stock Shizuku install.
+
             MaterialAlertDialogBuilder(v.context)
                 .setTitle(R.string.companion_uninstall_confirm_title)
                 .setMessage(v.context.getString(R.string.companion_uninstall_confirm_message, StockShizukuCompat.PACKAGE))
@@ -476,7 +441,6 @@ class ShizukuCompanionViewHolder(
             }.start()
     }
 
-    /** Disables the action button and shows a busy label so a slow pm call can't be double-tapped. */
     private fun setBusy(
         context: Context,
         labelRes: Int,
