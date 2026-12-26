@@ -28,13 +28,8 @@ class CollapsiblePreferenceCategory
         private var collapsible = true
         val isCollapsible: Boolean get() = collapsible
 
-        // Keys of children that are conditionally unavailable (e.g. hidden by an OWNER fragment
-        // based on OS version or another setting). Such children must stay hidden even when the
-        // category is expanded, and the collapse toggle must not resurrect them.
         private val unavailableChildKeys = mutableSetOf<String>()
 
-        // Refreshes the active-count chip when a child switch is toggled while the category
-        // is collapsed, so the count is never stale the next time the header rebinds.
         private val childChangeListener =
             SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
                 if (!expanded && key != null) {
@@ -52,9 +47,6 @@ class CollapsiblePreferenceCategory
             collapsible = a.getBoolean(1, true)
             a.recycle()
 
-            // A non-collapsible category (e.g. a top-level nav menu) still needs the M3E card-grouping
-            // treatment from isHeader()/tag, but must never hide its own entries - there'd be no other
-            // way back to them.
             expanded = if (collapsible) defaultExpanded else true
             isSelectable = collapsible
             if (!collapsible) layoutResource = R.layout.preference_section_label
@@ -64,7 +56,7 @@ class CollapsiblePreferenceCategory
             super.onBindViewHolder(holder)
 
             if (!collapsible) {
-                // Plain section label: nothing to toggle, count or decorate.
+
                 holder.itemView.tag = "section_label"
                 holder.isDividerAllowedAbove = false
                 holder.isDividerAllowedBelow = false
@@ -93,8 +85,6 @@ class CollapsiblePreferenceCategory
             val ctx = holder.itemView.context
             val density = ctx.resources.displayMetrics.density
 
-            // M3E icon pill: when a section has active switches, enclose the icon in a filled
-            // colorPrimaryContainer oval so users can scan section state without expanding.
             val iconView = holder.findViewById(android.R.id.icon) as? android.widget.ImageView
             if (iconView != null) {
                 val catIcon = icon
@@ -105,8 +95,7 @@ class CollapsiblePreferenceCategory
                         af.shizuku.manager.utils.IconStyleHelper
                             .current()
                     if (style == af.shizuku.manager.utils.IconStyleHelper.Style.TWO_TONE) {
-                        // Follow the user's icon colour mode (uniform / per-icon hues / none) so
-                        // headers match the rows and Home instead of always being primary-blue.
+
                         val (accentBg, accentFg) =
                             af.shizuku.manager.utils.IconStyleHelper.twoToneColors(
                                 ctx,
@@ -118,8 +107,7 @@ class CollapsiblePreferenceCategory
                             if (activeCount > 0 && collapsible) {
                                 accentBg
                             } else {
-                                // Nothing on: a neutral grey tile. surfaceContainerHigh matched the card
-                                // on dark/AMOLED, so the backing vanished and the icon looked bare.
+
                                 val onSurface =
                                     com.google.android.material.color.MaterialColors.getColor(
                                         ctx,
@@ -183,9 +171,6 @@ class CollapsiblePreferenceCategory
                 }
             }
 
-            // M3E active-count chip: "X / Y on" shown as a rounded pill in the summary row
-            // when the category is collapsed and at least one switch is on — gives users a
-            // live status at a glance without needing to open the section.
             val summaryView = holder.findViewById(android.R.id.summary) as? android.widget.TextView
             if (summaryView != null) {
                 if (!collapsible || expanded || activeCount == 0) {
@@ -208,7 +193,7 @@ class CollapsiblePreferenceCategory
                     val chipBg =
                         android.graphics.drawable.GradientDrawable().apply {
                             shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                            cornerRadius = 100f * density // fully rounded pill
+                            cornerRadius = 100f * density
                             setColor(chipBgColor)
                         }
                     val padH = (7 * density).toInt()
@@ -216,7 +201,7 @@ class CollapsiblePreferenceCategory
                     summaryView.background = chipBg
                     summaryView.setPadding(padH, padV, padH, padV)
                     summaryView.setTextColor(chipTextColor)
-                    // Always "x / y on" so a one-switch group reads like its siblings.
+
                     summaryView.text =
                         ctx.getString(R.string.settings_category_active_count, activeCount, totalSwitches)
                     summaryView.visibility = android.view.View.VISIBLE
@@ -236,8 +221,6 @@ class CollapsiblePreferenceCategory
                 arrowContainer?.visibility = android.view.View.VISIBLE
             }
 
-            // Stop a running arrow spring before snapping to the current state on rebind, or it
-            // keeps writing its own rotation over the direct setter.
             arrow?.cancelSpring(SpringAnimation.ROTATION)
             arrow?.rotation = if (expanded) 180f else 0f
             updateExpandedStateDescription(holder.itemView)
@@ -252,17 +235,13 @@ class CollapsiblePreferenceCategory
                         .toggleOff(holder.itemView)
                 }
                 if (shouldPersist()) persistBoolean(expanded)
-                // Arrow rotates on the spatial spring; a quick second tap just retargets it.
+
                 arrow?.springTo(
                     SpringAnimation.ROTATION,
                     if (expanded) 180f else 0f,
                     com.google.android.material.R.attr.motionSpringDefaultSpatial,
                 )
-                // updateChildren() already notifies the adapter per child via Preference.setVisible();
-                // an additional notifyChanged() here used to schedule a rebind of this same header
-                // ViewHolder mid-animation, which snapped the arrow's rotation back and forth against
-                // the running ViewPropertyAnimator and could leave the RecyclerView's sync pass
-                // needing a second click to fully settle on the expanded child list.
+
                 updateChildren()
                 updateExpandedStateDescription(holder.itemView)
                 onExpansionChanged?.invoke(expanded)
@@ -284,7 +263,6 @@ class CollapsiblePreferenceCategory
             }
         }
 
-        /** Returns (activeCount, totalSwitchCount) for TwoState (switch/checkbox) direct children. */
         private fun countActiveSwitches(): Pair<Int, Int> {
             var active = 0
             var total = 0
@@ -298,8 +276,6 @@ class CollapsiblePreferenceCategory
             return active to total
         }
 
-        /** The rotating arrow is the only visual cue this header is an expand/collapse toggle -
-         *  TalkBack users get neither that affordance nor a state change announcement without this. */
         private fun updateExpandedStateDescription(itemView: android.view.View) {
             ViewCompat.setStateDescription(
                 itemView,
@@ -309,12 +285,6 @@ class CollapsiblePreferenceCategory
             )
         }
 
-        /**
-         * Declare whether a child should participate in the expand/collapse cycle. A child marked
-         * unavailable stays hidden regardless of the expanded state. Owners should call this instead
-         * of setting the child's [Preference.isVisible] directly, so the collapse toggle does not
-         * override the condition.
-         */
         fun setChildAvailable(
             key: String,
             available: Boolean,
@@ -329,7 +299,6 @@ class CollapsiblePreferenceCategory
             for (i in 0 until preferenceCount) applyAvailability(getPreference(i))
         }
 
-        /** Rows we greyed ourselves (Developer options > "Show unavailable settings"), so we only undo our own change. */
         private val greyedKeys = mutableSetOf<String>()
 
         private fun applyAvailability(child: Preference) {
@@ -349,8 +318,7 @@ class CollapsiblePreferenceCategory
 
         override fun onAttachedToHierarchy(preferenceManager: PreferenceManager) {
             super.onAttachedToHierarchy(preferenceManager)
-            // Restore persisted state if we have a key, otherwise use defaultValue. A non-collapsible
-            // category always stays expanded regardless, even if a key is added later.
+
             if (collapsible && shouldPersist()) {
                 expanded = getPersistedBoolean(defaultExpanded)
             }
@@ -377,7 +345,6 @@ class CollapsiblePreferenceCategory
             }
         }
 
-        /** Opens the section for the layout editor without remembering it, so leaving edit mode restores the user's choice. */
         fun expandForEditing() {
             if (!expanded) {
                 expanded = true
@@ -386,7 +353,6 @@ class CollapsiblePreferenceCategory
             }
         }
 
-        /** A layout's starting state for this section; anything the user already chose by tapping it wins. */
         fun applyDefaultExpanded(open: Boolean) {
             if (!collapsible || expanded == open) return
             if (shouldPersist() && preferenceManager?.sharedPreferences?.contains(key) == true) return
@@ -413,18 +379,13 @@ class CollapsiblePreferenceCategory
         }
     }
 
-/**
- * Shows/hides a preference in a way a collapsible parent respects. Setting isVisible directly is
- * undone the next time the category expands (it re-shows every child), which is how hidden rows
- * like the peer-sync entries came back with their raw "%1$s" XML titles.
- */
 fun androidx.preference.Preference.setAvailable(available: Boolean) {
     val category = parent as? CollapsiblePreferenceCategory
     val k = key
     if (category != null && k != null) {
         category.setChildAvailable(k, available)
     } else {
-        // Not in a collapsible group: grey it instead of hiding when the Developer option asks for that.
+
         isVisible = available || ShizukuSettings.isShowUnavailableSettings()
         if (!available) isEnabled = !ShizukuSettings.isShowUnavailableSettings() && isEnabled
     }
