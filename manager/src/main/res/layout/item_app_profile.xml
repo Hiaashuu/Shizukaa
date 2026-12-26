@@ -48,7 +48,6 @@
 
     </LinearLayout>
 
-    <!-- Tappable chip — cycles Default → Block → Allow → Default -->
     <com.google.android.material.chip.Chip
         android:id="@+id/profile_chip"
         style="@style/Widget.Material3.Chip.Assist"
