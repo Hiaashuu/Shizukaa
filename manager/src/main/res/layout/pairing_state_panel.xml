@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One pairing state (PairingStatePanel): icon tile, status word, title, one line of help and up
-     to two actions. On the pairing screen it is a card; inside the code dialog it drops the card. -->
+
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -90,7 +89,6 @@
             android:textColor="?colorOnSurfaceVariant"
             tools:text="Turn on Wireless debugging, then tap Pair device with pairing code." />
 
-        <!-- Orientation is set in code: side by side normally, stacked at large font sizes. -->
         <LinearLayout
             android:id="@+id/state_actions"
             android:layout_width="match_parent"
