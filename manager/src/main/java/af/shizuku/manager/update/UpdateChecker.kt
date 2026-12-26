@@ -27,8 +27,6 @@ object UpdateChecker {
     private const val RELEASES_URL = "https://api.github.com/repos/Hiaashuu/Shizukaa/releases"
     private const val LATEST_URL = "$RELEASES_URL/latest"
 
-    // Fallback: GitHub's Atom feed is served from github.com CDN — different IP range
-    // than api.github.com, so routing issues specific to that host don't affect it.
     private const val ATOM_URL = "https://github.com/Hiaashuu/Shizukaa/releases.atom"
     private const val CONNECT_TIMEOUT_MS = 5_000
     private const val READ_TIMEOUT_MS = 8_000
@@ -49,7 +47,7 @@ object UpdateChecker {
         val downloadUrl: String,
         val publishedAt: String,
         val isPrerelease: Boolean,
-        // True when only the Atom fallback succeeded — no direct APK URL available.
+
         val requiresManualDownload: Boolean = false,
     )
 
@@ -63,16 +61,6 @@ object UpdateChecker {
         object NetworkError : CheckResult()
     }
 
-    /**
-     * Check for an update, with retry + Atom feed fallback.
-     *
-     * Strategy:
-     *   1. Try GitHub API (up to 2 attempts, 2 s apart)
-     *   2. If both fail with a network error, fall back to the GitHub Atom feed
-     *      (can detect an update exists but can't supply a download URL — user is
-     *      directed to GitHub Releases manually)
-     *   3. If all three fail → NetworkError
-     */
     suspend fun checkForUpdate(channel: String = "stable"): CheckResult =
         withContext(Dispatchers.IO) {
             val transaction = Sentry.startTransaction("UpdateCheck", "check_for_update")
@@ -120,14 +108,7 @@ object UpdateChecker {
         val json: JSONObject =
             if (channel == "dev" || channel == "beta") {
                 val arr = fetchJson("$RELEASES_URL?per_page=5") as? JSONArray
-                // Dev/beta channel must track the newest *prerelease* build, not simply the newest
-                // release entry overall. Index 0 is whichever release was created most recently
-                // regardless of its "prerelease" flag, so as soon as a stable release is cut after a
-                // dev build, index 0 silently becomes that stable release and the dev channel starts
-                // resolving to the exact same release as the stable channel's /releases/latest — the
-                // user's channel choice stops making any difference. Explicitly prefer the newest
-                // entry flagged prerelease=true within the fetched page, falling back to index 0 only
-                // if none of the recent releases are marked as a prerelease.
+
                 val prerelease =
                     arr?.let { a ->
                         (0 until a.length())
@@ -135,10 +116,7 @@ object UpdateChecker {
                             .firstOrNull { it.optBoolean("prerelease", false) }
                     }
                 val newestOverall = arr?.optJSONObject(0)
-                // ...but a stable release is still a valid, newer build for a Dev/Beta user — a
-                // prerelease cut before the latest stable shouldn't keep them stuck on an older
-                // version just because it's tagged "prerelease". Compare actual version codes and
-                // take whichever is newer, so a fresher stable release "wins" over a stale dev build.
+
                 val prereleaseCode = prerelease?.let { parseVersionCode(it.optString("tag_name", "").removePrefix("v")) } ?: -1
                 val overallCode = newestOverall?.let { parseVersionCode(it.optString("tag_name", "").removePrefix("v")) } ?: -1
                 when {
@@ -197,13 +175,6 @@ object UpdateChecker {
         }
     }
 
-    /**
-     * Fetches the release notes body for a specific tag (e.g. "v13.6.0.r2162") — used by the
-     * in-app changelog dialog to show what changed in the version the user just updated to,
-     * as opposed to [checkForUpdate]'s "latest" which may have moved on by the time they open
-     * the app. Returns null on any failure (offline, tag not found, etc.) so callers can fall
-     * back to a generic message instead of failing the whole dialog.
-     */
     suspend fun fetchReleaseNotesForTag(tag: String): String? =
         withContext(Dispatchers.IO) {
             try {
@@ -233,18 +204,6 @@ object UpdateChecker {
             null
         }
 
-    /**
-     * Fetches up to [maxReleases] from GitHub.
-     * When [sinceVersionCode] > 0, releases with versionCode > [sinceVersionCode] are marked
-     * with [ReleaseEntry.isNew] = true.
-     *
-     * Unlike prior behavior which terminated immediately upon hitting [sinceVersionCode] (which
-     * truncated older releases and left the user unable to browse historical releases in-app),
-     * this continues collecting releases up to [maxReleases] so the What's New dialog has both
-     * all new updates and previous releases available.
-     */
-
-    /** One page (1-based) of releases, newest first; null on failure so callers can offer a retry. */
     suspend fun fetchReleasesPage(
         page: Int,
         perPage: Int = 15,
@@ -429,11 +388,6 @@ object UpdateChecker {
         }
     }
 
-    /**
-     * Reads GitHub's public Atom feed as a last-resort fallback.
-     * Served from github.com CDN — a different network path than api.github.com.
-     * Can tell us whether an update exists but cannot provide a direct APK URL.
-     */
     private fun checkViaAtomFeed(): UpdateInfo? {
         val connection =
             (URL(ATOM_URL).openConnection() as HttpURLConnection).apply {
@@ -472,7 +426,7 @@ object UpdateChecker {
                                 requiresManualDownload = true,
                             )
                         }
-                        return null // First release entry checked — already up to date
+                        return null
                     }
                 }
                 eventType = parser.next()
@@ -511,7 +465,6 @@ object UpdateChecker {
         }
     }
 
-    /** Extracts the build number from "r2673", "Shizukaa r2673", or "13.6.0.r1488" → the number. */
     fun parseVersionCode(versionName: String): Int =
         try {
             """\br(\d+)\b""".toRegex().find(versionName)?.groupValues?.get(1)?.toIntOrNull() ?: 0
