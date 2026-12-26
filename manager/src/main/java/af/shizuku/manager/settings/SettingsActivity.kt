@@ -59,7 +59,6 @@ class SettingsActivity :
 
     private var preferenceScrollState: TopAppBarState? = null
 
-    /** True while the experimental in-place layout editor is active. Read by each page as it appears. */
     var layoutEditing by mutableStateOf(false)
         private set
 
@@ -81,7 +80,7 @@ class SettingsActivity :
             .setMessage(R.string.settings_layout_reset_confirm)
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.settings_layout_menu_reset) { _, _ ->
-                // Reset discards the working layout, so offer to save it first like any other replace.
+
                 SettingsLayoutProfilesUi.guardUnsaved(this, LayoutProfile("", "", SettingsLayout())) {
                     SettingsLayoutStore.reset()
                     currentSettingsFragment()?.rebuildPreferences()
@@ -183,14 +182,10 @@ class SettingsActivity :
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Rotation or process death must not quietly end an edit session.
+
         layoutEditing = savedInstanceState?.getBoolean(STATE_LAYOUT_EDITING) == true &&
             af.shizuku.manager.ShizukuSettings
                 .isSettingsLayoutEditorEnabled()
-        // AppActivity.onCreate() already calls enableEdgeToEdge() (which sets
-        // setDecorFitsSystemWindows=false) based on the user's setting and Android version.
-        // Repeating it unconditionally here was inconsistent with HomeActivity and caused
-        // mismatched window state during the Explode transition, crashing on Android 16 (#483).
 
         af.shizuku.manager.ShizukuSettings
             .getPreferences()
@@ -325,8 +320,7 @@ class SettingsActivity :
                                         .replace(R.id.fragment_container, SettingsFragment())
                                         .commitNowAllowingStateLoss()
                                 }.onFailure {
-                                    // commitNow throws while the FM is mid-transaction; a queued
-                                    // commit still fills the container instead of leaving it blank.
+
                                     runCatching {
                                         supportFragmentManager
                                             .beginTransaction()
@@ -368,8 +362,6 @@ class SettingsActivity :
         }
     }
 
-    // A tap can land after the screen is closing (SHIZUKUPLUS-A2: "FragmentManager has been
-    // destroyed"); a commit then throws, so drop the navigation instead.
     private fun canNavigate() = !isFinishing && !isDestroyed && !supportFragmentManager.isDestroyed && !supportFragmentManager.isStateSaved
 
     fun navigateToSetting(
@@ -381,7 +373,7 @@ class SettingsActivity :
         fragment.arguments =
             Bundle().apply {
                 putString("highlight_key", item.key)
-                // Opened from a layout shortcut: show the original row even though it was moved away.
+
                 if (showAll) putBoolean(SettingsLayoutStore.ARG_SHOW_ALL, true)
             }
 
@@ -392,7 +384,7 @@ class SettingsActivity :
             .replace(R.id.fragment_container, fragment)
             .addToBackStack(null)
             .commit()
-        // Title is updated by the fragment's onResume → updateTitle(); no need to set it here.
+
     }
 
     override fun onPreferenceStartFragment(
@@ -416,10 +408,6 @@ class SettingsActivity :
         return true
     }
 
-    /**
-     * M3 Shared Axis X screen transitions: settings pages slide on the shared X axis
-     * (forward in, back out) instead of cutting.
-     */
     private fun applySharedAxis(next: androidx.fragment.app.Fragment) {
         if (!af.shizuku.manager.ShizukuSettings
                 .isExpressiveAnimationsEnabled() &&
@@ -475,11 +463,6 @@ class SettingsActivity :
     }
 }
 
-/**
- * Expanded settings header height, shared by the Compose header and the preference list's top
- * padding so the two can never drift apart. One UI / one-handed keep a tall reach-friendly header;
- * plain "expanded headers" use the M3 large top app bar range instead of a third of the screen.
- */
 internal fun expandedHeaderHeightDp(screenHeightDp: Int): Float {
     val reachMode =
         af.shizuku.manager.ShizukuSettings
