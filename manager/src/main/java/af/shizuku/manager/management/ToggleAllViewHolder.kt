@@ -34,12 +34,6 @@ class ToggleAllViewHolder(
         itemView.setOnClickListener(this)
     }
 
-    // areAllEnabled()/setAllEnabled() each make one Shizuku binder call per installed app. Doing
-    // that synchronously on the main thread - as this holder previously did in both onClick() and
-    // onBind() - is an ANR risk that fires on every single per-app toggle (AppViewHolder rebinds
-    // this header via notifyItemChanged(0) after each grant/revoke), not just an explicit
-    // "toggle all" tap. Snapshot the list on the calling (main) thread to avoid a concurrent
-    // modification if the adapter's backing list changes while the IO work runs.
     override fun onClick(v: View) {
         val items = snapshotPackages()
         switchWidget.isEnabled = false
