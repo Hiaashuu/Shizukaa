@@ -5,8 +5,7 @@
     android:viewportWidth="432"
     android:viewportHeight="432"
     android:tint="?android:attr/colorControlNormal">
-    <!-- Themed-icon layer: the 24-unit permission glyph scaled x8 and centred, so every point stays
-         within radius 110 of the 432-unit canvas (inside the 66dp safe circle). -->
+
     <group
         android:scaleX="8"
         android:scaleY="8"
