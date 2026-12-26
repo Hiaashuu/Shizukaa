@@ -1,15 +1,7 @@
-/*
- * This file is auto-generated.  DO NOT MODIFY.
- * Using: aidl -p/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/framework.aidl -o/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/out_aidl -I/storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl /storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl/moe/shizuku/server/IRemoteProcess.aidl
- *
- * DO NOT CHECK THIS FILE INTO A CODE TREE (e.g. git, etc..).
- * ALWAYS GENERATE THIS FILE FROM UPDATED AIDL COMPILER
- * AS A BUILD INTERMEDIATE ONLY. THIS IS NOT SOURCE CODE.
- */
 package moe.shizuku.server;
 public interface IRemoteProcess extends android.os.IInterface
 {
-  /** Default implementation for IRemoteProcess. */
+
   public static class Default implements moe.shizuku.server.IRemoteProcess
   {
     @Override public android.os.ParcelFileDescriptor getOutputStream() throws android.os.RemoteException
@@ -48,19 +40,16 @@ public interface IRemoteProcess extends android.os.IInterface
       return null;
     }
   }
-  /** Local-side IPC implementation stub class. */
+
   public static abstract class Stub extends android.os.Binder implements moe.shizuku.server.IRemoteProcess
   {
-    /** Construct the stub and attach it to the interface. */
+
     @SuppressWarnings("this-escape")
     public Stub()
     {
       this.attachInterface(this, DESCRIPTOR);
     }
-    /**
-     * Cast an IBinder object into an moe.shizuku.server.IRemoteProcess interface,
-     * generating a proxy if needed.
-     */
+
     public static moe.shizuku.server.IRemoteProcess asInterface(android.os.IBinder obj)
     {
       if ((obj==null)) {
@@ -314,7 +303,7 @@ public interface IRemoteProcess extends android.os.IInterface
     static final int TRANSACTION_alive = (android.os.IBinder.FIRST_CALL_TRANSACTION + 6);
     static final int TRANSACTION_waitForTimeout = (android.os.IBinder.FIRST_CALL_TRANSACTION + 7);
   }
-  /** @hide */
+
   public static final java.lang.String DESCRIPTOR = "moe.shizuku.server.IRemoteProcess";
   public android.os.ParcelFileDescriptor getOutputStream() throws android.os.RemoteException;
   public android.os.ParcelFileDescriptor getInputStream() throws android.os.RemoteException;
@@ -324,7 +313,7 @@ public interface IRemoteProcess extends android.os.IInterface
   public void destroy() throws android.os.RemoteException;
   public boolean alive() throws android.os.RemoteException;
   public boolean waitForTimeout(long timeout, java.lang.String unit) throws android.os.RemoteException;
-  /** @hide */
+
   static class _Parcel {
     static private <T> T readTypedObject(
         android.os.Parcel parcel,
