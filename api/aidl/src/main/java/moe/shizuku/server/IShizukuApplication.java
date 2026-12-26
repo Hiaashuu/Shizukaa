@@ -1,15 +1,7 @@
-/*
- * This file is auto-generated.  DO NOT MODIFY.
- * Using: aidl -p/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/framework.aidl -o/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/out_aidl -I/storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl /storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl/moe/shizuku/server/IShizukuApplication.aidl
- *
- * DO NOT CHECK THIS FILE INTO A CODE TREE (e.g. git, etc..).
- * ALWAYS GENERATE THIS FILE FROM UPDATED AIDL COMPILER
- * AS A BUILD INTERMEDIATE ONLY. THIS IS NOT SOURCE CODE.
- */
 package moe.shizuku.server;
 public interface IShizukuApplication extends android.os.IInterface
 {
-  /** Default implementation for IShizukuApplication. */
+
   public static class Default implements moe.shizuku.server.IShizukuApplication
   {
     @Override public void bindApplication(android.os.Bundle data) throws android.os.RemoteException
@@ -24,7 +16,7 @@ public interface IShizukuApplication extends android.os.IInterface
     @Override public void dispatchSentryEvent(java.lang.String eventJson) throws android.os.RemoteException
     {
     }
-    // Sui only
+
     @Override public void showPermissionConfirmation(int requestUid, int requestPid, java.lang.String requestPackageName, int requestCode) throws android.os.RemoteException
     {
     }
@@ -33,19 +25,16 @@ public interface IShizukuApplication extends android.os.IInterface
       return null;
     }
   }
-  /** Local-side IPC implementation stub class. */
+
   public static abstract class Stub extends android.os.Binder implements moe.shizuku.server.IShizukuApplication
   {
-    /** Construct the stub and attach it to the interface. */
+
     @SuppressWarnings("this-escape")
     public Stub()
     {
       this.attachInterface(this, DESCRIPTOR);
     }
-    /**
-     * Cast an IBinder object into an moe.shizuku.server.IShizukuApplication interface,
-     * generating a proxy if needed.
-     */
+
     public static moe.shizuku.server.IShizukuApplication asInterface(android.os.IBinder obj)
     {
       if ((obj==null)) {
@@ -194,7 +183,7 @@ public interface IShizukuApplication extends android.os.IInterface
           _data.recycle();
         }
       }
-      // Sui only
+
       @Override public void showPermissionConfirmation(int requestUid, int requestPid, java.lang.String requestPackageName, int requestCode) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -220,15 +209,15 @@ public interface IShizukuApplication extends android.os.IInterface
     static final int TRANSACTION_dispatchSentryEvent = (android.os.IBinder.FIRST_CALL_TRANSACTION + 4);
     static final int TRANSACTION_showPermissionConfirmation = (android.os.IBinder.FIRST_CALL_TRANSACTION + 10000);
   }
-  /** @hide */
+
   public static final java.lang.String DESCRIPTOR = "moe.shizuku.server.IShizukuApplication";
   public void bindApplication(android.os.Bundle data) throws android.os.RemoteException;
   public void dispatchRequestPermissionResult(int requestCode, android.os.Bundle data) throws android.os.RemoteException;
   public void dispatchLog(java.lang.String appName, java.lang.String packageName, java.lang.String action) throws android.os.RemoteException;
   public void dispatchSentryEvent(java.lang.String eventJson) throws android.os.RemoteException;
-  // Sui only
+
   public void showPermissionConfirmation(int requestUid, int requestPid, java.lang.String requestPackageName, int requestCode) throws android.os.RemoteException;
-  /** @hide */
+
   static class _Parcel {
     static private <T> T readTypedObject(
         android.os.Parcel parcel,
