@@ -77,10 +77,7 @@ android {
         jniLibs {
             useLegacyPackaging = true
         }
-        // Store dex uncompressed (and page-aligned) so ART can map it straight from the APK.
-        // The server runs from this APK via app_process and gets no app dexopt of its own:
-        // with deflated dex it had to inflate every classes*.dex into anonymous memory on each
-        // start (~1 s of class loading and tens of MB that end up in swap). Costs some APK size.
+
         dex {
             useLegacyPackaging = false
         }
@@ -94,7 +91,7 @@ android {
     lint {
         checkReleaseBuilds = false
         abortOnError = false
-        // Uploaded to GitHub code scanning by the lint job in app.yml.
+
         sarifReport = true
     }
     sourceSets {
@@ -157,11 +154,10 @@ afterEvaluate {
     if (optimizeReleaseResources != null) {
         optimizeReleaseResources.finalizedBy(collapseReleaseResourceNames)
     }
-    
+
     tasks.register("copyCompatApkRelease", Copy) {
         dependsOn ":compat:assembleRelease"
-        // Use fileTree so we match both compat-release.apk (signed) and compat-release-unsigned.apk.
-        // The hardcoded filename was the root cause of the compat stub never being bundled on CI (#293).
+
         from fileTree("${project(':compat').layout.buildDirectory.get().asFile}/outputs/apk/release") {
             include "*.apk"
         }
@@ -177,8 +173,7 @@ afterEvaluate {
         into "src/main/assets"
         rename { "compat.apk" }
     }
-    
-    // The optional Dhizuku Compat add-on, bundled so it can be installed from Dhizuku Mode's settings.
+
     tasks.register("copyDhizukuCompatApkRelease", Copy) {
         dependsOn ":dhizuku-compat:assembleRelease"
         from fileTree("${project(':dhizuku-compat').layout.buildDirectory.get().asFile}/outputs/apk/release") {
@@ -204,7 +199,6 @@ afterEvaluate {
         dependsOn("copyCompatApkDebug", "copyDhizukuCompatApkDebug", ":shell:assembleDebug")
     }
 }
-
 
 tasks.withType(CompileArtProfileTask.class).configureEach {
     enabled = false
@@ -261,7 +255,7 @@ dependencies {
     implementation libs.libsu.core
     implementation libs.blurview
     implementation libs.graphics.shapes
-    
+
     implementation libs.rikkax.appcompat
     implementation libs.rikkax.compatibility
     implementation libs.rikkax.core
@@ -291,7 +285,7 @@ dependencies {
     implementation libs.sentry.android.okhttp
 
     testImplementation libs.kotest.runner.junit6
-    // Keeps every JUnit Platform artifact (launcher from Kotest, engine from vintage) on one version.
+
     testImplementation platform(libs.junit.bom)
     testImplementation libs.mockk
     testImplementation libs.robolectric
@@ -300,9 +294,9 @@ dependencies {
     testImplementation libs.mavericks.testing
     testImplementation libs.androidx.test.core
     testImplementation "junit:junit:4.13.2"
-    // Real org.json so the layout codec runs in plain JVM tests (the android.jar one is a stub).
+
     testImplementation "org.json:json:20260719"
-    // Runs the JUnit 4 (Robolectric) tests under useJUnitPlatform(); without it Gradle skips them.
+
     testRuntimeOnly libs.junit.vintage.engine
     androidTestImplementation "androidx.test.ext:junit:1.2.1"
     androidTestImplementation "androidx.test:runner:1.6.2"
@@ -313,22 +307,17 @@ android {
     testOptions {
         unitTests.all { t ->
             t.useJUnitPlatform()
-            // MockK needs ByteBuddy's agent. Load it up front instead of self-attaching, which
-            // JDK 21 discourages and which fails outright on some JVMs (e.g. Termux on-device).
+
             t.doFirst {
                 def bbAgent = t.classpath.find { it.name.startsWith("byte-buddy-agent") }
                 if (bbAgent != null) t.jvmArgs "-javaagent:${bbAgent}"
             }
         }
-        // Robolectric tests load the app's resources and manifest.
+
         unitTests.includeAndroidResources = true
     }
 }
 
-// refine registers its visitor with InstrumentationScope.ALL, which re-serializes every jar on
-// the unit-test runtime classpath while keeping META-INF signatures, so signed jars (conscrypt,
-// BouncyCastle) fail Robolectric with "SHA-256 digest error". Excluded entries are copied
-// byte-identically. Unit-test variants only, so the app's own build is unchanged.
 androidComponents {
     onVariants(selector().all()) { variant ->
         ["org/conscrypt/**", "org/bouncycastle/**"].each { pattern ->
