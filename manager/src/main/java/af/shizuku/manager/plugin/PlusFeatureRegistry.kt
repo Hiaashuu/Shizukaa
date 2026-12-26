@@ -1,6 +1,5 @@
 package af.shizuku.manager.plugin
 
-/** In-memory registry of [PlusFeatureModule]s, populated at app startup. */
 object PlusFeatureRegistry {
     private val modules = mutableListOf<PlusFeatureModule>()
 
