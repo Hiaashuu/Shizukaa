@@ -82,8 +82,6 @@ class HomeAdapter(
     private var pendingUpdate = false
     private val animatedIds = HashSet<Long>()
 
-    // Cached inputs from the last successful updateData() render, so moveItem() can rebuild the
-    // adapter's real backing list synchronously mid-drag instead of only reordering cardOrder.
     private data class RebuildArgs(
         val status: ServiceStatus,
         val grantedCount: Int?,
@@ -96,14 +94,10 @@ class HomeAdapter(
 
     private var lastRebuildArgs: RebuildArgs? = null
 
-    /** Run by the card that replaces the others once all of them are hidden. */
     var onRestoreAllCards: (() -> Unit)? = null
 
-    // HomeEditMode is a static object: the listener is removed in release(), or it keeps the
-    // adapter (and through it the destroyed activity) alive.
     private val editModeListener: () -> Unit = { updateData() }
 
-    /** Unhooks the adapter from HomeEditMode; called from the activity's onDestroy. */
     fun release() {
         HomeEditMode.removeListener(editModeListener)
     }
@@ -113,8 +107,7 @@ class HomeAdapter(
         HomeEditMode.addListener(editModeListener)
         HomeEditMode.removeCardCallback = { cardId ->
             if (cardId == ID_BACKUP) {
-                // Backup uses its own opt-in flag rather than the generic hidden set, so that
-                // it starts hidden by default without polluting the hidden set for all users.
+
                 ShizukuSettings.setBackupCardVisible(!ShizukuSettings.isBackupCardVisible())
             } else {
                 val hiddenSet = ShizukuSettings.getHiddenHomeCards().toMutableSet()
@@ -129,13 +122,6 @@ class HomeAdapter(
         }
     }
 
-    /**
-     * Restores every hidden card at once. Wired to the "Restore cards" button on the
-     * all-cards-hidden empty state, whose copy promises "Go to Settings to restore them" / a
-     * bulk restore - it previously only called HomeEditMode.enter(), which doesn't unhide
-     * anything on its own and left the user to un-hide each card individually via its "+"
-     * toggle, contradicting what the button said it would do.
-     */
     fun restoreAllCards() {
         ShizukuSettings.setHiddenHomeCards(emptySet())
         ShizukuSettings.setBackupCardVisible(true)
@@ -149,10 +135,7 @@ class HomeAdapter(
 
     fun updateData() {
         val now = System.currentTimeMillis()
-        // On start the state changes in a rapid burst (Loading -> Success, plus state-listener and
-        // onResume reloads). Dropping throttled/in-flight requests loses the final "running" render,
-        // leaving a stale "not running" card until the user re-enters the screen. Instead of
-        // dropping, coalesce into a single trailing update so the latest state is always rendered.
+
         if (isUpdating || now - lastUpdateDataTime < 100) {
             if (!pendingUpdate) {
                 pendingUpdate = true
@@ -167,11 +150,7 @@ class HomeAdapter(
         lastUpdateDataTime = now
         isUpdating = true
         scope.launch {
-            // Read isEditMode from HomeEditMode.isActive (the live singleton) rather than
-            // homeModel.isEditMode (the Mavericks state). The Mavericks state is updated via
-            // a 150ms-delayed onChanged callback, so it lags behind the real edit-mode
-            // toggle — this lag caused all cards to pop into view after a drag gesture that
-            // started within that 150ms window (fixes #475).
+
             val isEditMode = HomeEditMode.isActive
             val (status, grantedCount) =
                 withState(homeModel) {
@@ -212,11 +191,6 @@ class HomeAdapter(
         }
     }
 
-    /**
-     * Notifies the change from [oldIds] to the rebuilt list as moves/inserts/removes instead of
-     * notifyDataSetChanged(), which snapped every card into place (most visibly right after a
-     * drag, while the dropped card was still settling). Every remaining card is still rebound.
-     */
     private fun dispatchDiff(oldIds: LongArray) {
         val newIds = LongArray(itemCount) { getItemId(it) }
         androidx.recyclerview.widget.DiffUtil
@@ -231,7 +205,6 @@ class HomeAdapter(
                         newItemPosition: Int,
                     ) = oldIds[oldItemPosition] == newIds[newItemPosition]
 
-                    // Card contents come from live state, not the list, so always rebind.
                     override fun areContentsTheSame(
                         oldItemPosition: Int,
                         newItemPosition: Int,
@@ -240,11 +213,6 @@ class HomeAdapter(
             ).dispatchUpdatesTo(this)
     }
 
-    /**
-     * Clears and repopulates the adapter's backing item list in cardOrder sequence. Must run on
-     * the main thread. Returns the number of fixed (non-draggable) cards added. Does not call
-     * notifyDataSetChanged()/notifyItemMoved() — callers are responsible for the right notify.
-     */
     private fun rebuildItems(
         status: ServiceStatus,
         grantedCount: Int?,
@@ -262,7 +230,6 @@ class HomeAdapter(
 
         clear()
 
-        // Fixed cards
         var fixedCardCount = 0
         addItem(ServerStatusViewHolder.CREATOR, status, ID_STATUS)
         fixedCardCount++
@@ -279,7 +246,6 @@ class HomeAdapter(
             fixedCardCount++
         }
 
-        // Draggable cards
         val beforeDraggable = itemCount
         cardOrder.forEach { id ->
             val isHidden = id.toString() in hidden
@@ -311,11 +277,7 @@ class HomeAdapter(
                 ID_PERMISSION_MANAGER -> addItem(PermissionManagerViewHolder.CREATOR, status, id)
                 ID_LEARN_MORE -> addItem(LearnMoreViewHolder.CREATOR, null, id)
                 ID_COMPANION -> {
-                    // Show the compat hub card unconditionally (visibility is managed by the
-                    // standard hidden-set like every other card). Previously the card was gated
-                    // on isCompanionModeEnabled() || needsAction, which made it disappear from
-                    // the home screen as soon as the hub was successfully installed — users had
-                    // no persistent status indicator and couldn't tell the hub was active.
+
                     addItem(companionCreator, Pair(companionInstalled, compatHubInstalled), id)
                 }
             }
@@ -361,13 +323,10 @@ class HomeAdapter(
             }
         }
 
-        // Holders set their own view visibility while binding, so undo the title-only collapse first
-        // and reapply it after.
         HomeTitleOnly.restore(holder.itemView)
         super.onBindViewHolder(holder, position)
         if (isDraggable(position)) HomeTitleOnly.sync(holder.itemView)
 
-        // Card borders setting; the status card has its own outline.
         val card = holder.itemView as? com.google.android.material.card.MaterialCardView
         if (card != null) {
             if (ShizukuSettings.isCornerRoundingAppliedToHome()) {
@@ -387,17 +346,13 @@ class HomeAdapter(
             }
         }
 
-        // Fixed cards (status, apps bar) never participate in edit mode — ensure handles stay hidden.
         if (!isDraggable(position)) {
             holder.itemView.findViewById<android.view.View>(R.id.remove_btn)?.isVisible = false
             holder.itemView.findViewById<android.view.View>(R.id.drag_handle)?.isVisible = false
         }
 
-        // M3E entrance animation — only on first appearance per card id, not every recycle.
         if (!animatedIds.add(id)) {
-            // During drag, RecyclerView owns translationX/Y for the move animation; resetting them
-            // here would kill the in-flight slide and make displaced cards snap/vanish. A card
-            // still settling after a drop is mid-spring: resetting it made it jump for a frame.
+
             if (!isDragging && !holder.itemView.isSpringing()) {
                 holder.itemView.alpha = 1f
                 holder.itemView.translationY = 0f
@@ -435,7 +390,7 @@ class HomeAdapter(
                         .scaledAnimationDuration(380),
                 )?.setStartDelay(
                     af.shizuku.manager.ShizukuSettings
-                        // Capped: a card first shown by scrolling shouldn't wait for every one above it.
+
                         .scaledAnimationDuration(minOf(position, 5) * 45L),
                 )?.setInterpolator(af.shizuku.manager.utils.MotionUtils.EMPHASIZED_DECELERATE)
                 ?.start()
@@ -469,20 +424,14 @@ class HomeAdapter(
         if (fromIdx < 0 || toIdx < 0) return
         cardOrder.removeAt(fromIdx)
         cardOrder.add(toIdx, fromId)
-        // Rebuild the backing list so the adapter's item order matches cardOrder, then notify
-        // with notifyItemMoved so RecyclerView's item animator slides siblings natively.
-        // rebuildItems() calls only clear()/addItem() (no notify), so it's safe mid-drag.
-        // The updateData() isDragging guard (L169) still blocks full notifyDataSetChanged
-        // rebuilds during drag; notifyItemMoved is the lightweight per-step notify instead.
+
         val args = lastRebuildArgs ?: return
         rebuildItems(args.status, args.grantedCount, args.isEditMode, args.companionInstalled, args.compatHubInstalled, args.isOriginalShizukuRunning, args.hidden)
         notifyItemMoved(fromPos, toPos)
     }
 
-    /** The current card order, so a drag can be undone. */
     fun orderSnapshot(): List<Long> = cardOrder.toList()
 
-    /** Puts a snapshot from [orderSnapshot] back and saves it. */
     fun restoreOrder(order: List<Long>) {
         cardOrder.clear()
         cardOrder.addAll(order)
