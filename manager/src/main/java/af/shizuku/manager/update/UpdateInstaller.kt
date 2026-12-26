@@ -12,17 +12,10 @@ object UpdateInstaller {
     private const val TAG = "UpdateInstaller"
     const val AUTO_BACKUP_FILENAME = "shizuku_plus_auto_backup.json"
 
-    /** Reinstall copy kept by [SettingsBackupManager.saveAutoBackup] (shell-owned, survives uninstall). */
     const val REINSTALL_BACKUP_DIR = "/data/local/tmp/shizukuplus"
 
-    /** Per flavor: Plus and Drop-In each keep their own copy instead of overwriting each other. */
     fun reinstallBackupFile(context: Context): File = File(REINSTALL_BACKUP_DIR, "settings_backup_${context.packageName}.json")
 
-    /**
-     * Where the force-update script hands the settings over across its uninstall/reinstall. Only
-     * locations other apps can't write: /data/local/tmp (shell/root only) and this app's own
-     * external dir. Restored with privileged settings applied as stored.
-     */
     fun handoffBackupCandidates(context: Context): List<File> =
         listOfNotNull(
             File("/data/local/tmp", AUTO_BACKUP_FILENAME),
@@ -32,11 +25,6 @@ object UpdateInstaller {
 
     fun trustedBackupCandidates(context: Context): List<File> = handoffBackupCandidates(context) + reinstallBackupFile(context)
 
-    /**
-     * Public Downloads copies (older builds wrote one there). Any app with storage access can
-     * create or replace these, so they are never restored automatically and never with
-     * privileged settings trusted.
-     */
     fun publicBackupCandidates(): List<File> =
         listOf(
             File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), AUTO_BACKUP_FILENAME),
@@ -48,16 +36,10 @@ object UpdateInstaller {
 
     const val KEY_RESTORED_BACKUP_FINGERPRINT = "restored_backup_fingerprint"
 
-    // The force-update script relaunches the app right after reinstalling it.
     private const val AUTO_RESTORE_MAX_AGE_MS = 10 * 60 * 1000L
 
     private fun fingerprint(file: File): String = "${file.length()}:${file.lastModified()}"
 
-    /**
-     * True once this exact file (size + mtime) was restored. Deleting it isn't enough: the script
-     * writes the Android/data copy as shell, so the app often can't delete it, and the same old
-     * backup was restored again on every launch, reverting the user's later changes.
-     */
     fun wasRestored(
         context: Context,
         file: File,
@@ -70,7 +52,6 @@ object UpdateInstaller {
                 ?.contains(fingerprint(file)) == true
         }.getOrDefault(false)
 
-    /** Record [file] as restored, then remove every copy that can be removed. */
     fun consumeBackup(
         context: Context,
         file: File,
@@ -86,11 +67,6 @@ object UpdateInstaller {
         deleteAllBackupCopies(context)
     }
 
-    /**
-     * Whether a restore from [file] may apply privileged settings as stored: only a force-update
-     * handoff written minutes ago by this app. The reinstall copy can be written by any app
-     * authorized for Shizuku (shell), and public copies by any app, so those ask first.
-     */
     fun isTrustedBackupLocation(
         context: Context,
         file: File,
@@ -100,16 +76,11 @@ object UpdateInstaller {
         return isHandoff && System.currentTimeMillis() - file.lastModified() in 0L..AUTO_RESTORE_MAX_AGE_MS
     }
 
-    /**
-     * After a restore, remove every copy: a leftover one was restored again on the next launch
-     * (reverting changes made since), and copies hold settings such as scanner API keys.
-     */
     fun deleteAllBackupCopies(context: Context) {
-        // Not the reinstall copy: saveAutoBackup keeps rewriting it on purpose.
+
         val leftovers = handoffBackupCandidates(context) + publicBackupCandidates() + File(context.filesDir, AUTO_BACKUP_FILENAME)
         leftovers.forEach { f -> runCatching { if (f.exists()) f.delete() } }
-        // The /data/local/tmp handoff copies are shell-owned (and hold API keys): remove them as
-        // shell when the service is up.
+
         val shellOwned = leftovers.filter { it.absolutePath.startsWith("/data/local/tmp/") && runCatching { it.exists() }.getOrDefault(false) }
         if (shellOwned.isNotEmpty() && runCatching { Shizuku.pingBinder() }.getOrDefault(false)) {
             runCatching {
@@ -118,15 +89,6 @@ object UpdateInstaller {
         }
     }
 
-    /**
-     * Performs a seamless background update when standard in-place installation is
-     * blocked (e.g. signature mismatch between Debug and Release builds, or corrupted install).
-     *
-     * Automatically backs up all preferences and app authorization state to a persistent location,
-     * detaches a shell process via Shizuku (UID 2000) or Root, removes the conflicting package,
-     * installs the new APK, auto-grants permissions, and relaunches the app so the backup is
-     * immediately imported on startup.
-     */
     fun forceUpdateWithShizuku(
         context: Context,
         apkFile: File,
@@ -143,8 +105,7 @@ object UpdateInstaller {
         }
 
         return try {
-            // The handoff file is world-readable (the reinstalled app runs as a new user), so it
-            // gets the same secret-free copy as the reinstall backup.
+
             val backupJson = SettingsBackupManager.withoutSecrets(SettingsBackupManager.export(context))
             val files =
                 mapOf(
@@ -175,7 +136,6 @@ object UpdateInstaller {
 
     private const val TMP = "/data/local/tmp"
 
-    /** Same version is allowed: switching between differently signed builds of one release. */
     private fun isNotOlderThanInstalled(
         context: Context,
         apk: File,
@@ -190,7 +150,6 @@ object UpdateInstaller {
                 .getLongVersionCode(installed)
     }
 
-    /** Shell (uid 2000) can't read the app's files, so each one is piped in over stdin. */
     private fun stageWithShizuku(files: Map<String, ByteArray>): Boolean =
         files.all { (path, bytes) ->
             @Suppress("DEPRECATION")
@@ -199,7 +158,6 @@ object UpdateInstaller {
             proc.waitFor() == 0
         }
 
-    /** The app can't write to /data/local/tmp itself; root copies the files in from its cache. */
     private fun stageWithRoot(
         context: Context,
         files: Map<String, ByteArray>,
@@ -217,11 +175,6 @@ object UpdateInstaller {
         }
     }
 
-    /**
-     * Runs detached as shell or root. Tries an in-place install first; only when that fails
-     * (signature mismatch) does it uninstall, and if the new APK then won't install either it
-     * puts the previous version back rather than leaving no app at all.
-     */
     private fun forceUpdateScript(packageName: String): String =
         """
         #!/system/bin/sh
