@@ -53,7 +53,7 @@ class AppViewHolder(
     }
 
     companion object {
-        /** shell, package_manager, activity_manager, appops, system_settings, personal_data. */
+
         private const val API_SCOPE_COUNT = 6
 
         @JvmField
@@ -76,10 +76,7 @@ class AppViewHolder(
         itemView.filterTouchesWhenObscured = true
         itemView.setOnClickListener(this)
         itemView.setOnLongClickListener(this)
-        // TalkBack-accessible equivalent of the row's swipe-to-act gestures (#41) - a swipe
-        // gesture has no screen-reader affordance on its own. Reads the swipe-action settings and
-        // `data` live at query/perform time (not captured at bind time) so it can't go stale
-        // across a settings change or ViewHolder rebind without needing separate invalidation.
+
         ViewCompat.setAccessibilityDelegate(
             itemView,
             object : AccessibilityDelegateCompat() {
@@ -135,11 +132,7 @@ class AppViewHolder(
     private var grantedLoadJob: Job? = null
     private var nameLoadJob: Job? = null
 
-    // Incremented on every bind; coroutines capture the value at launch and check it on Main
-    // to detect whether the ViewHolder was rebound before their withContext(Main) block runs.
     private var bindGeneration: Int = 0
-
-    // ----- Long-press: reads Settings to decide menu vs. direct action -----
 
     private data class LpAction(
         val label: String,
@@ -156,7 +149,7 @@ class AppViewHolder(
         }
         val context = v.context
         val appInfo = ai ?: return true
-        // Capture values before entering coroutine — the ViewHolder may be rebound
+
         val capturedPackage = packageName
         val capturedUid = uid
         val appLabel = AppIconCache.getLabel(context, appInfo)
@@ -191,7 +184,6 @@ class AppViewHolder(
         return true
     }
 
-    // Called from IO thread (inside onLongClick coroutine), so binder calls here are safe.
     private fun buildEnabledActions(
         context: Context,
         capturedPackage: String,
@@ -273,7 +265,6 @@ class AppViewHolder(
                 )
             }
 
-            // Granular per-app API access scopes (#645)
             if (ShizukuSettings.getLongPressApiScopes()) {
                 add(
                     LpAction(context.getString(R.string.app_management_context_api_scopes), R.drawable.ic_settings_suggest_24) {
@@ -282,7 +273,6 @@ class AppViewHolder(
                 )
             }
 
-            // Read-only global Plus features hint & link (#631)
             val metadata = AppContextManager.getMetadata(capturedPackage)
             if (ShizukuSettings.isShowPlusFeatureHintsEnabled() &&
                 !ShizukuSettings.isHideDisabledPlusFeaturesEnabled() &&
@@ -296,7 +286,6 @@ class AppViewHolder(
                 )
             }
 
-            // Bulk selection mode (#1)
             if (ShizukuSettings.getLongPressSelectMultiple()) {
                 add(
                     LpAction(context.getString(R.string.app_management_context_select_multiple), R.drawable.ic_select_all_24) {
@@ -307,7 +296,6 @@ class AppViewHolder(
                 )
             }
 
-            // Freeze/Unfreeze & Per-App Free-Form Window Resizing (#635) — binder calls are safe here on IO
             var freezeService: af.shizuku.server.IActivityManagerPlus? = null
             if (ShizukuSettings.isCustomApiEnabled()) {
                 val shizukuService =
@@ -376,8 +364,6 @@ class AppViewHolder(
                 }
             }
 
-            // Freeze/Unfreeze (#632): DevicePolicyManager when Shizuku+ is device/profile owner
-            // (only the admin's owner may hide apps), else the server's disable/suspend chain.
             if (ShizukuSettings.getLongPressFreezeApp()) {
                 val amPlus = freezeService
                 val useDpm = ShizukuSettings.isDpmFreezeEnabled() && DpmAppHider.isAvailable(context)
@@ -428,8 +414,6 @@ class AppViewHolder(
             }
         }
     }
-
-    // ----- Regular tap: toggle permission -----
 
     override fun onClick(v: View) {
         val appsAdapter = adapter as AppsAdapter
@@ -482,11 +466,6 @@ class AppViewHolder(
         }
     }
 
-    // ----- Helpers -----
-
-    /** Maps a swipe-action key (settings_app_management.xml's swipe_actions_values) to the same
-     *  human-readable label shown in the settings picker, or null for "none" (nothing to expose
-     *  as an accessibility action). */
     private fun swipeActionLabel(
         context: Context,
         action: String,
@@ -562,9 +541,6 @@ class AppViewHolder(
         val disabled = ShizukuSettings.getAppDisabledScopes(pkgName)
         val checked = BooleanArray(scopeKeys.size) { i -> scopeKeys[i] !in disabled }
 
-        // Shown under the list: a command line can't be reliably matched to one scope, so unless
-        // the user turned that off, the server refuses every shell route (newProcess, rish, user
-        // services) while any tool scope is off. Per app, "Keep shell commands" lifts that.
         val blockShell = ShizukuSettings.isScopesBlockShellEnabled()
         val density = context.resources.displayMetrics.density
         val padH = (24 * density).toInt()
@@ -572,7 +548,7 @@ class AppViewHolder(
             com.google.android.material.materialswitch.MaterialSwitch(context).apply {
                 setText(R.string.api_scopes_keep_shell)
                 isChecked = ShizukuSettings.isShellAllowedForApp(pkgName)
-                // With the global switch off it changes nothing, so it's hidden; the stored choice stays.
+
                 visibility = if (blockShell) View.VISIBLE else View.GONE
                 setPadding(0, (8 * density).toInt(), 0, 0)
             }
@@ -587,7 +563,7 @@ class AppViewHolder(
                 setText(if (blockShell) R.string.api_scopes_dialog_note else R.string.api_scopes_dialog_note_relaxed)
                 setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall)
             }
-        // The note explains the switch, so it comes first.
+
         val footer =
             android.widget.LinearLayout(context).apply {
                 orientation = android.widget.LinearLayout.VERTICAL
@@ -609,8 +585,7 @@ class AppViewHolder(
                         newDisabled.add(scopeKeys[i])
                     }
                 }
-                // One call: the allow list is stored before the scopes, so a sync never sees the
-                // scope off without it and stops the app's running services.
+
                 ShizukuSettings.setAppScopeRules(pkgName, newDisabled, keepShell.isChecked)
                 ActivityLogManager.log(
                     appLabel,
@@ -673,10 +648,6 @@ class AppViewHolder(
             else -> null
         }
 
-    /**
-     * Read-only dialog (#631 Option 3) listing the global Plus features that [appLabel] benefits
-     * from, showing their live global On/Off state and navigating directly to the setting on tap.
-     */
     private fun showPlusBenefitsDialog(
         context: Context,
         appLabel: String,
@@ -707,7 +678,6 @@ class AppViewHolder(
             .show()
     }
 
-    /** Snackbar on the Apps screen; toast if this row was recycled before an async result came back. */
     private fun notifyUser(message: String) {
         if (itemView.isAttachedToWindow) {
             af.shizuku.manager.app.SnackbarHelper
@@ -719,8 +689,6 @@ class AppViewHolder(
 
     private val swipeActionIds = mutableListOf<Int>()
 
-    // Swipe gestures are invisible to TalkBack, so offer the same actions in its actions menu
-    // (#41). Rebinding clears the previous row's actions first.
     private fun bindSwipeAccessibilityActions(context: android.content.Context) {
         swipeActionIds.forEach {
             androidx.core.view.ViewCompat
@@ -752,8 +720,6 @@ class AppViewHolder(
         val capturedPackage = packageName
         val capturedData = data
 
-        // Bump once per bind so both async lookups below (name/user-info and granted-state)
-        // share one generation and are invalidated together on rebind/recycle.
         val gen = ++bindGeneration
 
         val userId = UserHandleCompat.getUserId(appInfo.uid)
@@ -761,8 +727,7 @@ class AppViewHolder(
 
         nameLoadJob?.cancel()
         if (userId != UserHandleCompat.myUserId()) {
-            // Fallback shown immediately; getUserInfo() can trigger a blocking
-            // UserManagerApis.getUsers() binder call on a cache miss, so resolve it off-thread.
+
             name.text = appLabel
             nameLoadJob =
                 CoroutineScope(Dispatchers.IO).launch {
@@ -788,7 +753,7 @@ class AppViewHolder(
         } else {
             checkbox.visibility = View.GONE
             switchWidget.visibility = View.VISIBLE
-            // Load granted state off the main thread to avoid blocking during scrolling
+
             switchWidget.isEnabled = false
             grantedLoadJob?.cancel()
             grantedLoadJob =
@@ -798,9 +763,7 @@ class AppViewHolder(
                         AuthorizationManager.isPlusApiSupported(capturedData) &&
                             !ShizukuSettings.isCustomApiEnabled()
                     withContext(Dispatchers.Main) {
-                        // Guard against a rebound ViewHolder: adapterPosition alone doesn't catch
-                        // the case where the holder was recycled and rebound to a new item at the
-                        // same position before this continuation ran.
+
                         if (gen == bindGeneration && adapterPosition != androidx.recyclerview.widget.RecyclerView.NO_POSITION) {
                             switchWidget.isChecked = granted
                             setGrantEmphasis(granted, animate = false)
@@ -901,15 +864,11 @@ class AppViewHolder(
             }
     }
 
-    /**
-     * Apps without access get the same softened icon as an off setting, so granted apps stand out
-     * when scanning the list; it springs back on grant.
-     */
     private fun setGrantEmphasis(
         granted: Boolean,
         animate: Boolean,
     ) {
-        // The same "off" look as a switch row that's off (shared, so the two never drift apart).
+
         af.shizuku.manager.utils.OffStateIcon
             .apply(icon, on = granted, animate = animate)
     }
