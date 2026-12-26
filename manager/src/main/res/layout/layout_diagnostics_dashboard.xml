@@ -16,14 +16,14 @@
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:layout_marginBottom="12dp">
-        
+
         <ImageView
             android:layout_width="20dp"
             android:layout_height="20dp"
             android:src="@drawable/ic_warning_24"
             android:importantForAccessibility="no"
             app:tint="?colorError" />
-            
+
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -33,7 +33,7 @@
             android:textAppearance="@style/TextAppearance.Material3.LabelLarge"
             android:textColor="?colorError"
             android:textStyle="bold" />
-            
+
         <ImageView
             android:id="@+id/btn_disable_diagnostics"
             android:layout_width="32dp"
