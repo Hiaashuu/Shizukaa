@@ -56,7 +56,7 @@ fun SettingsScreen(
     title: String,
     subtitle: String? = null,
     onNavigateUp: () -> Unit,
-    // M3: no back arrow on a top-level destination (the floating nav bar's Settings tab root).
+
     showNavigateUp: Boolean = true,
     onNavigateToSetting: (SettingsSearchEngine.SettingItem) -> Unit,
     searchResults: List<SettingsSearchEngine.SettingItem>,
@@ -70,7 +70,7 @@ fun SettingsScreen(
         af.shizuku.manager.ShizukuSettings
             .isOneHandedModeEnabled(),
     onScrollStateCreated: (TopAppBarState) -> Unit = {},
-    // Experimental in-place layout editor: an overflow menu shown only when the option is on.
+
     layoutMenuEnabled: Boolean = false,
     layoutEditing: Boolean = false,
     onToggleLayoutEdit: () -> Unit = {},
@@ -178,7 +178,7 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .background(pageBackground),
     ) {
-        // Fragment container — always full screen with stable bounds
+
         AndroidView(
             factory = { context ->
                 FrameLayout(context).apply {
@@ -193,7 +193,7 @@ fun SettingsScreen(
             modifier = Modifier.fillMaxSize(),
         )
         if (isSearchActive) {
-            // Search mode: back button + inline text field + optional clear button
+
             TopAppBar(
                 title = {
                     TextField(
@@ -269,7 +269,7 @@ fun SettingsScreen(
                                 .fillMaxSize()
                                 .padding(top = statusBarPadding),
                     ) {
-                        // Navigation and Action buttons in the pinned 64dp collapsed zone
+
                         Row(
                             modifier =
                                 Modifier
@@ -314,14 +314,12 @@ fun SettingsScreen(
                             LayoutEditMenu(layoutMenuEnabled, layoutEditing, onToggleLayoutEdit, onResetLayout, onLayouts)
                         }
 
-                        // Title and One UI subtitle: slides from center (expanded) → start (collapsed) via BiasAlignment just like HomeScreen.
                         val horizontalBias = if (isReachMode) -curvedFraction else -1f
                         val collapsedTitleStartPadding = if (showNavigateUp) 56.dp else 24.dp
                         val titleStartPadding = lerp(start = 24.dp, stop = collapsedTitleStartPadding, fraction = curvedFraction)
                         val titleEndPadding = lerp(start = 24.dp, stop = 56.dp, fraction = curvedFraction)
                         val isBoldTypography = ShizukuSettings.isBoldTypographyEnabled()
-                        // One UI caps the expanded title's font scale at 1.0 (SESL MAX_FONT_SCALE) so
-                        // large system fonts don't push a 36sp title into the action icons.
+
                         val fontScaleCap = if (isOneUi) LocalDensity.current.fontScale.coerceAtLeast(1f) else 1f
                         val expandedTitleSp = (if (isOneUi) 36f else 32f) / fontScaleCap
                         val titleFontSize = lerp(start = expandedTitleSp.sp, stop = 22.sp, fraction = curvedFraction)
@@ -402,7 +400,6 @@ fun SettingsScreen(
                             }
                         }
 
-                        // Hairline divider when collapsed
                         if (curvedFraction > 0.5f) {
                             val dividerAlpha = ((curvedFraction - 0.5f) / 0.5f).coerceIn(0f, 1f)
                             Box(
@@ -482,7 +479,7 @@ fun SettingsScreen(
                                     actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 ),
                         )
-                        // Hairline divider always visible (bar is always in collapsed appearance)
+
                         Box(
                             modifier =
                                 Modifier
@@ -491,13 +488,12 @@ fun SettingsScreen(
                                     .height(0.8.dp)
                                     .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)),
                         )
-                    } // end Box
-                } // end Surface
+                    }
+                }
             }
         }
     }
 
-    // Inline search results — appears below the search TopAppBar
     val searchFade: FiniteAnimationSpec<Float> =
         if (af.shizuku.manager.ShizukuSettings
                 .scaledAnimationDuration(200L) > 0
@@ -522,7 +518,7 @@ fun SettingsScreen(
                     .background(pageBackground),
         ) {
             if (searchQuery.isBlank()) {
-                // Empty query: just show the background so the fragment is covered
+
             } else if (searchResults.isEmpty()) {
                 Text(
                     text = stringResource(R.string.settings_search_empty_state),
@@ -566,10 +562,7 @@ fun SearchResultItem(
     isBlackTheme: Boolean = false,
     onClick: () -> Unit,
 ) {
-    // Use Material3's clickable Card overload rather than Modifier.clickable: the latter reads
-    // LocalIndication, and on Android 16 / Compose Foundation 1.7+ that threw
-    // "clickable only supports IndicationNodeFactory instances provided to LocalIndication"
-    // when a legacy Indication was in scope, crashing settings search (#309 / SHIZUKUPLUS-72).
+
     val isBoldTypography = ShizukuSettings.isBoldTypographyEnabled()
     Card(
         border =
@@ -626,10 +619,6 @@ fun SearchResultItem(
     }
 }
 
-/**
- * Safely renders an arbitrary Android drawable resource ID (vector, bitmap, XML layer-list,
- * adaptive icon) inside Compose without triggering IllegalArgumentException from painterResource.
- */
 @Composable
 fun SafePreferenceIcon(
     iconResId: Int,
@@ -676,7 +665,7 @@ private fun LayoutEditMenu(
     if (!enabled) return
     var open by remember { mutableStateOf(false) }
     if (editing) {
-        // While editing, the way out is one tap away rather than inside the menu.
+
         FilledTonalButton(onClick = onToggleEdit) { Text(stringResource(R.string.settings_layout_menu_done)) }
         return
     }
