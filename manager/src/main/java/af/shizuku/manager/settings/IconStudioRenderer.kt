@@ -29,17 +29,13 @@ import kotlin.math.pow
 import kotlin.math.sign
 import kotlin.math.sin
 
-/**
- * Model + software renderer for the Custom Icon Studio. Everything here is plain Android
- * graphics so it can run on a background dispatcher; the Compose sheet only holds state.
- */
 internal object IconStudioRenderer {
     const val SIZE = 512
 
     enum class Glyph(
         val key: String,
         val resId: Int,
-        /** Adaptive-icon foregrounds already carry their own safe-zone padding. */
+
         val isAdaptiveForeground: Boolean = false,
     ) {
         PLUS("modern", R.drawable.ic_launcher_foreground, true),
@@ -98,17 +94,17 @@ internal object IconStudioRenderer {
         val source: Source = Source.PRESET,
         val glyph: Glyph = Glyph.PLUS,
         val text: String = "S+",
-        /** Photo fills the whole shape instead of sitting inside it like a glyph. */
+
         val imageFill: Boolean = true,
         val shape: Shape = Shape.SQUIRCLE,
-        /** 0 means "follow the theme accent" so the default adapts to dynamic color. */
+
         val bgColor: Int = 0,
         val bgColor2: Int = 0,
         val gradient: Boolean = false,
         val gradientAngle: Float = 135f,
         val transparentBg: Boolean = false,
         val glyphColor: GlyphColor = GlyphColor.AUTO,
-        /** Glyph size as a percent of the icon edge. */
+
         val glyphScale: Float = 62f,
         val rotation: Float = 0f,
         val offsetX: Float = 0f,
@@ -184,10 +180,6 @@ internal object IconStudioRenderer {
 
     fun sourceImageFile(context: Context) = File(context.filesDir, SOURCE_IMAGE_FILE)
 
-    /**
-     * Copies a picked image into app storage, downsampled to at most [maxEdge] px, so it survives
-     * restarts (GetContent URIs lose their grant) and never decodes a 50 MP photo at full size.
-     */
     fun importImage(
         context: Context,
         uri: Uri,
@@ -218,8 +210,7 @@ internal object IconStudioRenderer {
         if (glyph.resId == 0) return bitmap
         val drawable = ContextCompat.getDrawable(context, glyph.resId)?.mutate() ?: return bitmap
         if (glyph.isAdaptiveForeground) {
-            // Crop the 108dp adaptive canvas to its 72dp visible area so presets size like the
-            // material glyphs instead of rendering tiny.
+
             val full = (size * 108f / 72f).toInt()
             val off = (full - size) / 2
             drawable.setBounds(-off, -off, full - off, full - off)
@@ -230,7 +221,6 @@ internal object IconStudioRenderer {
         return bitmap
     }
 
-    /** Resolved colors for a render: theme-dependent defaults are filled in by the caller. */
     data class Palette(
         val accent: Int,
         val accentContainer: Int,
@@ -261,7 +251,6 @@ internal object IconStudioRenderer {
         val bg = effectiveBg(state, palette)
         val bg2 = effectiveBg2(state, palette)
 
-        // 1. Background
         if (!state.transparentBg) {
             val paint = Paint(Paint.ANTI_ALIAS_FLAG)
             if (state.gradient) {
@@ -284,7 +273,6 @@ internal object IconStudioRenderer {
             canvas.drawPath(shapePath, paint)
         }
 
-        // 2. Content layer, always clipped to the shape so nothing spills past the corners.
         val content = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val cc = Canvas(content)
         val fillPhoto = state.source == Source.IMAGE && state.imageFill
@@ -344,7 +332,6 @@ internal object IconStudioRenderer {
         canvas.drawBitmap(content, 0f, 0f, null)
         content.recycle()
 
-        // 3. Border
         if (state.borderWidth > 0f) {
             val stroke =
                 Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -371,7 +358,7 @@ internal object IconStudioRenderer {
         src: Bitmap,
         dest: RectF,
     ) {
-        // Center-crop: photos keep their aspect ratio instead of being squashed into a square.
+
         val s = maxOf(dest.width() / src.width, dest.height() / src.height)
         val m =
             Matrix().apply {
@@ -400,7 +387,7 @@ internal object IconStudioRenderer {
                 textAlign = Paint.Align.CENTER
                 textSize = dest.height()
             }
-        // Fit the widest of width/height into the glyph box.
+
         val bounds = android.graphics.Rect()
         p.getTextBounds(text, 0, text.length, bounds)
         val fit = minOf(dest.width() * 0.92f / bounds.width().coerceAtLeast(1), dest.height() * 0.7f / bounds.height().coerceAtLeast(1))
@@ -427,7 +414,7 @@ internal object IconStudioRenderer {
                 path.addRoundRect(r, floatArrayOf(big, big, big, big, small, small, big, big), Path.Direction.CW)
             }
             Shape.COOKIE -> {
-                // Scalloped "cookie" from the M3 Expressive shape set.
+
                 val cx = r.centerX()
                 val cy = r.centerY()
                 val base = w / 2f / 1.07f
@@ -450,7 +437,7 @@ internal object IconStudioRenderer {
                         val a = Math.toRadians((60 * i - 90).toDouble())
                         (cx + rad * cos(a)).toFloat() to (cy + rad * sin(a)).toFloat()
                     }
-                // Rounded corners: quad curves through each vertex.
+
                 val k = 0.18f
                 for (i in pts.indices) {
                     val (px, py) = pts[(i + pts.size - 1) % pts.size]
