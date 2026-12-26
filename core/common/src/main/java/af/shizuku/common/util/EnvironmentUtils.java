@@ -23,7 +23,7 @@ public class EnvironmentUtils {
     public static boolean isTlsSupported(Context context) {
         if (isTelevision(context))
             return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;
-        else 
+        else
             return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R;
     }
 
