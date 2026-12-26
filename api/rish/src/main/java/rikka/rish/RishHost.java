@@ -7,15 +7,13 @@ public class RishHost {
 
     private static final String TAG = "RishHost";
 
-    // libcore/ojluni/src/main/java/java/lang/ProcessImpl.java
-
     private static byte[] createCBytesForStringArray(String[] array) {
         if (array == null) {
             return null;
         }
 
         byte[][] bytes = new byte[array.length][];
-        int count = bytes.length; // For added NUL bytes
+        int count = bytes.length;
         for (int i = 0; i < bytes.length; i++) {
             bytes[i] = array[i].getBytes();
             count += bytes[i].length;
@@ -25,7 +23,7 @@ public class RishHost {
         for (byte[] arg : bytes) {
             System.arraycopy(arg, 0, block, i, arg.length);
             i += arg.length + 1;
-            // No need to write NUL bytes explicitly
+
         }
         return block;
     }
@@ -77,12 +75,8 @@ public class RishHost {
         this.stderr = detachFd(stderr);
     }
 
-    /**
-     * Fork and execute, start transfer threads.
-     */
     public void start() {
         Log.d(TAG, "start");
-
 
         byte[] argBlock = createCBytesForStringArray(args);
         byte[] envBlock = createCBytesForStringArray(env);
