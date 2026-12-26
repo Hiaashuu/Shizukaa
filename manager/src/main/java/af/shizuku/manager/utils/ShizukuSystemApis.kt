@@ -44,8 +44,7 @@ object ShizukuSystemApis {
                 users.clear()
                 users.addAll(getUsers())
             }
-            // Copy while still holding the lock: returning the live list lets callers iterate it
-            // outside synchronization while a refresh clears/refills it on another thread (CME).
+
             return ArrayList(users)
         }
     }
@@ -65,10 +64,7 @@ object ShizukuSystemApis {
             ArrayList()
         } else {
             try {
-                // Android 17 changed IPackageManager#getInstalledPackages' return type; the shim
-                // resolves the list via the Shizuku-wrapped binder (privileged) or the context
-                // PackageManager, so the authorized-apps list still populates on A17. See
-                // af.shizuku.common.compat.InstalledPackagesCompat.
+
                 InstalledPackagesCompat.getInstalledPackages(flags, userId)
             } catch (tr: Throwable) {
                 throw RuntimeException(tr.message, tr)
