@@ -14,29 +14,15 @@ enum class RootSupportLevel {
 }
 
 interface AppContextSettings {
-    /** The app_context_db.json shipped in the APK (assets). */
+
     fun getBundledDbJson(): String?
     fun getRemoteDbJson(): String?
     fun setRemoteDbJson(json: String)
     fun setLastDbUpdate(time: Long)
 }
 
-/**
- * App descriptions, SU-path hints and root-support levels shown in the Apps list and the Root
- * Compatibility hub.
- *
- * One source: `database/src/main/assets/app_context_db.json`. It ships in the APK and is also the
- * file [RemoteDbSyncWorker] downloads from GitHub, so editing it on master reaches installed apps
- * without a release. A downloaded copy only applies when its `revision` is higher than the bundled
- * one, and only the fields it sets override the bundled entry - a remote entry without
- * `su_path_nav` keeps the bundled hint.
- */
 object AppContextManager {
 
-    /**
-     * Real server-backed global Plus features that an app in `app_context_db.json` may reference
-     * in its `enhancements` list (#631).
-     */
     val SUPPORTED_PLUS_FEATURES: Set<String> = setOf(
         "shell_interceptor",
         "storage_proxy",
@@ -60,7 +46,6 @@ object AppContextManager {
         val apps: Map<String, DbEntry> = emptyMap()
     )
 
-    // Every field optional so a remote entry can override just what it sets.
     @Serializable
     private data class DbEntry(
         val description: String? = null,
@@ -78,7 +63,6 @@ object AppContextManager {
 
     private var settings: AppContextSettings? = null
 
-    // Rebuilt whole and swapped, never mutated: the sync worker updates it while list rows read it.
     @Volatile private var merged: Map<String, AppMetadata>? = null
     @Volatile private var bundledRevision = 0
     @Volatile private var activeRevision = 0
@@ -86,14 +70,12 @@ object AppContextManager {
     fun initialize(settings: AppContextSettings) {
         this.settings = settings
         merged = null
-        // Build off the main thread now, so the first Apps-list row or settings summary doesn't
-        // read the asset and decode the JSON on the UI thread.
+
         Thread({ runCatching { database() } }, "AppDbWarmup").start()
     }
 
     fun getMetadata(packageName: String): AppMetadata? = database()[packageName]
 
-    /** Number of apps known, and the revision in use (bundled or a newer download). */
     fun appCount(): Int = database().size
 
     fun revision(): Int {
@@ -141,14 +123,9 @@ object AppContextManager {
             )
         )
     }
-    
+
     fun getDescription(packageName: String): String? = getMetadata(packageName)?.description
 
-    /**
-     * Applies a downloaded database. Returns how many apps' info actually changed, or null when
-     * it is not newer than the revision in use (then it isn't stored - a stale CDN copy can't roll
-     * the data back). Throws on invalid JSON, before anything is stored.
-     */
     fun updateDatabase(json: String): Int? {
         val remote = jsonConfig.decodeFromString<DbFile>(json)
         val before = database()
@@ -178,7 +155,7 @@ object AppContextManager {
         val result = LinkedHashMap<String, AppMetadata>()
         bundled.apps.forEach { (pkg, e) -> e.toMetadata(null)?.let { result[pkg] = it } }
         val remote = parse(s.getRemoteDbJson(), "downloaded")
-        // An older download (or one cached before revisions existed) would undo newer bundled text.
+
         if (remote != null && remote.revision > bundled.revision) {
             remote.apps.forEach { (pkg, e) -> e.toMetadata(result[pkg])?.let { result[pkg] = it } }
             activeRevision = remote.revision
@@ -196,10 +173,6 @@ object AppContextManager {
         }
     }
 
-    /**
-     * Validates that every key in `enhancements` across all entries in [json] is a member of
-     * [SUPPORTED_PLUS_FEATURES]. Returns the list of unknown keys (`pkg:key`), or empty if valid.
-     */
     fun validateEnhancementKeys(json: String): List<String> {
         val parsed = jsonConfig.decodeFromString<DbFile>(json)
         val unknown = mutableListOf<String>()
