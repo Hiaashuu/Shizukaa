@@ -7,7 +7,6 @@ import android.content.Context
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import rikka.shizuku.Shizuku
 
-/** Asks before stopping the running server; the stop flag keeps the watchdog from restarting it. */
 fun showStopServerDialog(context: Context) {
     if (!ShizukuStateMachine.isRunning()) return
     MaterialAlertDialogBuilder(context)
