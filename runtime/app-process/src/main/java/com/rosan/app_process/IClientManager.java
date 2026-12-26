@@ -1,15 +1,7 @@
-/*
- * This file is auto-generated.  DO NOT MODIFY.
- * Using: aidl -p/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/framework.aidl -o/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/out_app_process -I/storage/emulated/0/AndroidCSProjects/ShizukaaX/runtime/app-process/src/main/aidl /storage/emulated/0/AndroidCSProjects/ShizukaaX/runtime/app-process/src/main/aidl/com/rosan/app_process/IClientManager.aidl
- *
- * DO NOT CHECK THIS FILE INTO A CODE TREE (e.g. git, etc..).
- * ALWAYS GENERATE THIS FILE FROM UPDATED AIDL COMPILER
- * AS A BUILD INTERMEDIATE ONLY. THIS IS NOT SOURCE CODE.
- */
 package com.rosan.app_process;
 public interface IClientManager extends android.os.IInterface
 {
-  /** Default implementation for IClientManager. */
+
   public static class Default implements com.rosan.app_process.IClientManager
   {
     @Override
@@ -17,19 +9,16 @@ public interface IClientManager extends android.os.IInterface
       return null;
     }
   }
-  /** Local-side IPC implementation stub class. */
+
   public static abstract class Stub extends android.os.Binder implements com.rosan.app_process.IClientManager
   {
-    /** Construct the stub and attach it to the interface. */
+
     @SuppressWarnings("this-escape")
     public Stub()
     {
       this.attachInterface(this, DESCRIPTOR);
     }
-    /**
-     * Cast an IBinder object into an com.rosan.app_process.IClientManager interface,
-     * generating a proxy if needed.
-     */
+
     public static com.rosan.app_process.IClientManager asInterface(android.os.IBinder obj)
     {
       if ((obj==null)) {
@@ -77,6 +66,6 @@ public interface IClientManager extends android.os.IInterface
       }
     }
   }
-  /** @hide */
+
   public static final java.lang.String DESCRIPTOR = "com.rosan.app_process.IClientManager";
 }
