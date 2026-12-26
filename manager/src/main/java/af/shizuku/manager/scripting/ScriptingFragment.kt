@@ -69,12 +69,11 @@ class ScriptingFragment : Fragment() {
 
         binding.list.adapter = adapter
 
-        // FAB in the inner FrameLayout (parent of list + emptyStateView in apps_activity.xml)
         val fab =
             FloatingActionButton(requireContext()).apply {
                 setImageResource(R.drawable.ic_add_24)
                 contentDescription = getString(R.string.scripting_add)
-                visibility = View.GONE // hidden until snippets exist; empty state has its own action button
+                visibility = View.GONE
             }
         val fabLp =
             FrameLayout
