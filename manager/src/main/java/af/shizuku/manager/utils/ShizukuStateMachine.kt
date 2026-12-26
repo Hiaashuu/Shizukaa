@@ -26,17 +26,9 @@ import java.util.concurrent.atomic.AtomicReference
 object ShizukuStateMachine {
     enum class State { STARTING, RUNNING, STOPPING, STOPPED, CRASHED }
 
-    // Seeded from the last persisted settled state (see the persistence hook in transition()),
-    // not a hardcoded STOPPED - a freshly cold-started process (e.g. WatchdogAlarmReceiver reviving
-    // the app after an OEM freezer killed it, #417) otherwise has no way to tell "the server was
-    // RUNNING when this process died" apart from "the user deliberately stopped it": both would
-    // read as the in-memory default, and update() below would silently report STOPPED for an actual
-    // crash, so the watchdog's CRASHED-triggered restart would never fire for exactly the case it
-    // exists to handle.
     private var state = AtomicReference<State>(loadPersistedSettledState())
     private val listeners = CopyOnWriteArrayList<(State) -> Unit>()
 
-    /** Used on the main thread only; declared before init, which can already transition. */
     private val delivery =
         StateDelivery(listeners, { state.get() }) { e, s ->
             Timber.tag("ShizukuStateMachine").e(e, "State listener failed on %s", s)
@@ -50,8 +42,6 @@ object ShizukuStateMachine {
         java.util.concurrent.atomic
             .AtomicLong(0L)
 
-    // A stop whose binder never reported death (no binder held by this process, exit() that
-    // threw) used to stay STOPPING for good.
     private const val STOPPING_TIMEOUT_MS = 15_000L
     private const val COLD_START_GRACE_MS = 2_500L
 
@@ -60,20 +50,12 @@ object ShizukuStateMachine {
     private val binderReceivedThisProcess = AtomicBoolean(false)
     private val coldStartRecheckScheduled = AtomicBoolean(false)
 
-    // One exemption check runs at a time in this process: two RUNNING transitions close together
-    // (a crash right after the first start, then a quick restart) each launch a coroutine that could
-    // read the pending flag before the other clears it. Claiming here keeps the post to one.
     private val exemptionCheckRunning = AtomicBoolean(false)
 
-    /**
-     * Tests only: signalled when the post-RUNNING coroutine (Device Hardening, privilege grant,
-     * and the new-install battery-exemption check) has finished, so a scenario can wait for it.
-     */
     @Volatile
     @androidx.annotation.VisibleForTesting
     var postRunningLatchForTesting: CountDownLatch? = null
 
-    /** Tests only: what a new process would start from (the persisted settled state). */
     internal fun resetForTesting() {
         state.set(loadPersistedSettledState())
         startingTimestamp.set(0L)
@@ -108,13 +90,10 @@ object ShizukuStateMachine {
                 binderReceivedThisProcess.set(true)
                 serverRejectsManager = false
                 set(State.RUNNING)
-                // Push the user's Plus feature flags as soon as the binder arrives - in the
-                // background too (watchdog, boot), not only when Home is open - so the server never
-                // runs with defaults the user changed.
+
                 af.shizuku.manager.ShizukuSettings
                     .syncAllPlusFeaturesToServer()
-                // Undo a "setup not complete" left behind by an owner activation that was killed
-                // half way (OwnerActivation).
+
                 runCatching { ShizukuApplication.appContext }.getOrNull()?.let { ctx ->
                     Thread {
                         af.shizuku.manager.admin.OwnerActivation
@@ -142,11 +121,8 @@ object ShizukuStateMachine {
         transitionAndGet(transform)
     }
 
-    /** [transition], returning the state it produced. */
     private fun transitionAndGet(transform: (State) -> State): State {
-        // Capture the value our own CAS produced: a separate state.get() after getAndUpdate can
-        // observe a concurrent transition's later write, making oldState == newState and silently
-        // skipping listener/broadcast side effects for a transition that did occur.
+
         var computed: State? = null
         val oldState = state.getAndUpdate { current -> transform(current).also { computed = it } }
         val newState = computed ?: error("getAndUpdate lambda must always execute synchronously")
@@ -159,14 +135,8 @@ object ShizukuStateMachine {
             Timber.tag("ShizukuStateMachine").d(newState.toString())
             logConnectionTransition(oldState, newState)
 
-            // Record which app build is starting this server instance. All deliberate start paths
-            // (AdbStarter, ShizukuReceiverStarter, tile, StarterActivity) funnel through STARTING,
-            // so this captures every fresh start centrally and lets isServerVersionSkewed() later
-            // detect a running server left behind by a pre-update build.
             if (newState == State.STOPPING) stoppingTimestamp.set(System.currentTimeMillis())
-            // Running again, however it was started: a stop the user made earlier no longer
-            // stands (root and other non-ADB starts never cleared it, so Watchdog and reconnect
-            // would have kept treating Shizuku+ as stopped on purpose).
+
             if (newState == State.RUNNING) {
                 runCatching { UserStopFlag.clear() }
                 runCatching {
@@ -238,13 +208,10 @@ object ShizukuStateMachine {
                                 if (ShizukuSettings.isWatchdogExemptionPending() && exemptionCheckRunning.compareAndSet(false, true)) {
                                     try {
                                         if (!ShizukuSettings.getWatchdog()) {
-                                            // The user turned the Watchdog off after the default; nothing to exempt.
+
                                             ShizukuSettings.clearWatchdogExemptionPending()
                                         } else {
-                                            // The check runs on the main thread (not this IO dispatcher): the
-                                            // Robolectric unit tests serve the system services it reads reliably
-                                            // only from the main looper. It stays after the Device Hardening
-                                            // pass above, which is what makes it observe the pass's effect.
+
                                             val settled =
                                                 withContext(Dispatchers.Main) {
                                                     BatteryOptimizationGuard.ensureExemption(context)
@@ -259,10 +226,7 @@ object ShizukuStateMachine {
                                 }
                                 if (ShizukuSettings.getWatchdog()) {
                                     try {
-                                        // Vendor battery restrictions (Samsung, Xiaomi) are re-applied by the
-                                        // vendor at any time, so unlike the one-shot exemption check above this
-                                        // runs at every start while the Watchdog is on. The shell work stays on this
-                                        // IO dispatcher; the system-service reads inside switch to Main.
+
                                         VendorBatteryRestrictions.check(context)
                                     } catch (e: Exception) {
                                         Timber.tag("ShizukuStateMachine").e(e, "Failed to check vendor battery restrictions")
@@ -303,8 +267,7 @@ object ShizukuStateMachine {
                     try {
                         val context = ShizukuApplication.appContext
                         if (context.checkSelfPermission(WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED) {
-                            // Close the ADB TCP listening port by disabling wireless debugging.
-                            // This runs asynchronously so it doesn't block the state transition.
+
                             CoroutineScope(Dispatchers.IO).launch {
                                 try {
                                     SettingsHelper.putGlobalSafely(context, "adb_wifi_enabled", 0)
@@ -319,8 +282,6 @@ object ShizukuStateMachine {
                     }
                 }
 
-                // Persist so a future cold-started process (see loadPersistedSettledState() above)
-                // can tell a crash from a deliberate stop instead of defaulting to "assume stopped".
                 try {
                     ShizukuSettings.setLastSettledState(newState.name)
                 } catch (e: Exception) {
@@ -328,7 +289,6 @@ object ShizukuStateMachine {
                 }
             }
 
-            // Broadcast state change for widgets and other receivers
             try {
                 val context = ShizukuApplication.appContext
                 val intent =
@@ -378,8 +338,7 @@ object ShizukuStateMachine {
             } finally {
                 span?.finish()
             }
-        // Re-verify before calling a RUNNING server crashed, in case it attached between the
-        // first ping and now. Done here, not in the transition below, which may run again.
+
         val verifiedAlive =
             !isAlive &&
                 get() == State.RUNNING &&
@@ -392,23 +351,17 @@ object ShizukuStateMachine {
         val inColdStartGrace = !binderReceivedThisProcess.get() && sinceProcessStart in 0L until COLD_START_GRACE_MS
         var needsColdStartRecheck = false
 
-        // Decided against the state as it is at the moment of the change, not as it was read
-        // before the ping: deciding first and then setting unconditionally let a stale read win
-        // (a STOPPING the user just made went back to RUNNING, then CRASHED, and Watchdog
-        // restarted the server they had stopped; or RUNNING went back to STARTING).
         val result =
             transitionAndGet { current ->
                 needsColdStartRecheck = false
                 when {
-                    // A stop is under way and the server hasn't gone yet: stay stopping.
+
                     isAlive && current == State.STOPPING -> State.STOPPING
                     isAlive -> State.RUNNING
                     current == State.STARTING -> {
-                        // Break out of STARTING after 90 s so a failed start (server process died,
-                        // ADB connection refused, etc.) never leaves the UI permanently locked.
+
                         val elapsed = System.currentTimeMillis() - startingTimestamp.get()
-                        // A start waiting on adbd's authorisation dialog is still in progress;
-                        // calling it STOPPED would invite a second start, and a second dialog.
+
                         if (elapsed > STARTING_TIMEOUT_MS &&
                             !af.shizuku.manager.adb.AdbAuthWait
                                 .isWaiting()
@@ -423,9 +376,7 @@ object ShizukuStateMachine {
                         if (elapsed > STOPPING_TIMEOUT_MS) State.STOPPED else State.STOPPING
                     }
                     current == State.CRASHED -> State.CRASHED
-                    // Was RUNNING (or, thanks to loadPersistedSettledState(), a freshly cold-started
-                    // process that persisted RUNNING before it died) and the binder isn't
-                    // answering: that's a crash, not a stop.
+
                     current == State.RUNNING ->
                         when {
                             verifiedAlive -> State.RUNNING
@@ -456,16 +407,10 @@ object ShizukuStateMachine {
         }
     }
 
-    /** When a drop was last observed, so the next RUNNING can report how long the gap was. */
     private val lastDropAtMs =
         java.util.concurrent.atomic
             .AtomicLong(0L)
 
-    /**
-     * Records connection-level transitions in the activity log (kept longer than ordinary entries):
-     * a running server dying or being stopped, a start that never completed, and recovery. Fired
-     * once per real state change, so repeated update() polling can't spam it.
-     */
     private fun logConnectionTransition(
         old: State,
         new: State,
@@ -503,12 +448,6 @@ object ShizukuStateMachine {
 
     fun isRunning(): Boolean = get() == State.RUNNING
 
-    /**
-     * Set when the running server refused a manager-only call with "is not manager": it belongs to
-     * another Shizuku app or an older build, so every privileged call fails while the UI says
-     * connected. Cleared when a new binder arrives. Raising it calls [onServerRejectsManager] on the
-     * main thread, since it flips after RUNNING was already announced.
-     */
     @Volatile
     var serverRejectsManager = false
         set(value) {
@@ -520,14 +459,6 @@ object ShizukuStateMachine {
     @Volatile
     var onServerRejectsManager: (() -> Unit)? = null
 
-    /**
-     * True when the running privileged server was started by an app build older than the one now
-     * installed — i.e. the app was updated but the server (a separate long-lived process) is still
-     * running the old code. The binder wire protocol can differ across versions, so this can
-     * silently break connections for third-party apps until the service is restarted. Returns false
-     * when the starting build is unknown (0, e.g. server predates this tracking) or already current.
-     * Also true when the server rejects this app as its manager ([serverRejectsManager]).
-     */
     fun isServerVersionSkewed(): Boolean {
         if (!isRunning()) return false
         if (serverRejectsManager) return true
@@ -535,10 +466,6 @@ object ShizukuStateMachine {
         return startedBuild in 1 until BuildConfig.VERSION_CODE
     }
 
-    /**
-     * A new install's Watchdog default turns on with its first server, so that until a server has
-     * run the watchdog starts nothing and shows nothing (see ShizukuSettings.decideWatchdogDefault).
-     */
     private fun applyWatchdogDefault() {
         try {
             val context = ShizukuApplication.appContext
