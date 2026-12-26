@@ -1,61 +1,50 @@
-/*
- * This file is auto-generated.  DO NOT MODIFY.
- * Using: aidl -p/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/framework.aidl -o/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/out_aidl -I/storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl /storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl/af/shizuku/server/IAICorePlus.aidl
- *
- * DO NOT CHECK THIS FILE INTO A CODE TREE (e.g. git, etc..).
- * ALWAYS GENERATE THIS FILE FROM UPDATED AIDL COMPILER
- * AS A BUILD INTERMEDIATE ONLY. THIS IS NOT SOURCE CODE.
- */
 package af.shizuku.server;
 public interface IAICorePlus extends android.os.IInterface
 {
-  /** Default implementation for IAICorePlus. */
+
   public static class Default implements af.shizuku.server.IAICorePlus
   {
-    /**
-     * Get a color sample from any pixel on the screen.
-     * Extension of the Android 17 EyeDropper API for privileged use.
-     */
+
     @Override public int getPixelColor(int x, int y) throws android.os.RemoteException
     {
       return 0;
     }
-    /** Schedule a high-priority task on the Neural Processing Unit (NPU). */
+
     @Override public android.os.Bundle scheduleNPULoad(android.os.Bundle taskData) throws android.os.RemoteException
     {
       return null;
     }
-    /** Capture a privileged screenshot of a specific window/layer for AI analysis. */
+
     @Override public android.graphics.Bitmap captureLayer(int layerId) throws android.os.RemoteException
     {
       return null;
     }
-    /** Get current system intelligence context (detected entities, screen text). */
+
     @Override public android.os.Bundle getSystemContext() throws android.os.RemoteException
     {
       return null;
     }
-    /** Simulate a physical touch on the screen. */
+
     @Override public boolean simulateTouch(float x, float y) throws android.os.RemoteException
     {
       return false;
     }
-    /** Simulate a swipe gesture on the screen. */
+
     @Override public boolean simulateSwipe(float x1, float y1, float x2, float y2, int duration) throws android.os.RemoteException
     {
       return false;
     }
-    /** Simulate typing text input. */
+
     @Override public boolean simulateText(java.lang.String text) throws android.os.RemoteException
     {
       return false;
     }
-    /** Get the current window hierarchy (UI elements and text) for AI parsing. */
+
     @Override public java.lang.String getWindowHierarchy() throws android.os.RemoteException
     {
       return null;
     }
-    /** Get real-time server performance and diagnostic statistics. */
+
     @Override public android.os.Bundle getServerStats() throws android.os.RemoteException
     {
       return null;
@@ -65,19 +54,16 @@ public interface IAICorePlus extends android.os.IInterface
       return null;
     }
   }
-  /** Local-side IPC implementation stub class. */
+
   public static abstract class Stub extends android.os.Binder implements af.shizuku.server.IAICorePlus
   {
-    /** Construct the stub and attach it to the interface. */
+
     @SuppressWarnings("this-escape")
     public Stub()
     {
       this.attachInterface(this, DESCRIPTOR);
     }
-    /**
-     * Cast an IBinder object into an af.shizuku.server.IAICorePlus interface,
-     * generating a proxy if needed.
-     */
+
     public static af.shizuku.server.IAICorePlus asInterface(android.os.IBinder obj)
     {
       if ((obj==null)) {
@@ -214,10 +200,7 @@ public interface IAICorePlus extends android.os.IInterface
       {
         return DESCRIPTOR;
       }
-      /**
-       * Get a color sample from any pixel on the screen.
-       * Extension of the Android 17 EyeDropper API for privileged use.
-       */
+
       @Override public int getPixelColor(int x, int y) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -237,7 +220,7 @@ public interface IAICorePlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Schedule a high-priority task on the Neural Processing Unit (NPU). */
+
       @Override public android.os.Bundle scheduleNPULoad(android.os.Bundle taskData) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -256,7 +239,7 @@ public interface IAICorePlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Capture a privileged screenshot of a specific window/layer for AI analysis. */
+
       @Override public android.graphics.Bitmap captureLayer(int layerId) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -275,7 +258,7 @@ public interface IAICorePlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Get current system intelligence context (detected entities, screen text). */
+
       @Override public android.os.Bundle getSystemContext() throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -293,7 +276,7 @@ public interface IAICorePlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Simulate a physical touch on the screen. */
+
       @Override public boolean simulateTouch(float x, float y) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -313,7 +296,7 @@ public interface IAICorePlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Simulate a swipe gesture on the screen. */
+
       @Override public boolean simulateSwipe(float x1, float y1, float x2, float y2, int duration) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -336,7 +319,7 @@ public interface IAICorePlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Simulate typing text input. */
+
       @Override public boolean simulateText(java.lang.String text) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -355,7 +338,7 @@ public interface IAICorePlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Get the current window hierarchy (UI elements and text) for AI parsing. */
+
       @Override public java.lang.String getWindowHierarchy() throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -373,7 +356,7 @@ public interface IAICorePlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Get real-time server performance and diagnostic statistics. */
+
       @Override public android.os.Bundle getServerStats() throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -402,30 +385,27 @@ public interface IAICorePlus extends android.os.IInterface
     static final int TRANSACTION_getWindowHierarchy = (android.os.IBinder.FIRST_CALL_TRANSACTION + 7);
     static final int TRANSACTION_getServerStats = (android.os.IBinder.FIRST_CALL_TRANSACTION + 8);
   }
-  /** @hide */
+
   public static final java.lang.String DESCRIPTOR = "af.shizuku.server.IAICorePlus";
-  /**
-   * Get a color sample from any pixel on the screen.
-   * Extension of the Android 17 EyeDropper API for privileged use.
-   */
+
   public int getPixelColor(int x, int y) throws android.os.RemoteException;
-  /** Schedule a high-priority task on the Neural Processing Unit (NPU). */
+
   public android.os.Bundle scheduleNPULoad(android.os.Bundle taskData) throws android.os.RemoteException;
-  /** Capture a privileged screenshot of a specific window/layer for AI analysis. */
+
   public android.graphics.Bitmap captureLayer(int layerId) throws android.os.RemoteException;
-  /** Get current system intelligence context (detected entities, screen text). */
+
   public android.os.Bundle getSystemContext() throws android.os.RemoteException;
-  /** Simulate a physical touch on the screen. */
+
   public boolean simulateTouch(float x, float y) throws android.os.RemoteException;
-  /** Simulate a swipe gesture on the screen. */
+
   public boolean simulateSwipe(float x1, float y1, float x2, float y2, int duration) throws android.os.RemoteException;
-  /** Simulate typing text input. */
+
   public boolean simulateText(java.lang.String text) throws android.os.RemoteException;
-  /** Get the current window hierarchy (UI elements and text) for AI parsing. */
+
   public java.lang.String getWindowHierarchy() throws android.os.RemoteException;
-  /** Get real-time server performance and diagnostic statistics. */
+
   public android.os.Bundle getServerStats() throws android.os.RemoteException;
-  /** @hide */
+
   static class _Parcel {
     static private <T> T readTypedObject(
         android.os.Parcel parcel,
