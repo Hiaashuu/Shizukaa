@@ -13,28 +13,11 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 
-/**
- * Handles Android system backup (Auto Backup / Google Drive) and ADB backup (used by Swift Backup,
- * Neo Backup, Migrate, and similar apps).
- *
- * The app stores all settings in device-protected (DE) storage via
- * ShizukuSettings.initialize(createDeviceProtectedStorageContext()). The XML-based backup rules
- * (backup_descriptor.xml / data_extraction_rules.xml) reference credential-encrypted (CE) storage,
- * which is a different file and is always empty. This agent overrides the backup/restore path to
- * read and write DE storage directly via SettingsBackupManager, which already uses the correct
- * ShizukuSettings.getPreferences() instance.
- *
- * ShizukuSettings.initialize() is always called from ShizukuApplication.onCreate() before the
- * backup agent runs (Application#onCreate precedes BackupAgent method calls in the same process),
- * so getPreferences() is guaranteed non-null here.
- */
 class ShizukuBackupAgent : BackupAgent() {
     companion object {
         private const val TAG = "ShizukuBackupAgent"
         private const val SETTINGS_KEY = "shizukuplus_settings.json"
     }
-
-    // ── Key-value backup (bmgr trigger; not typically used by Swift Backup / Neo Backup) ─────────
 
     override fun onBackup(
         oldState: ParcelFileDescriptor?,
@@ -74,12 +57,8 @@ class ShizukuBackupAgent : BackupAgent() {
         }
     }
 
-    // ── Full backup (adb backup, Auto Backup to Google Drive, Swift Backup / Neo Backup) ─────────
-
     override fun onFullBackup(data: FullBackupDataOutput) {
-        // Export settings to a temp file in CE filesDir, add it to the backup stream, then delete
-        // it. fullBackupFile() embeds the file with its domain+path; onRestoreFile() intercepts
-        // it on the way back and routes the content to DE storage rather than writing it to CE.
+
         val tmpFile = File(filesDir, SETTINGS_KEY)
         try {
             tmpFile.writeText(SettingsBackupManager.withoutSecrets(SettingsBackupManager.export(this)), Charsets.UTF_8)
@@ -101,8 +80,7 @@ class ShizukuBackupAgent : BackupAgent() {
         mtime: Long,
     ) {
         if (destination.name == SETTINGS_KEY) {
-            // Read backup bytes and import to DE storage. Do NOT call super — that would write to
-            // the CE-storage destination path, which ShizukuSettings never reads.
+
             try {
                 val json =
                     FileInputStream(data.fileDescriptor).use { fis ->
@@ -118,11 +96,8 @@ class ShizukuBackupAgent : BackupAgent() {
                 Timber.tag(TAG).e(e, "onRestoreFile failed")
             }
         }
-        // Other files: ignore — all settings are captured in SETTINGS_KEY; there are no other
-        // files the app writes that benefit from backup.
-    }
 
-    // ── Helpers ───────────────────────────────────────────────────────────────────────────────────
+    }
 
     private fun readFully(
         data: BackupDataInput,
