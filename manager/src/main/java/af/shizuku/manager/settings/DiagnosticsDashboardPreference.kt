@@ -64,7 +64,6 @@ class DiagnosticsDashboardPreference
 
             val activeWarnings = mutableListOf<WarningItem>()
 
-            // Diagnostic 1: Dhizuku Mode enabled but Device Owner not active
             if (ShizukuSettings.isDhizukuModeEnabled() && !isDeviceOwnerActive(context)) {
                 activeWarnings.add(
                     WarningItem(
@@ -74,7 +73,6 @@ class DiagnosticsDashboardPreference
                 )
             }
 
-            // Diagnostic 2: Shadow Binder enabled but no hidden packages
             if (ShizukuSettings.isShadowBinderEnabled() && ShizukuSettings.getShadowBinderHiddenPackages().isNullOrBlank()) {
                 activeWarnings.add(
                     WarningItem(
@@ -84,7 +82,6 @@ class DiagnosticsDashboardPreference
                 )
             }
 
-            // Diagnostic 3: Battery Optimization scan
             if (!isIgnoringBatteryOptimizations(context)) {
                 activeWarnings.add(
                     WarningItem(
@@ -94,7 +91,6 @@ class DiagnosticsDashboardPreference
                 )
             }
 
-            // Diagnostic 4: Automation rules configured but service not running
             if (ShizukuSettings.hasAnyAutomationRulesConfigured() && !isAutomationServiceRunning(context)) {
                 activeWarnings.add(
                     WarningItem(
@@ -104,7 +100,6 @@ class DiagnosticsDashboardPreference
                 )
             }
 
-            // Diagnostic 5: Watchdog disabled
             if (!ShizukuSettings.getWatchdog()) {
                 activeWarnings.add(
                     WarningItem(
@@ -114,7 +109,6 @@ class DiagnosticsDashboardPreference
                 )
             }
 
-            // Diagnostic 6: Auto-reconnect disabled
             if (!ShizukuSettings.isAutoReconnectMdnsEnabled()) {
                 activeWarnings.add(
                     WarningItem(
@@ -124,7 +118,6 @@ class DiagnosticsDashboardPreference
                 )
             }
 
-            // Diagnostic 7: Start on Boot disabled
             if (!ShizukuSettings.getStartOnBoot(context)) {
                 activeWarnings.add(
                     WarningItem(
@@ -134,7 +127,6 @@ class DiagnosticsDashboardPreference
                 )
             }
 
-            // Diagnostic 8: TCP Mode disabled while using Wireless ADB
             if (ShizukuSettings.getLastLaunchMode() != ShizukuSettings.LaunchMethod.ROOT &&
                 (
                     af.shizuku.manager.utils.EnvironmentUtils
@@ -152,7 +144,6 @@ class DiagnosticsDashboardPreference
                 )
             }
 
-            // Diagnostic 9: Device Hardening disabled
             if (!ShizukuSettings.isDeviceHardeningEnabled()) {
                 activeWarnings.add(
                     WarningItem(
@@ -179,16 +170,11 @@ class DiagnosticsDashboardPreference
                 val itemView = inflater.inflate(R.layout.layout_diagnostic_item, listContainer, false)
                 itemView.findViewById<TextView>(R.id.diagnostic_text).text = warning.message
 
-                // Set action handling on tapping the warning card itself
                 itemView.setOnClickListener {
                     when (warning.id) {
                         "battery_optimization" -> {
                             try {
-                                // ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS shows a direct
-                                // system Allow/Deny dialog for THIS app specifically - no
-                                // searching a 300+ app alphabetical list to find it (that's
-                                // what ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS did here
-                                // before, despite the warning saying "Tap to exempt").
+
                                 af.shizuku.manager.utils.SettingsHelper
                                     .requestIgnoreBatteryOptimizations(context)
                             } catch (_: Exception) {
@@ -202,7 +188,7 @@ class DiagnosticsDashboardPreference
                             }
                         }
                         "shadow_binder_no_apps" -> {
-                            // The app list lives on the Root integration screen; open it there.
+
                             context.startActivity(
                                 Intent(context, SettingsActivity::class.java)
                                     .putExtra("highlight_key", "shadow_binder_hidden_packages")
@@ -210,8 +196,7 @@ class DiagnosticsDashboardPreference
                             )
                         }
                         "dhizuku_not_owner" -> {
-                            // applicationId differs from namespace (af.shizuku.manager), so the full class name
-                            // must be explicit rather than dot shorthand notation (issue #560).
+
                             val cmd =
                                 "adb shell dpm set-device-owner " +
                                     "${context.packageName}/af.shizuku.manager.admin.DhizukuAdminReceiver"
@@ -255,7 +240,7 @@ class DiagnosticsDashboardPreference
                             notifyChanged()
                         }
                         "device_hardening_disabled" -> {
-                            // Same as turning it on in Behavior: the setting alone doesn't harden anything.
+
                             ShizukuSettings.setDeviceHardeningEnabled(true)
                             notifyChanged()
                             val appContext = context.applicationContext
@@ -302,11 +287,9 @@ class DiagnosticsDashboardPreference
                 val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
                 pm.isIgnoringBatteryOptimizations(ctx.packageName)
             } catch (_: Exception) {
-                true // default to true to not raise warnings if system query fails
+                true
             }
 
-        // getRunningServices() is deprecated in API 26+ for third-party apps but remains
-        // functional for querying the caller's OWN services — exactly what we need here.
         @Suppress("DEPRECATION")
         private fun isAutomationServiceRunning(ctx: Context): Boolean =
             try {
@@ -316,7 +299,7 @@ class DiagnosticsDashboardPreference
                         it.service.className.endsWith("AutomationService")
                 } == true
             } catch (e: Exception) {
-                true // default to "running" to suppress false warnings
+                true
             }
 
         private data class WarningItem(
