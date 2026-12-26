@@ -1,52 +1,35 @@
-/*
- * This file is auto-generated.  DO NOT MODIFY.
- * Using: aidl -p/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/framework.aidl -o/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/out_aidl -I/storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl /storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl/af/shizuku/server/IOverlayManagerPlus.aidl
- *
- * DO NOT CHECK THIS FILE INTO A CODE TREE (e.g. git, etc..).
- * ALWAYS GENERATE THIS FILE FROM UPDATED AIDL COMPILER
- * AS A BUILD INTERMEDIATE ONLY. THIS IS NOT SOURCE CODE.
- */
 package af.shizuku.server;
 public interface IOverlayManagerPlus extends android.os.IInterface
 {
-  /** Default implementation for IOverlayManagerPlus. */
+
   public static class Default implements af.shizuku.server.IOverlayManagerPlus
   {
-    /** Enable or disable a specific system overlay. */
+
     @Override public boolean setOverlayEnabled(java.lang.String packageName, boolean enabled) throws android.os.RemoteException
     {
       return false;
     }
-    /** Change the priority of an overlay. */
+
     @Override public boolean setHighestPriority(java.lang.String packageName) throws android.os.RemoteException
     {
       return false;
     }
-    /** List all installed overlays and their states. */
+
     @Override public java.util.List<java.lang.String> getAllOverlays() throws android.os.RemoteException
     {
       return null;
     }
-    /** Inject a dynamic resource overlay (Android 12+). */
+
     @Override public boolean injectResourceOverlay(java.lang.String targetPackage, java.lang.String resourceName, int type, java.lang.String value) throws android.os.RemoteException
     {
       return false;
     }
-    /** [Ghost Bridge] Prepares an OverlayFS shadow mount for rootless system modification simulation. */
+
     @Override public boolean prepareShadowMount(java.lang.String callingPackage, java.lang.String partition) throws android.os.RemoteException
     {
       return false;
     }
-    /**
-     * [Samsung One UI 7+] Write `current_sec_active_themepackage` to the system settings table.
-     * 
-     * On One UI 7+ (Android 15 / API 35+) Samsung shows a mandatory setup wizard the first time
-     * a theme package is activated. Writing this setting before (or right after) enabling overlays
-     * bypasses that flow entirely. Pass the overlay/theme package name that is being activated, or
-     * pass null / empty string to clear the setting and reset to the default state.
-     * 
-     * No-op (returns true) on non-Samsung devices.
-     */
+
     @Override public boolean setActiveThemePackage(java.lang.String packageName) throws android.os.RemoteException
     {
       return false;
@@ -56,19 +39,16 @@ public interface IOverlayManagerPlus extends android.os.IInterface
       return null;
     }
   }
-  /** Local-side IPC implementation stub class. */
+
   public static abstract class Stub extends android.os.Binder implements af.shizuku.server.IOverlayManagerPlus
   {
-    /** Construct the stub and attach it to the interface. */
+
     @SuppressWarnings("this-escape")
     public Stub()
     {
       this.attachInterface(this, DESCRIPTOR);
     }
-    /**
-     * Cast an IBinder object into an af.shizuku.server.IOverlayManagerPlus interface,
-     * generating a proxy if needed.
-     */
+
     public static af.shizuku.server.IOverlayManagerPlus asInterface(android.os.IBinder obj)
     {
       if ((obj==null)) {
@@ -180,7 +160,7 @@ public interface IOverlayManagerPlus extends android.os.IInterface
       {
         return DESCRIPTOR;
       }
-      /** Enable or disable a specific system overlay. */
+
       @Override public boolean setOverlayEnabled(java.lang.String packageName, boolean enabled) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -200,7 +180,7 @@ public interface IOverlayManagerPlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Change the priority of an overlay. */
+
       @Override public boolean setHighestPriority(java.lang.String packageName) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -219,7 +199,7 @@ public interface IOverlayManagerPlus extends android.os.IInterface
         }
         return _result;
       }
-      /** List all installed overlays and their states. */
+
       @Override public java.util.List<java.lang.String> getAllOverlays() throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -237,7 +217,7 @@ public interface IOverlayManagerPlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Inject a dynamic resource overlay (Android 12+). */
+
       @Override public boolean injectResourceOverlay(java.lang.String targetPackage, java.lang.String resourceName, int type, java.lang.String value) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -259,7 +239,7 @@ public interface IOverlayManagerPlus extends android.os.IInterface
         }
         return _result;
       }
-      /** [Ghost Bridge] Prepares an OverlayFS shadow mount for rootless system modification simulation. */
+
       @Override public boolean prepareShadowMount(java.lang.String callingPackage, java.lang.String partition) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -279,16 +259,7 @@ public interface IOverlayManagerPlus extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * [Samsung One UI 7+] Write `current_sec_active_themepackage` to the system settings table.
-       * 
-       * On One UI 7+ (Android 15 / API 35+) Samsung shows a mandatory setup wizard the first time
-       * a theme package is activated. Writing this setting before (or right after) enabling overlays
-       * bypasses that flow entirely. Pass the overlay/theme package name that is being activated, or
-       * pass null / empty string to clear the setting and reset to the default state.
-       * 
-       * No-op (returns true) on non-Samsung devices.
-       */
+
       @Override public boolean setActiveThemePackage(java.lang.String packageName) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -315,27 +286,18 @@ public interface IOverlayManagerPlus extends android.os.IInterface
     static final int TRANSACTION_prepareShadowMount = (android.os.IBinder.FIRST_CALL_TRANSACTION + 4);
     static final int TRANSACTION_setActiveThemePackage = (android.os.IBinder.FIRST_CALL_TRANSACTION + 5);
   }
-  /** @hide */
+
   public static final java.lang.String DESCRIPTOR = "af.shizuku.server.IOverlayManagerPlus";
-  /** Enable or disable a specific system overlay. */
+
   public boolean setOverlayEnabled(java.lang.String packageName, boolean enabled) throws android.os.RemoteException;
-  /** Change the priority of an overlay. */
+
   public boolean setHighestPriority(java.lang.String packageName) throws android.os.RemoteException;
-  /** List all installed overlays and their states. */
+
   public java.util.List<java.lang.String> getAllOverlays() throws android.os.RemoteException;
-  /** Inject a dynamic resource overlay (Android 12+). */
+
   public boolean injectResourceOverlay(java.lang.String targetPackage, java.lang.String resourceName, int type, java.lang.String value) throws android.os.RemoteException;
-  /** [Ghost Bridge] Prepares an OverlayFS shadow mount for rootless system modification simulation. */
+
   public boolean prepareShadowMount(java.lang.String callingPackage, java.lang.String partition) throws android.os.RemoteException;
-  /**
-   * [Samsung One UI 7+] Write `current_sec_active_themepackage` to the system settings table.
-   * 
-   * On One UI 7+ (Android 15 / API 35+) Samsung shows a mandatory setup wizard the first time
-   * a theme package is activated. Writing this setting before (or right after) enabling overlays
-   * bypasses that flow entirely. Pass the overlay/theme package name that is being activated, or
-   * pass null / empty string to clear the setting and reset to the default state.
-   * 
-   * No-op (returns true) on non-Samsung devices.
-   */
+
   public boolean setActiveThemePackage(java.lang.String packageName) throws android.os.RemoteException;
 }
