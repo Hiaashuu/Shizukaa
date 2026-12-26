@@ -10,7 +10,6 @@ import com.google.android.material.color.MaterialColors
 import rikka.recyclerview.BaseViewHolder
 import rikka.recyclerview.BaseViewHolder.Creator
 
-/** One of the two group labels in the All apps list. */
 data class AppSection(
     val allowed: Boolean,
     val count: Int,
@@ -22,7 +21,7 @@ class SectionHeaderViewHolder(
     override fun onBind() {
         val res = if (data.allowed) R.string.app_management_section_allowed else R.string.app_management_section_not_allowed
         binding.root.text = itemView.context.getString(res, data.count)
-        // Allowed reads in the accent colour, Not allowed stays muted; the dot carries the same colour.
+
         val color =
             MaterialColors.getColor(
                 binding.root,
