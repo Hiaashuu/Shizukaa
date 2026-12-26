@@ -4,10 +4,7 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- The stock Shizuku permission's icon in Android's permission screens: the same traced
-         cat-and-hexagon silhouette as ic_notification_icon, without the "+" badge, since this is
-         the compatibility permission stock Shizuku apps request. The hexagon's top-right vertex
-         (19.42,4.12) is redrawn where the badge's knockout used to cut a notch into it. White fill: Settings tints it. -->
+
     <path
         android:fillColor="@android:color/white"
         android:fillType="evenOdd"
