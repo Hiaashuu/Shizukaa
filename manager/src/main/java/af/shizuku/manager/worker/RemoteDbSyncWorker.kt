@@ -29,20 +29,17 @@ class RemoteDbSyncWorker(
         private const val CONNECT_TIMEOUT_MS = 8_000
         private const val READ_TIMEOUT_MS = 12_000
 
-        // Only re-fetch if the cached data is older than 20 hours
         private const val MIN_REFRESH_INTERVAL_MS = 20 * 60 * 60 * 1_000L
 
-        /** Tests only: replaces the network fetch. Null uses the real one. */
         @androidx.annotation.VisibleForTesting
         internal var fetchForTesting: ((String) -> String?)? = null
 
         sealed interface SyncResult {
-            /** A newer revision was applied and [apps] apps' info changed. */
+
             data class Updated(
                 val apps: Int,
             ) : SyncResult
 
-            /** Nothing newer than what's installed. */
             data object UpToDate : SyncResult
 
             data class Failed(
@@ -50,7 +47,6 @@ class RemoteDbSyncWorker(
             ) : SyncResult
         }
 
-        /** Fetches and applies the remote app database. Shared by the daily job and Settings' Check now. */
         suspend fun sync(): SyncResult =
             withContext(Dispatchers.IO) {
                 try {
@@ -67,7 +63,7 @@ class RemoteDbSyncWorker(
                                     Timber.w(e, "RemoteDbSync: downloaded database is invalid")
                                     return@withContext SyncResult.Failed(retry = false)
                                 }
-                            // Only remember the version once it parsed, or a bad download would 304 forever.
+
                             f.etag?.let { ShizukuSettings.setRemoteDbEtag(it) }
                             f.lastModified?.let { ShizukuSettings.setRemoteDbLastModified(it) }
                             ShizukuSettings.setLastDbUpdate(System.currentTimeMillis())
@@ -103,7 +99,7 @@ class RemoteDbSyncWorker(
                     readTimeout = READ_TIMEOUT_MS
                     setRequestProperty("User-Agent", "Shizukaa/${BuildConfig.VERSION_NAME}")
                     setRequestProperty("Accept", "application/json")
-                    // Conditional only while a download is actually in use; otherwise always take the body.
+
                     if (ShizukuSettings.getRemoteDbJson() != null) {
                         ShizukuSettings.getRemoteDbEtag()?.let { setRequestProperty("If-None-Match", it) }
                         ShizukuSettings.getRemoteDbLastModified()?.let { setRequestProperty("If-Modified-Since", it) }
