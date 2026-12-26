@@ -8,10 +8,6 @@ import android.content.Intent
 import android.os.Bundle
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
-/**
- * com.twofortyfouram.locale.intent.action.EDIT_CONDITION handler. Only one condition exists
- * ("Shizukaa service is running"), so this is just a confirmation dialog rather than a picker.
- */
 class LocaleConditionEditActivity : AppActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,7 +28,7 @@ class LocaleConditionEditActivity : AppActivity() {
     private fun finishWithResult() {
         val resultIntent =
             Intent().apply {
-                // No configuration options, so the bundle only needs to be non-null/present.
+
                 putExtra(EXTRA_BUNDLE, Bundle())
                 putExtra(EXTRA_STRING_BLURB, getString(R.string.automation_plugin_condition_blurb))
             }
