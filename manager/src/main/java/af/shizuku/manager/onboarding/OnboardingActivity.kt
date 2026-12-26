@@ -79,7 +79,6 @@ class OnboardingActivity : AppActivity() {
         private const val STATE_START_FAILED = "onboarding_start_failed"
     }
 
-    /** What the setup page's main card shows, picked from the phone's state in [computeSetupUi]. */
     private enum class SetupUi {
         RUNNING,
         STARTING,
@@ -92,7 +91,6 @@ class OnboardingActivity : AppActivity() {
         PAIRED,
     }
 
-    /** The way a start was tried from this screen, so Try again repeats it. */
     private enum class StartMethod { NONE, ROOT, WIRELESS }
 
     enum class PageType {
@@ -122,15 +120,12 @@ class OnboardingActivity : AppActivity() {
         }
     }
 
-    // Setup page live refs
     private var setupStatusRunning: View? = null
     private var setupPage: PageOnboardingSetupBinding? = null
 
-    // Only a start seen on this screen moves on by itself, and only once.
     private var lastSeenRunning = false
     private var autoAdvanced = false
 
-    // Started while the Starter or pairing screen was in front: play the success on return.
     private var pendingSetupSuccess = false
     private val advanceFromSetup =
         Runnable {
@@ -142,11 +137,9 @@ class OnboardingActivity : AppActivity() {
 
     private var pendingPairLaunch: Boolean = false
 
-    // A start made from this screen, and whether it ended without the service running.
     private var startMethod = StartMethod.NONE
     private var startFailed = false
 
-    // Set by a start, cleared by any other trip away, so only leaving for the Starter counts.
     private var startPending = false
     private var awayDuringStart = false
     private var renderedUi: SetupUi? = null
@@ -199,7 +192,7 @@ class OnboardingActivity : AppActivity() {
                     candidate.isFile &&
                     candidate.length() > 10 &&
                     !UpdateInstaller.wasRestored(this, candidate) &&
-                    // The reinstall copy is this install's own snapshot once the check ran.
+
                     !(candidate == UpdateInstaller.reinstallBackupFile(this) && SettingsBackupManager.isRestoreChecked()) &&
                     !SettingsBackupManager.matchesCurrent(this, candidate.readText())
                 ) {
@@ -250,12 +243,11 @@ class OnboardingActivity : AppActivity() {
         binding.pager.adapter = onboardingAdapter
         binding.pager.offscreenPageLimit = pages.size
 
-        // Back on the page the user was on before a rotation or a trip through low memory.
         val restoredPage = savedInstanceState?.getInt(STATE_PAGE, 0)?.coerceIn(0, pages.size - 1) ?: 0
         if (restoredPage > 0) binding.pager.setCurrentItem(restoredPage, false)
 
         setupDots(restoredPage)
-        // One page needs no position dots.
+
         binding.dotsContainer.visibility = if (pages.size > 1) View.VISIBLE else View.GONE
 
         binding.pager.registerOnPageChangeCallback(
@@ -281,7 +273,6 @@ class OnboardingActivity : AppActivity() {
 
         binding.btnSkip.setOnClickListener { completeOnboarding() }
 
-        // Back steps to the previous page; only the first page leaves.
         onBackPressedDispatcher.addCallback(
             this,
             object : OnBackPressedCallback(true) {
@@ -299,7 +290,6 @@ class OnboardingActivity : AppActivity() {
 
         updateButtons(binding.pager.currentItem)
 
-        // Running already when the tour opened is not a start the user just made.
         lastSeenRunning = ShizukuStateMachine.get() == ShizukuStateMachine.State.RUNNING
         lastState = ShizukuStateMachine.get()
         ShizukuStateMachine.addListener(stateListener)
@@ -317,7 +307,7 @@ class OnboardingActivity : AppActivity() {
 
     override fun onStart() {
         super.onStart()
-        // Wi-Fi coming and going changes which setup card is the right one.
+
         if (networkCallback == null && pages.contains(PageType.SETUP)) {
             val cm = getSystemService(ConnectivityManager::class.java) ?: return
             val callback =
@@ -348,7 +338,7 @@ class OnboardingActivity : AppActivity() {
 
     override fun onPause() {
         super.onPause()
-        // The Starter screen is in front now; what state we come back to decides if it worked.
+
         if (startPending) {
             startPending = false
             awayDuringStart = true
@@ -361,12 +351,12 @@ class OnboardingActivity : AppActivity() {
 
     override fun onResume() {
         super.onResume()
-        // Coming back from the pairing screen: Pair may now be done.
+
         refreshWadbButtons()
         val state = ShizukuStateMachine.get()
         if (awayDuringStart) {
             awayDuringStart = false
-            // Back from the Starter and still not up: that start didn't work.
+
             if (state != ShizukuStateMachine.State.RUNNING && state != ShizukuStateMachine.State.STARTING) startFailed = true
         }
         if (pendingSetupSuccess) {
@@ -382,20 +372,15 @@ class OnboardingActivity : AppActivity() {
         super.onDestroy()
     }
 
-    /**
-     * Nothing stores "paired" as such, so this goes by what only a pairing (or TCP mode) allows:
-     * a port saved after a successful ADB connect, a TCP port, or a server already running.
-     */
     private fun hasAdbPairing(): Boolean =
         ShizukuSettings.getLastPort() > 0 ||
             EnvironmentUtils.getAdbTcpPort() > 0 ||
             ShizukuStateMachine.get() == ShizukuStateMachine.State.RUNNING
 
-    /** Pair is the filled button until this device has a pairing, then Start takes its place. */
     private fun refreshWadbButtons() {
         val page = setupPage ?: return
         if (page.cardWadb.visibility != View.VISIBLE) return
-        // Before Android 11 there is no pairing step, so Start is the only action.
+
         val tls = EnvironmentUtils.isTlsSupported()
         val needsPair = tls && !hasAdbPairing()
         val start = View.OnClickListener { startWireless() }
@@ -418,7 +403,7 @@ class OnboardingActivity : AppActivity() {
         lastState = state
         when (state) {
             ShizukuStateMachine.State.RUNNING -> {
-                // That start worked; a later stop isn't a failed start from here.
+
                 startFailed = false
                 startMethod = StartMethod.NONE
             }
@@ -447,7 +432,7 @@ class OnboardingActivity : AppActivity() {
             val setupIdx = pages.indexOf(PageType.SETUP)
             val onSetupPage = setupIdx >= 0 && binding.pager.currentItem == setupIdx
             if (onSetupPage && !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                // Hidden behind another screen: keep the row hidden so it can play on return.
+
                 pendingSetupSuccess = true
                 status.visibility = View.GONE
                 return
@@ -455,37 +440,35 @@ class OnboardingActivity : AppActivity() {
             if (onSetupPage) {
                 playSetupSuccess()
             } else {
-                // Off screen it just appears; no buzz for a page the user isn't looking at.
+
                 showSetupSuccess(status, animate = false)
             }
         } else if (!pendingSetupSuccess && status.visibility != View.VISIBLE) {
-            // Already running: show it and let the user tap Next.
+
             showSetupSuccess(status, animate = false)
         }
     }
 
-    /** Developer options as far as an app can tell; a hidden value counts as on. */
     private fun isDeveloperOptionsOn(): Boolean =
         try {
             Settings.Global.getInt(contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) > 0 ||
                 Settings.Global.getInt(contentResolver, Settings.Global.ADB_ENABLED, 0) > 0 ||
-                // Android 17 reads these as 0 for apps, so 0 says nothing there.
+
                 Build.VERSION.SDK_INT >= 37
         } catch (_: Exception) {
             true
         }
 
-    /** Picks the one card that fits this phone right now, most pressing first. */
     private fun computeSetupUi(state: ShizukuStateMachine.State): SetupUi {
         if (state == ShizukuStateMachine.State.RUNNING) {
-            // Started behind the Starter screen: keep "Starting" up until the success plays on return.
+
             return if (pendingSetupSuccess) SetupUi.STARTING else SetupUi.RUNNING
         }
         if (state == ShizukuStateMachine.State.STARTING) return SetupUi.STARTING
         if (startFailed) return SetupUi.FAILED
         if (EnvironmentUtils.isRooted()) return SetupUi.ROOT
         val tls = EnvironmentUtils.isTlsSupported()
-        // A TCP port (adb tcpip, or a TV) skips pairing, Wi-Fi checks and Developer options.
+
         val tcp = EnvironmentUtils.getAdbTcpPort() > 0 || ShizukuSettings.getTcpMode()
         if (!tls && !EnvironmentUtils.isTelevision() && !tcp) return SetupUi.OLD_ANDROID
         if (!tcp && !isDeveloperOptionsOn()) return SetupUi.DEV_OFF
@@ -549,10 +532,6 @@ class OnboardingActivity : AppActivity() {
         val onClick: () -> Unit,
     )
 
-    /**
-     * Draws the setup page for [computeSetupUi]: one card with an icon, a status word, a short
-     * reason and one filled action, then every other way that works on this phone, root first.
-     */
     private fun renderSetup() {
         val page = setupPage ?: return
         val ui = computeSetupUi(ShizukuStateMachine.get())
@@ -571,19 +550,17 @@ class OnboardingActivity : AppActivity() {
 
         if (changed) renderStateCard(page, ui)
 
-        // Every other way that works here; the main card's own way isn't repeated below it.
         val wadbOnCard = ui == SetupUi.NOT_PAIRED || ui == SetupUi.PAIRED || ui == SetupUi.WIFI_OFF || ui == SetupUi.DEV_OFF
         page.cardRoot.isVisible = !busy && rooted && ui != SetupUi.ROOT
         page.cardWadb.isVisible = !busy && showWadb && !wadbOnCard
         page.cardAdb.isVisible = !busy && ui != SetupUi.OLD_ANDROID
         page.textOtherWays.isVisible = page.cardRoot.isVisible || page.cardWadb.isVisible || page.cardAdb.isVisible
         refreshWadbButtons()
-        // Read changes out only from now on, not the first fill while the page may be off screen.
+
         ViewCompat.setAccessibilityLiveRegion(page.cardState, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE)
         ViewCompat.setAccessibilityLiveRegion(page.statusRunning, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE)
     }
 
-    /** The main card's icon, word, text and buttons; only redrawn when its state changes. */
     private fun renderStateCard(
         page: PageOnboardingSetupBinding,
         ui: SetupUi,
@@ -664,7 +641,6 @@ class OnboardingActivity : AppActivity() {
             }
         }
 
-        // The icon tile: red only for a failed start, and always next to a word.
         val failed = ui == SetupUi.FAILED
         page.stateIcon.setImageResource(icon)
         page.stateIcon.backgroundTintList =
@@ -706,10 +682,6 @@ class OnboardingActivity : AppActivity() {
 
     private val savedRowParams = java.util.WeakHashMap<View, IntArray>()
 
-    /**
-     * Keeps a row of buttons inside the screen: side by side while they fit, stacked full width
-     * when they don't (large font sizes, long translations, narrow windows).
-     */
     private fun fitButtonRow(row: LinearLayout) {
         val gap = dpToPx(8)
         val children = (0 until row.childCount).map { row.getChildAt(it) }
@@ -761,7 +733,6 @@ class OnboardingActivity : AppActivity() {
         }
     }
 
-    /** Success on the visible setup page: animate, then move on once. */
     private fun playSetupSuccess() {
         val status = setupStatusRunning ?: return
         showSetupSuccess(status, animate = true)
@@ -773,7 +744,6 @@ class OnboardingActivity : AppActivity() {
         }
     }
 
-    /** The "it worked" row: the check scales in with a success haptic, or just appears. */
     private fun showSetupSuccess(
         status: View,
         animate: Boolean,
@@ -796,7 +766,7 @@ class OnboardingActivity : AppActivity() {
             .alpha(1f)
             .setDuration(duration)
             .start()
-        // The check springs in (it may overshoot); the fade above never does.
+
         icon?.scaleX = 0.4f
         icon?.scaleY = 0.4f
         icon?.springTo(SpringAnimation.SCALE_X, 1f, com.google.android.material.R.attr.motionSpringFastSpatial)
@@ -819,7 +789,7 @@ class OnboardingActivity : AppActivity() {
                     val lp = LinearLayout.LayoutParams(w, heightPx)
                     lp.setMargins(marginPx, 0, marginPx, 0)
                     layoutParams = lp
-                    // The row reads as one "Page X of N"; single dots say nothing.
+
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                     background =
                         GradientDrawable().apply {
@@ -880,23 +850,18 @@ class OnboardingActivity : AppActivity() {
     }
 
     private fun updateButtons(position: Int) {
-        // The setup page has its own "later" button; a global Skip beside it also skipped the Doctor choice.
+
         val canSkip = position < pages.size - 1 && pages.getOrNull(position) != PageType.SETUP
         binding.btnSkip.visibility = if (canSkip) View.VISIBLE else View.INVISIBLE
         binding.btnNext.text =
             when {
                 position < pages.size - 1 -> getString(R.string.onboarding_next)
-                // The single What's New page: one button, named for where it goes.
+
                 pages.size == 1 -> getString(R.string.onboarding_returning_action_jump)
                 else -> getString(R.string.onboarding_get_started)
             }
     }
 
-    /**
-     * The user chose to restore: apply everything now (theme, language, boot start, icon, Plus
-     * features), ask about privileged settings the backup would switch on, then go home. No
-     * restart needed.
-     */
     private fun onBackupRestored(file: File?) {
         if (file != null) UpdateInstaller.consumeBackup(this, file)
         SettingsBackupManager.markRestoreChecked()
@@ -935,8 +900,7 @@ class OnboardingActivity : AppActivity() {
     private fun completeOnboarding() {
         if (completed) return
         completed = true
-        // Restoring was offered on the welcome page; from here on this install's own settings
-        // are what the reinstall copy keeps.
+
         SettingsBackupManager.markRestoreChecked()
         ShizukuSettings.setOnboardingSeen()
         ShizukuSettings.setOnboardingV2Seen()
@@ -947,7 +911,7 @@ class OnboardingActivity : AppActivity() {
                 af.shizuku.manager.BuildConfig.VERSION_CODE
             }
         ShizukuSettings.setLastSeenOnboardingVersion(currentCode)
-        // A new install has nothing to catch up on: What's New starts with the next update.
+
         ShizukuSettings.setLastSeenChangelogVersion(currentCode)
         if (isTaskRoot || !isNewFeaturesOnly) {
             startActivity(Intent(this, MainActivity::class.java))
@@ -958,8 +922,6 @@ class OnboardingActivity : AppActivity() {
     private fun resolveThemeColor(attr: Int): Int = themeColor(attr)
 
     private fun dpToPx(dp: Int) = (dp * resources.displayMetrics.density).toInt()
-
-    // ---- Adapter ----
 
     inner class OnboardingPagerAdapter : RecyclerView.Adapter<OnboardingPageViewHolder>() {
         override fun getItemCount() = pages.size
@@ -997,7 +959,6 @@ class OnboardingActivity : AppActivity() {
             binding.btnRestoreBackup.applySpringTouch()
             binding.btnPickBackupFile.applySpringTouch()
 
-            // New installs start on the Shizuku palette; this is where they can pick the phone's colours instead.
             binding.toggleColors.check(if (ThemeHelper.isUsingSystemColor()) R.id.btn_colors_system else R.id.btn_colors_shizuku)
             binding.toggleColors.addOnButtonCheckedListener { _, id, checked ->
                 if (!checked) return@addOnButtonCheckedListener
@@ -1018,8 +979,7 @@ class OnboardingActivity : AppActivity() {
                     lifecycleScope.launch {
                         try {
                             val json = withContext(Dispatchers.IO) { foundBackup.readText() }
-                            // A copy in public Downloads may have been written by another app: hold
-                            // its privileged settings back so they ask, as for a picked file.
+
                             val trusted = UpdateInstaller.isTrustedBackupLocation(this@OnboardingActivity, foundBackup)
                             if (SettingsBackupManager.importAndCommit(this@OnboardingActivity, json, trustPrivileged = trusted)) {
                                 onBackupRestored(foundBackup)
@@ -1059,10 +1019,9 @@ class OnboardingActivity : AppActivity() {
                 HapticUtils.tap(it)
                 completeOnboarding()
             }
-            // The bottom bar already has this button when this is the only page.
+
             binding.btnJumpToApp.visibility = if (pages.size == 1) View.GONE else View.VISIBLE
 
-            // Each card opens the settings group it talks about (scrolled to and highlighted).
             fun openSettingsSection(key: String) {
                 try {
                     startActivity(
@@ -1115,7 +1074,6 @@ class OnboardingActivity : AppActivity() {
             binding.btnRootStart.setOnClickListener { startWithRoot() }
             binding.btnAdbCommand.setOnClickListener { showAdbCommandDialog() }
 
-            // Interactive touch springs
             binding.btnStatePrimary.applySpringTouch()
             binding.btnStateSecondary.applySpringTouch()
             binding.btnStateTertiary.applySpringTouch()
@@ -1126,7 +1084,6 @@ class OnboardingActivity : AppActivity() {
             binding.btnAdbCommand.applySpringTouch()
             binding.btnSetupLater.applySpringTouch()
 
-            // Skip
             binding.btnSetupLater.setOnClickListener {
                 val setupIdx = pages.indexOf(PageType.SETUP)
                 if (setupIdx >= 0 && setupIdx + 1 < pages.size) {
@@ -1134,7 +1091,6 @@ class OnboardingActivity : AppActivity() {
                 }
             }
 
-            // Apply current state immediately
             updateSetupPageState(ShizukuStateMachine.get())
         }
 
@@ -1143,7 +1099,6 @@ class OnboardingActivity : AppActivity() {
             binding.previewNotificationApp.text =
                 getString(R.string.onboarding_v2_preview_notification_header, getString(R.string.app_name))
 
-            // The whole row is the switch, for touch and for screen readers.
             fun linkRow(
                 row: View,
                 switch: CompoundButton,
@@ -1167,7 +1122,6 @@ class OnboardingActivity : AppActivity() {
             linkRow(binding.rowNetworkGuard, binding.switchNetworkGuard)
             linkRow(binding.rowWatchdog, binding.switchWatchdog)
 
-            // Four labels side by side don't fit at very large font sizes: stack them.
             if (resources.configuration.fontScale >= 1.6f) {
                 binding.assistantLevelGroup.orientation = LinearLayout.VERTICAL
                 for (i in 0 until binding.assistantLevelGroup.childCount) {
@@ -1184,7 +1138,7 @@ class OnboardingActivity : AppActivity() {
                 CompoundButton.OnCheckedChangeListener { view, checked ->
                     if (checked) HapticUtils.toggleOn(view) else HapticUtils.toggleOff(view)
                     val edit = ShizukuSettings.getPreferences()?.edit() ?: return@OnCheckedChangeListener
-                    // Turning it on must not replace a mode the user already chose (trusted networks).
+
                     if (!checked) {
                         edit.putString(NetworkTrust.KEY_MODE, NetworkTrust.MODE_OFF)
                     } else if (NetworkTrust.mode() == NetworkTrust.MODE_OFF) {
@@ -1198,13 +1152,12 @@ class OnboardingActivity : AppActivity() {
                     ShizukuSettings.setWatchdog(this@OnboardingActivity, checked)
                 }
 
-            // Show what is stored without firing the listeners (they would write it back).
             fun syncSwitches() {
                 binding.switchNetworkGuard.setOnCheckedChangeListener(null)
                 binding.switchNetworkGuard.isChecked = NetworkTrust.mode() != NetworkTrust.MODE_OFF
                 binding.switchNetworkGuard.setOnCheckedChangeListener(networkListener)
                 binding.switchWatchdog.setOnCheckedChangeListener(null)
-                // A new install's Watchdog turns on with its first server start, so show that.
+
                 binding.switchWatchdog.isChecked = ShizukuSettings.getWatchdog() || ShizukuSettings.isWatchdogDefaultPending()
                 binding.switchWatchdog.setOnCheckedChangeListener(watchdogListener)
             }
@@ -1226,7 +1179,6 @@ class OnboardingActivity : AppActivity() {
                     AssistantLevel.ACTIVE to R.string.onboarding_assistant_desc_active,
                 )
 
-            // A stand-in for what each level shows; nothing in it is live.
             fun showPreview(
                 level: AssistantLevel,
                 animate: Boolean,
@@ -1247,7 +1199,7 @@ class OnboardingActivity : AppActivity() {
                             },
                         )
                 }
-                // A cancelled fade skips its end action; the new one below applies this level.
+
                 preview.animate().cancel()
                 val duration = ShizukuSettings.scaledAnimationDuration(200)
                 if (!animate || duration <= 0L) {
@@ -1276,7 +1228,6 @@ class OnboardingActivity : AppActivity() {
                     }.start()
             }
 
-            // Someone who set the switches one by one keeps them until they pick a level here.
             val startLevel = AssistantLevel.current(prefs).takeIf { it != AssistantLevel.CUSTOM } ?: AssistantLevel.BALANCED
             binding.assistantLevelDesc.setText(levelDescs.getValue(startLevel))
             showPreview(startLevel, animate = false)
@@ -1285,7 +1236,7 @@ class OnboardingActivity : AppActivity() {
                 if (!checked) return@addOnButtonCheckedListener
                 val level = levelButtons.entries.first { it.value.id == id }.key
                 HapticUtils.segmentTick(group)
-                // Announce the new level's description, not the first fill on bind.
+
                 ViewCompat.setAccessibilityLiveRegion(binding.assistantLevelDesc, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE)
                 level.apply(prefs)
                 binding.assistantLevelDesc.setText(levelDescs.getValue(level))
