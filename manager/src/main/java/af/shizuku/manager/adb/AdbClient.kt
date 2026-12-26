@@ -34,8 +34,7 @@ class AdbClient(
     private val host: String,
     private val port: Int,
     private val key: AdbKey,
-    /** Called once, right after the public key was offered to adbd and the connection starts
-     *  waiting for the user to accept the "Allow USB debugging?" dialog. */
+
     private val onAuthorizationPending: (() -> Unit)? = null,
 ) : Closeable {
     @Volatile
@@ -58,7 +57,7 @@ class AdbClient(
 
     fun connect() {
         require(port in 1..65535) { "port out of range: $port" }
-        useTls = false // Reset TLS state for each connection attempt
+        useTls = false
         val s = Socket()
         socket = s
         val address = InetSocketAddress(host, port)
@@ -66,7 +65,7 @@ class AdbClient(
         try {
             s.connect(address, 5000)
             s.tcpNoDelay = true
-            s.soTimeout = 15000 // 15 seconds read timeout to prevent infinite hangs
+            s.soTimeout = 15000
             s.keepAlive = true
 
             val pin = DataInputStream(s.getInputStream())
@@ -111,59 +110,31 @@ class AdbClient(
         }
     }
 
-    /**
-     * adbd answers an offered public key only when the user accepts its dialog: a denied dialog
-     * gets no reply at all and leaves the connection open and unauthorised (AOSP adbd_auth.cpp,
-     * DenyUsbDevice), so a rejection and an unanswered dialog look the same here. adbd raises one
-     * dialog per key offer and queues the rest behind the one showing. Reconnecting after the
-     * normal read timeout would therefore stack dialogs, so this holds the one connection open
-     * for [AdbAuthWait.TIMEOUT_MS] after the last offer; "Ask again" may offer the key again on it,
-     * once ([AdbAuthWait.reoffer]). Anything that goes wrong once the key has been offered (the
-     * deadline, a dropped connection, a malformed reply) surfaces as [AdbAuthTimeoutException],
-     * which callers do not retry.
-     */
     private fun offerKeyAndAwaitAuthorization(s: Socket): AdbMessage {
-        // Claim the wait slot before the key goes out: the claim is a single compare-and-set, so
-        // two connections racing past their callers' advisory isWaiting() checks cannot both
-        // offer a key and stack two dialogs. The loser aborts without adbd ever seeing its key.
-        // Everything constructed after the CAS lives inside the try, so the slot cannot leak if
-        // setup (e.g. the Timer's thread creation) fails: end() runs on every post-claim path.
+
         val deadlineHit = AtomicBoolean(false)
         if (!AdbAuthWait.tryBegin()) {
             throw AdbAuthPendingException("another start is already waiting for the adbd authorisation dialog")
         }
         var deadline: Timer? = null
         val timeoutMs = AdbAuthWait.timeoutMs
-        // Offers and the end of the wait take this lock, so once this thread has read adbd's reply
-        // no re-offer ("Ask again") is written. That narrows, but cannot close, the window in which
-        // a key is offered on a connection adbd has just accepted (its A_CNXN may already be on the
-        // wire), which raises a stray dialog.
+
         val offerLock = Any()
         var settled = false
-        // When the wait ends, as System.nanoTime(); each offer moves it. Whether it has passed is
-        // decided once, under this lock rather than offerLock (which a stuck write may hold while
-        // the deadline must still close the socket): a deadline task already running when the key
-        // is offered again then cannot close the renewed wait, and no key goes out once it has.
+
         val deadlineLock = Any()
         var deadlineAt = 0L
         var expired = false
         try {
             Timber.tag(TAG).i("Waiting up to %d ms for the user to accept the adbd authorisation dialog", timeoutMs)
-            // A socket timeout bounds each read call, not the whole wait, so the connection (and the
-            // process-wide gate) could stay held past it. Close the socket at a
-            // deadline instead, restarted by each offer so a re-offered key gets the whole wait.
+
             val timer = Timer("adb-auth-deadline", true).also { deadline = it }
             var deadlineTask: TimerTask? = null
 
             fun offer() {
-                // Recorded before the key goes out and removed only when adbd accepts it, so every
-                // other way this wait can end (the deadline, a dropped connection, the worker being
-                // stopped or cancelled, this process dying) leaves the marker that stops unattended
-                // starts from offering the key again. Whoever offered it, worker or not. An offer
-                // that cannot be recorded is not made.
+
                 check(AdbAuthWait.markUnanswered()) { "the pending authorisation could not be recorded" }
-                // The new deadline is scheduled before the old one is cancelled and before the key
-                // goes out: a timer that cannot take it fails this offer, and the old one stands.
+
                 val task =
                     object : TimerTask() {
                         override fun run() {
@@ -183,15 +154,13 @@ class AdbClient(
                     }
                     deadlineAt = System.nanoTime() + timeoutMs * 1_000_000L
                 }
-                // For the prompt's text: when this wait now ends, as a time of day.
+
                 AdbAuthWait.deadlineArmed(timeoutMs)
                 deadlineTask?.cancel()
                 deadlineTask = task
                 write(A_AUTH, ADB_AUTH_RSAPUBLICKEY, 0, key.adbPublicKey)
             }
 
-            // The reply, read in slices of what is left of the wait: a backstop that ends it even if
-            // no deadline task runs (the timer thread died, or its wall clock jumped).
             fun awaitReply(): AdbMessage {
                 while (true) {
                     val leftMs =
@@ -206,23 +175,20 @@ class AdbClient(
                     try {
                         return read()
                     } catch (_: java.net.SocketTimeoutException) {
-                        // A re-offer may have moved the deadline; the loop checks.
+
                     }
                 }
             }
 
             synchronized(offerLock) { offer() }
             runCatching { onAuthorizationPending?.invoke() }
-            // adbd never reports a denied dialog, so "Ask again" offers the key again on this
-            // connection (AdbAuthWait.reoffer): one new dialog, on the user's tap. A wait re-offers
-            // at most once, so it lasts at most about twice the timeout.
+
             AdbAuthWait.holdReoffer {
                 synchronized(offerLock) {
                     if (settled) return@holdReoffer
                     Timber.tag(TAG).i("Offering the key again on the held connection")
                     offer()
-                    // Under the lock too: it can then never run after the wait has ended, and so
-                    // never posts a prompt for a wait that is gone.
+
                     runCatching { onAuthorizationPending?.invoke() }
                 }
             }
@@ -315,8 +281,7 @@ class AdbClient(
         val dataLength = buffer.int
         val checksum = buffer.int
         val magic = buffer.int
-        // Check the header before trusting its length: a corrupt or hostile one could ask for a
-        // 2 GB buffer. 1 MiB is adb's own MAX_PAYLOAD; we advertise far less (A_MAXDATA).
+
         if (magic != (command xor -1) || dataLength > MAX_PAYLOAD) {
             throw IllegalArgumentException("invalid adb header (command=$command, length=$dataLength)")
         }
