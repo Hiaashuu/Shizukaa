@@ -49,15 +49,10 @@ class AdbPairingTutorialActivity : AppActivity() {
     private var legacyPairingState by mutableStateOf(false)
     private var currentSpec by mutableStateOf<PairingStateSpec?>(null)
 
-    // What blocked pairing at the last render; when it clears, the search is (re)started.
     private var lastBlocker: PairingBlocker? = null
 
-    // Whether the local network request was already shown this visit: after a "don't ask again"
-    // denial it returns at once, so the button switches to App info.
     private var localNetworkAsked = false
 
-    // Developer options / Wireless debugging switched in Settings (split screen, or the user
-    // returning) re-render at once instead of waiting for the next resume.
     private val settingsObserver =
         object : ContentObserver(Handler(Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean) {
@@ -65,11 +60,8 @@ class AdbPairingTutorialActivity : AppActivity() {
             }
         }
 
-    // Only a request the user asked for (the "notification options" button) may send them to
-    // system settings on denial; the automatic request on first open must never do that.
     private var notifRequestFromUser = false
 
-    // Registered unconditionally (required before onStart); only invoked on API 33+.
     private val notifPermissionLauncher =
         registerForActivityResult(
             ActivityResultContracts.RequestPermission(),
@@ -85,7 +77,7 @@ class AdbPairingTutorialActivity : AppActivity() {
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
             ) {
-                // Permanently denied — guide user to settings
+
                 Toast.makeText(this, R.string.dialog_notif_permission_denied, Toast.LENGTH_LONG).show()
                 SettingsPage.Notifications.NotificationSettings.launch(this)
             }
@@ -101,7 +93,6 @@ class AdbPairingTutorialActivity : AppActivity() {
             return
         }
 
-        // A failure or success from an earlier visit isn't news any more: start from the top.
         if (savedInstanceState == null) {
             val phase = AdbPairingService.state.value.phase
             if (phase == AdbPairingService.Phase.FAILED || phase == AdbPairingService.Phase.PAIRED) {
@@ -119,8 +110,7 @@ class AdbPairingTutorialActivity : AppActivity() {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
-            // Ask once per visit (not on rotation). A permanent denial comes back at once with no
-            // dialog; the warning card then offers the way to settings.
+
             notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
 
@@ -174,8 +164,6 @@ class AdbPairingTutorialActivity : AppActivity() {
         renderPairingState(AdbPairingService.state.value)
     }
 
-    // Before a pairing dialog is found, the first thing in the way wins; once one is open (or a
-    // code was sent) the pairing itself is what matters.
     private fun specFor(state: AdbPairingService.State): PairingStateSpec {
         val phase = state.phase
         val waiting =
@@ -184,7 +172,7 @@ class AdbPairingTutorialActivity : AppActivity() {
                 (phase == AdbPairingService.Phase.FAILED && state.reason == AdbPairingService.Reason.TIMED_OUT)
         val blocker = if (waiting) PairingPreflight.check(this) else null
         if (lastBlocker != null && blocker == null && waiting && phase != AdbPairingService.Phase.SEARCHING) {
-            // The user fixed what was in the way; start waiting for the pairing dialog again.
+
             window?.decorView?.post { if (!isFinishing) startPairingService() }
         }
         lastBlocker = blocker
@@ -218,7 +206,7 @@ class AdbPairingTutorialActivity : AppActivity() {
                     PairingTone.NEEDS_YOU,
                     R.string.pairing_v2_found_title,
                     if (legacy) R.string.pairing_v2_found_text_legacy else R.string.pairing_v2_found_text,
-                    // Side by side with Settings, the code can go straight into the in-app dialog.
+
                     primary =
                         if (isInMultiWindowMode) PairingAction(R.string.pairing_v2_action_enter_here) { openCodeDialog() } else null,
                     secondary =
@@ -390,15 +378,12 @@ class AdbPairingTutorialActivity : AppActivity() {
         AdbPairDialogFragment().show(supportFragmentManager, null)
     }
 
-    // A failed attempt ends the service; wait for a fresh pairing dialog and send the user to it.
     private fun retryPairing() {
         AdbPairingService.setState(AdbPairingService.Phase.IDLE)
         startPairingService()
         openWirelessDebugging()
     }
 
-    // Legacy pairing: the notification opens a code dialog instead of an inline reply, for
-    // notification shades (MIUI/HyperOS and some others) that drop the reply box.
     private fun setLegacyPairing(enabled: Boolean) {
         if (ShizukuSettings.getLegacyPairing() == enabled) return
         ShizukuSettings
@@ -416,9 +401,6 @@ class AdbPairingTutorialActivity : AppActivity() {
         renderState()
     }
 
-    // Opt-in: reading the code off the Settings screen needs the pairing accessibility service.
-    // It is switched on silently when the app can (WRITE_SECURE_SETTINGS from an earlier start, or
-    // root); otherwise the shared dialog walks the user through turning it on.
     private fun enableCodeAutoFill() {
         lifecycleScope.launch {
             val enabled = withContext(Dispatchers.IO) { tryEnableAccessibilityAutomatically() }
@@ -438,14 +420,14 @@ class AdbPairingTutorialActivity : AppActivity() {
                 checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
                     PackageManager.PERMISSION_GRANTED
             if (!granted) {
-                // Show rationale then request — or just request directly if first time
+
                 notifRequestFromUser = true
                 notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 return
             }
-            // Permission is granted but notifications are blocked at the channel level
+
         }
-        // Pre-API 33 or channel-level block: open notification settings
+
         SettingsPage.Notifications.NotificationSettings.launch(this)
     }
 
@@ -481,8 +463,6 @@ class AdbPairingTutorialActivity : AppActivity() {
     override fun onResume() {
         super.onResume()
 
-        // Paired while the user was in Settings, but the server start could not be queued in the
-        // background (no WRITE_SECURE_SETTINGS yet): start it now that we are in front again.
         val state = ShizukuStateMachine.get()
         if (AdbPairingService.consumeRecentPairingNeedingStart() &&
             state != ShizukuStateMachine.State.RUNNING &&
@@ -499,7 +479,7 @@ class AdbPairingTutorialActivity : AppActivity() {
                 startPairingService()
             }
         }
-        // Wi-Fi, Wireless debugging or a permission may have changed while the user was away.
+
         renderState()
     }
 
@@ -511,13 +491,10 @@ class AdbPairingTutorialActivity : AppActivity() {
         renderState()
     }
 
-    // Android 16+ gates mDNS discovery of the pairing service behind local-network access; request
-    // it and only start pairing once the user has responded, so discovery can find the port (#317).
     private val localNetworkPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {
             renderState()
-            // Start pairing whether or not the grant succeeded; a denial just means discovery/
-            // connect fails and the service surfaces the error, rather than a silent no-op.
+
             doStartPairingService()
         }
 
