@@ -9,13 +9,6 @@ import android.util.Log
 import af.shizuku.common.util.WindowHierarchyStream
 import af.shizuku.server.IAICorePlus
 
-/**
- * Implementation of AICorePlus using Android's SurfaceControl and AI framework APIs.
- *
- * @param allowed whether the calling app may use this binder right now (see [RiskyBinderGate]).
- * @param personalData the "Personal data & device control" developer option, or the caller is the
- *     manager. Reading the screen and injecting input need it, not just the experimental flag.
- */
 class AICorePlusImpl(
     private val clientManager: ShizukuClientManager,
     private val service: ShizukuService,
@@ -24,7 +17,7 @@ class AICorePlusImpl(
 ) : IAICorePlus.Stub() {
 
     override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
-        // The stream code is inside the call range, so the per-call gate covers it too.
+
         rikka.shizuku.server.util.RiskyBinderGate.enforce(code, allowed, "AICorePlus")
         return WindowHierarchyStream.onTransact(code, data, reply, ::openHierarchyStream) ||
             super.onTransact(code, data, reply, flags)
@@ -48,11 +41,6 @@ class AICorePlusImpl(
         return true
     }
 
-    /**
-     * Reading pixels or the whole screen and injecting touches or text is the "personal data"
-     * class of access (screenshots, input), so it needs that developer option as the other
-     * binders of that class do; the manager is exempt. The experimental flag stays required.
-     */
     private fun checkScreenAndInput(): Boolean {
         if (!checkExperimental()) return false
         if (!personalData.asBoolean) {
@@ -91,9 +79,7 @@ class AICorePlusImpl(
     override fun scheduleNPULoad(taskData: Bundle?): Bundle? {
         if (!service.isPlusFeatureEnabled("ai_core_master") || !service.isPlusFeatureEnabled("npu_acceleration")) return null
         if (taskData == null) return null
-        
-        // Not implemented (#633): there is no public NPU-priority API, and this used to report
-        // success while doing nothing. Say so honestly so clients can fall back.
+
         return Bundle().apply {
             putBoolean("success", false)
             putString("reason", "not_supported")
@@ -124,7 +110,7 @@ class AICorePlusImpl(
     override fun getSystemContext(): Bundle? {
         val bundle = Bundle()
         bundle.putString("ai_core_version", "2.0")
-        bundle.putBoolean("npu_available", false) // scheduleNPULoad is not supported, so don't advertise it
+        bundle.putBoolean("npu_available", false)
         bundle.putString("android_version", android.os.Build.VERSION.RELEASE)
         bundle.putInt("sdk_int", android.os.Build.VERSION.SDK_INT)
         return bundle
@@ -136,12 +122,12 @@ class AICorePlusImpl(
     private fun injectInput(cmd: String): Boolean {
         return try {
             synchronized(this) {
-                if (inputShellProcess != null) { // If a process exists, check if it's still alive
+                if (inputShellProcess != null) {
                     try {
-                        inputShellProcess!!.exitValue() // succeeds → process has died
+                        inputShellProcess!!.exitValue()
                         inputShellProcess = null
                         inputShellWriter = null
-                    } catch (_: IllegalThreadStateException) { /* Still running */ }
+                    } catch (_: IllegalThreadStateException) {  }
                 }
                 if (inputShellProcess == null) {
                     val proc = Runtime.getRuntime().exec("sh")
@@ -183,7 +169,7 @@ class AICorePlusImpl(
     override fun simulateText(text: String?): Boolean {
         if (!checkScreenAndInput() || text == null) return false
         return try {
-            // argv exec avoids the persistent `sh` pipe so untrusted text can't break out of shell quoting
+
             automationBridge?.simulateText(text) ?: run {
                 Runtime.getRuntime().exec(arrayOf("input", "text", text)).waitFor()
                 true
@@ -193,10 +179,9 @@ class AICorePlusImpl(
         }
     }
 
-    /** Shared by the String API and the stream, so neither can skip a check the other makes. */
     private fun hierarchyAllowed(): Boolean {
         if (!service.isPlusFeatureEnabled("ai_core_master") || !service.isPlusFeatureEnabled("native_window_crawler")) return false
-        // The hierarchy carries the on-screen text, the same data as a screenshot.
+
         if (!personalData.asBoolean) {
             Log.w(TAG, "The window hierarchy needs the personal data developer option.")
             return false
@@ -204,14 +189,13 @@ class AICorePlusImpl(
         return true
     }
 
-    /** Large hierarchies go over a pipe; an empty stream means unavailable, like "" from the String API. */
     private fun openHierarchyStream(): android.os.ParcelFileDescriptor {
         if (!hierarchyAllowed()) return WindowHierarchyStream.pipe("")
         val bridge = automationBridge ?: return WindowHierarchyStream.pipe("")
         return try {
             WindowHierarchyStream.open(bridge.asBinder()) ?: WindowHierarchyStream.pipe(bridge.windowHierarchy ?: "")
         } catch (e: Exception) {
-            // The bridge rethrows its own failures (e.g. pipe creation) through readException.
+
             Log.w(TAG, "Window hierarchy stream failed", e)
             WindowHierarchyStream.pipe("")
         }
