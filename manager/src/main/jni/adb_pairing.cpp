@@ -13,8 +13,6 @@
 
 #include "logging.h"
 
-// ---------------------------------------------------------
-
 static constexpr spake2_role_t kClientRole = spake2_role_alice;
 static constexpr spake2_role_t kServerRole = spake2_role_bob;
 
@@ -141,7 +139,6 @@ static jboolean PairingContext_InitCipher(JNIEnv *env, jobject obj, jlong ptr, j
         return JNI_FALSE;
     }
 
-    // --------
     uint8_t key[kHkdfKeyLength];
     uint8_t info[] = "adb pairing_auth aes-128-gcm key";
 
@@ -249,8 +246,6 @@ static void PairingContext_Destroy(JNIEnv *env, jobject obj, jlong ptr) {
     free(ctx);
 }
 
-// ---------------------------------------------------------
-
 static jboolean AdbPairingClient_Available(JNIEnv *env, jclass clazz) {
     return JNI_TRUE;
 }
@@ -264,8 +259,6 @@ extern "C" JNIEXPORT jboolean JNICALL
 Java_af_shizuku_manager_adb_AdbPairingClient_00024Companion_available(JNIEnv *env, jobject thiz) {
     return JNI_TRUE;
 }
-
-// ---------------------------------------------------------
 
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     JNIEnv *env = nullptr;
