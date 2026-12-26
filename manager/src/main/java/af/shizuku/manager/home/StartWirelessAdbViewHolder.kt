@@ -74,9 +74,7 @@ class StartWirelessAdbViewHolder(
                         sysPropPort in 1..65535 -> sysPropPort
                         else -> -1
                     }
-                // If the port is confirmed active or TLS-discovered, start immediately; otherwise
-                // open the discovery dialog so mDNS can resolve the current port instead of
-                // connecting to a stale cached port.
+
                 if (validTcpPort > 0) {
                     val intent =
                         android.content.Intent(context, StarterActivity::class.java).apply {
@@ -87,8 +85,7 @@ class StartWirelessAdbViewHolder(
                 } else {
                     val fm = (context as? androidx.fragment.app.FragmentActivity)?.supportFragmentManager
                     if (fm != null) {
-                        // The port probe above suspends; the activity may have been stopped or
-                        // destroyed meanwhile, and show() would throw IllegalStateException.
+
                         if (!fm.isStateSaved && !fm.isDestroyed) AdbDialogFragment().show(fm)
                     } else {
                         val lastPort = ShizukuSettings.getLastPort()
@@ -144,8 +141,6 @@ class StartWirelessAdbViewHolder(
                 val tcpMode = ShizukuSettings.getTcpMode()
                 val lastPort = ShizukuSettings.getLastPort()
 
-                // Fast active probe on loopback (127.0.0.1:5555, lastPort, etc.)
-                // This enables 1-tap start on 5G/cellular without Wi-Fi when TCP mode is active.
                 val activeLoopbackPort =
                     af.shizuku.manager.adb.AdbPortProber
                         .findActiveLoopbackPort(context)
@@ -157,22 +152,16 @@ class StartWirelessAdbViewHolder(
                         discoveredPort in 1..65535 -> discoveredPort
                         else -> -1
                     }
-                // ADB_ENABLED reads 0 on Android 17 (redacted) or when the write above was refused, yet
-                // wireless debugging can still be on. Only block when nothing indicates it is usable.
+
                 val wirelessDebuggingOn =
                     runCatching { Settings.Global.getInt(context.contentResolver, "adb_wifi_enabled", 0) != 0 }.getOrDefault(false)
-                // Turn USB debugging on only when nothing else reaches adbd, and only if the user allows
-                // it. Doing it on every start switched it back on for users who keep it off for apps
-                // that refuse to run with it.
-                // Reads the raw setting, not isAdbEnabled(), so Android 17's redacted 0 still gets the write.
-                // Off the main thread so the shell fallback (Android 17) lands before the check below.
+
                 val autoEnableUsb =
                     af.shizuku.manager.ShizukuSettings
                         .getAutoEnableUsbDebugging()
                 val usbDebuggingOff =
                     runCatching { Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 0 }.getOrDefault(true)
-                // Android 17 reads both debugging settings as 0 even when on, so the check can't tell;
-                // the wireless dialog turns wireless debugging on there instead.
+
                 if (autoEnableUsb &&
                     Build.VERSION.SDK_INT < 37 &&
                     canWriteSecure &&
@@ -186,8 +175,7 @@ class StartWirelessAdbViewHolder(
                             .putGlobalSafely(context, Settings.Global.ADB_ENABLED, 1)
                     }
                 }
-                // With the toggle off on Android 11+, the wireless dialog turns on wireless debugging
-                // itself, so USB debugging is not required there.
+
                 val usbRequired = autoEnableUsb || !EnvironmentUtils.isTlsSupported()
                 if (usbRequired && !EnvironmentUtils.isAdbEnabled() && !wirelessDebuggingOn && livePort <= 0 && activeLoopbackPort <= 0) {
                     WadbEnableUsbDebuggingDialogFragment().show(context.asActivity<FragmentActivity>().supportFragmentManager)
@@ -207,13 +195,11 @@ class StartWirelessAdbViewHolder(
                 } else if (validPort <= 0) {
                     AdbDialogFragment.forUserGesture().show(context.asActivity<FragmentActivity>().supportFragmentManager)
                 } else if (sysPropPort > 0 && !tcpMode && activeLoopbackPort <= 0) {
-                    // A TCP-mode connection is active but the user wants TLS. Stop TCP first, then
-                    // open the dialog so mDNS can rediscover the (different) TLS port.
+
                     AdbStarter.stopTcp(context, sysPropPort)
                     AdbDialogFragment.forUserGesture().show(context.asActivity<FragmentActivity>().supportFragmentManager)
                 } else if (livePort > 0) {
-                    // Live port confirmed: loopback responsive, TCP active, or TLS already resolved by mDNS.
-                    // Skip the intermediate dialog — go straight to the connect flow.
+
                     val intent =
                         Intent(context, StarterActivity::class.java).apply {
                             putExtra(StarterActivity.EXTRA_PORT, livePort)
@@ -226,7 +212,7 @@ class StartWirelessAdbViewHolder(
                         context.startActivity(intent)
                     }
                 } else if (tcpMode) {
-                    // Only a stale cached port in TCP mode — try it directly (TCP port is stable).
+
                     val intent =
                         Intent(context, StarterActivity::class.java).apply {
                             putExtra(StarterActivity.EXTRA_PORT, lastPort)
@@ -234,7 +220,7 @@ class StartWirelessAdbViewHolder(
                         }
                     context.startActivity(intent)
                 } else {
-                    // Only a stale cached TLS port — open dialog so mDNS can rediscover the current port.
+
                     AdbDialogFragment.forUserGesture().show(context.asActivity<FragmentActivity>().supportFragmentManager)
                 }
             }
@@ -261,7 +247,6 @@ class StartWirelessAdbViewHolder(
             binding.button3.isVisible = false
         }
 
-        // The split button only forwards to the regular buttons, which keep all the logic.
         binding.splitStartRun.setOnClickListener { binding.button1.performClick() }
         binding.splitStartMenu.setOnClickListener { anchor ->
             val popup = androidx.appcompat.widget.PopupMenu(context, anchor)
@@ -289,7 +274,7 @@ class StartWirelessAdbViewHolder(
         binding.button3.isSelected = true
 
         val runningViaAdb = data?.isRunning == true && data?.uid != 0
-        // "Start via Wireless debugging" reads wrong while it's already running that way.
+
         binding.title.setText(if (runningViaAdb) R.string.home_wireless_adb_title_active else R.string.home_wireless_adb_title)
         if (EnvironmentUtils.isTlsSupported()) {
             if (runningViaAdb) {
@@ -358,9 +343,7 @@ class StartWirelessAdbViewHolder(
                 .show()
             return
         }
-        // AdbPairingTutorialActivity provides a dedicated pairing flow: it starts the pairing
-        // service, shows step-by-step instructions, handles notification permission, and
-        // auto-dismisses once Shizuku is running.
+
         val intent = Intent(context, AdbPairingTutorialActivity::class.java)
         activity.startWithSceneTransition(intent, binding.icon, "icon_wireless_adb")
     }
