@@ -22,24 +22,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import timber.log.Timber
 import java.util.concurrent.atomic.AtomicBoolean
 
-/**
- * Keeps the manager process alive while the privileged server is RUNNING.
- *
- * <p>Legacy rish clients - MT Manager 2.x and any app that bundles a prebuilt rikka/rish loader -
- * do not use the modern Shizuku API handshake. They send the public
- * rikka.shizuku.intent.action.REQUEST_BINDER broadcast to the Shizuku package and wait only a few
- * hundred milliseconds before starting the shell socket, and the broadcast is answered by
- * af.shizuku.manager.receiver.BinderRequestReceiver in this process. If an OEM freezer (vivo's
- * pem_freezer, MIUI's app freezer, Samsung's sleeping apps, ...) has frozen or killed this process,
- * the broadcast cannot even start it fast enough and the client never obtains shell access.
- *
- * <p>The service is a low-priority foreground service: its only job is to keep the process (and
- * therefore the broadcast receiver) responsive while the server runs. It is started when the state
- * machine reports RUNNING and stopped when the server stops. Controlled by
- * [ShizukuSettings.isLegacyRishKeepaliveEnabled]; on for the Drop-In flavor by default.
- *
- * <p>See docs/MT_COMPAT.md.
- */
 class LegacyRishKeepAliveService : Service() {
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var stateJob: Job? = null
@@ -52,7 +34,7 @@ class LegacyRishKeepAliveService : Service() {
             return
         }
         foregrounded.set(true)
-        // If the server is not (or no longer) running there is nothing to keep alive for.
+
         if (!shouldBeRunning ||
             !ShizukuSettings.isLegacyRishKeepaliveEnabled() ||
             ShizukuStateMachine.get() != ShizukuStateMachine.State.RUNNING
@@ -78,8 +60,7 @@ class LegacyRishKeepAliveService : Service() {
         flags: Int,
         startId: Int,
     ): Int {
-        // Every startForegroundService() call must be answered with startForeground(), including
-        // repeat starts of an already running instance; it is idempotent for the same id.
+
         if (!startForegroundSafely(buildNotification())) {
             stopSelf()
             return START_NOT_STICKY
@@ -139,8 +120,6 @@ class LegacyRishKeepAliveService : Service() {
             .build()
     }
 
-    // Returns false when the platform refuses the FGS notification so callers can stopSelf()
-    // gracefully rather than crash (same pattern as WatchdogService/ShizukuLiveService).
     private fun startForegroundSafely(notif: Notification): Boolean =
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -163,19 +142,12 @@ class LegacyRishKeepAliveService : Service() {
         private const val CHANNEL_ID = "legacy_rish_keepalive"
         private const val NOTIFICATION_ID = 1466
 
-        // True only once startForeground() succeeded, until onDestroy().
         private val foregrounded = AtomicBoolean(false)
 
         @Volatile private var shouldBeRunning = false
 
         fun isRunning(): Boolean = foregrounded.get()
 
-        /**
-         * Starts or stops the service to match the setting and the current server state. Called on
-         * every state change, when the setting changes and whenever an activity comes to the
-         * foreground - the last one retries a start the platform refused in the background
-         * (Android 12+ background FGS restrictions), since the state itself will not change again.
-         */
         fun sync(context: Context) {
             if (ShizukuSettings.isLegacyRishKeepaliveEnabled() &&
                 ShizukuStateMachine.get() == ShizukuStateMachine.State.RUNNING
@@ -186,7 +158,6 @@ class LegacyRishKeepAliveService : Service() {
             }
         }
 
-        /** Starts the keep-alive service if the feature is enabled; safe to call from any thread. */
         fun start(context: Context) {
             if (!ShizukuSettings.isLegacyRishKeepaliveEnabled()) return
             shouldBeRunning = true
@@ -197,19 +168,14 @@ class LegacyRishKeepAliveService : Service() {
                     Intent(context, LegacyRishKeepAliveService::class.java),
                 )
             } catch (e: Throwable) {
-                // Background FGS start restrictions (or a frozen process) - sync() retries when
-                // an activity next comes to the foreground.
+
                 Timber.tag(TAG).w(e, "Could not start legacy rish keep-alive service")
             }
         }
 
         fun stop(context: Context) {
             shouldBeRunning = false
-            // Never stopService() an instance that has not reached startForeground() yet: the
-            // system then kills the whole process with "did not then call startForeground()".
-            // That happens on cold start, when the persisted RUNNING state flips to CRASHED a few
-            // ms after start(). Such an instance re-checks the setting and state right after
-            // startForeground() in onCreate() and stops itself.
+
             if (!foregrounded.get()) return
             try {
                 context.stopService(Intent(context, LegacyRishKeepAliveService::class.java))
