@@ -57,8 +57,6 @@ class StarterActivity : AppActivity() {
         val isRoot = intent.getBooleanExtra(EXTRA_IS_ROOT, false)
         val screenTitle = getString(if (isRoot) R.string.home_root_title else R.string.home_adb_title)
 
-        // ADB start connects to the wireless-debugging service over the local network / loopback,
-        // which Android 16+ gates behind local-network access - request it before connecting (#317).
         if (!isRoot) {
             af.shizuku.manager.adb.LocalNetworkPermission
                 .request(this)
@@ -200,13 +198,6 @@ class StarterActivity : AppActivity() {
         const val EXTRA_IS_ROOT = "$EXTRA.IS_ROOT"
         const val EXTRA_PORT = "$EXTRA.PORT"
 
-        /**
-         * Set only on a start that follows from a tap on the Home card's Start button: its direct
-         * launches, and the discovery dialog that tap opens (AdbDialogFragment.forUserGesture).
-         * Such a start is itself the explicit gesture the unanswered-prompt guard asks for, so it
-         * does not ask again. Other routes here (the start_service_via_wadb extra, a shortcut,
-         * onboarding) do not set it.
-         */
         const val EXTRA_USER_GESTURE = "$EXTRA.USER_GESTURE"
     }
 }
@@ -223,17 +214,15 @@ class ViewModel(
 
     private val _confirmUnanswered = MutableLiveData(false)
 
-    /** True while an ADB start is held for the user to confirm it (see [start]). */
     val confirmUnanswered = _confirmUnanswered as LiveData<Boolean>
 
     private val handler =
         CoroutineExceptionHandler { _, throwable ->
-            // No root on a root start is the user's device, not a bug; the screen already says so.
+
             if (throwable !is CancellationException && throwable !is NotRootedException) {
                 io.sentry.Sentry.captureException(throwable)
             }
-            // Reset STARTING → STOPPED before update() so a failed start doesn't
-            // leave the state machine stuck (update() preserves STARTING when binder is dead).
+
             if (ShizukuStateMachine.get() == ShizukuStateMachine.State.STARTING) {
                 ShizukuStateMachine.set(ShizukuStateMachine.State.STOPPED)
             }
@@ -262,22 +251,16 @@ class ViewModel(
             return
         }
         if (started) return
-        // Not every route here is a fresh start gesture in the manager (the start_service_via_wadb
-        // extra, a shortcut, onboarding also open this screen). So once a
-        // dialog has gone unanswered, an ADB start waits for the user to confirm here first —
-        // the one-dialog-per-explicit-start rule background triggers already follow — unless
-        // the launch was itself a tap in the manager (EXTRA_USER_GESTURE). It is a question, not
-        // a failure: nothing was attempted, so no error and no stack trace.
+
         if (!confirmation.mayStart(adb = !root && !isSystem, unanswered = AdbAuthWait.isUnanswered())) {
-            // A recreated activity calls start() again; the prompt is already pending.
+
             if (_confirmUnanswered.value != true) _confirmUnanswered.value = true
             return
         }
         started = true
 
         viewModelScope.launch(handler) {
-            // In flight until the binder arrives or the wait for it gives up, so the tile does not
-            // settle a start that has deployed the server and is only waiting for it to bind.
+
             AdbAuthWait.starts.track {
                 if (root) {
                     startRoot()
@@ -287,9 +270,7 @@ class ViewModel(
                     try {
                         AdbStarter.startAdb(appContext, port, log = { log(it) })
                     } catch (e: af.shizuku.manager.adb.AdbAuthPendingException) {
-                        // Another start owns the authorisation dialog. Informational, not a failure:
-                        // the generic handler would reset the owner's STARTING state to STOPPED and
-                        // file a spurious Sentry report. Leave the owner's state and wait alone.
+
                         log(appContext.getString(af.shizuku.manager.R.string.wadb_notification_awaiting_auth) + "\n")
                         started = false
                         return@launch
@@ -365,9 +346,7 @@ class ViewModel(
                 log("FOTA command broadcast sent!\n\n")
                 log("info: shizuku_starter exit with 0")
             } catch (e: Exception) {
-                // com.sdet.fotaagent is a Samsung-specific system package this trick depends on -
-                // startActivity throws ActivityNotFoundException uncaught on devices/ROMs that
-                // don't ship it (SHIZUKUPLUS-73), even though this path is opt-in/experimental.
+
                 log(error = e)
                 log("Samsung System UID Escalation failed!\n")
             }
@@ -392,14 +371,12 @@ class ViewModel(
 
         return withContext(Dispatchers.IO) {
             if (!Shell.getShell().isRoot) {
-                // Try again just in case
+
                 Shell.getCachedShell()?.close()
 
                 if (!Shell.getShell().isRoot) {
                     Shell.getCachedShell()?.close()
-                    // Each candidate in turn: an OEM su can exist and even run yet refuse apps
-                    // ("Permission denied" from a Moto /product/bin/su, #669), which used to end
-                    // the attempt before Magisk's su was ever asked.
+
                     for (fallbackSu in af.shizuku.manager.utils.EnvironmentUtils
                         .findSuBinaries()) {
                         log("Standard root shell unavailable; trying direct su binary ($fallbackSu)...\n")
