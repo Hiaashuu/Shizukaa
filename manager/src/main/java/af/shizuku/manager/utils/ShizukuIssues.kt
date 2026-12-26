@@ -21,22 +21,11 @@ import timber.log.Timber
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
-/**
- * Everything currently wrong with Shizuku+, keyed by what reported it, and the one place that
- * decides how the user hears about it. Each reporter clears its own key once the cause is gone,
- * and a server reaching RUNNING clears every start problem ([clearStartProblems]).
- *
- * With the Watchdog notification showing, problems are written into it. Otherwise one shared
- * notification is posted, replaced in place rather than stacked, and only as far as the user's
- * "Helper notifications" setting allows. Nothing here posts a toast: those land on whatever app the user
- * happens to be in.
- */
 object ShizukuIssues {
     enum class Severity {
-        /** Something is degraded, but Shizuku+ is running or will retry on its own. */
+
         PROBLEM,
 
-        /** Shizuku+ is not running, or something needs the user now (an open debugging port). */
         URGENT,
     }
 
@@ -52,13 +41,12 @@ object ShizukuIssues {
         val text: String,
         val actions: List<Action> = emptyList(),
         val contentIntent: PendingIntent? = null,
-        /** A security warning (a debugging port open to strangers): alerts even with the level Off. */
+
         val security: Boolean = false,
-        /** A Service Doctor guide id (see KnowledgebaseRegistry.guideForCheck): the card opens that help in the app. */
+
         val helpCheckId: String? = null,
     )
 
-    /** The "Helper notifications" setting. */
     enum class AlertLevel(
         val value: String,
     ) {
@@ -72,13 +60,11 @@ object ShizukuIssues {
         }
     }
 
-    /** Where an issue goes; both may be true for one that needs attention now. */
     data class Route(
         val inOngoing: Boolean,
         val shared: Boolean,
     )
 
-    // Reporters whose problems a running server makes stale.
     const val KEY_PORT_DISCOVERY = "port_discovery"
     const val KEY_START_FAILED = "start_failed"
     const val KEY_STOPPED = "stopped"
@@ -90,30 +76,19 @@ object ShizukuIssues {
     private const val CHANNEL_ID = "helper_notifications"
     const val NOTIFICATION_ID = 1450
 
-    // Each issue with the order it was reported in, so the newest of equal severity shows.
     private val issues = ConcurrentHashMap<String, Pair<Issue, Long>>()
     private val sequence = AtomicLong()
 
     private val currentFlow = MutableStateFlow<Issue?>(null)
 
-    /** The issue [top] returns, for screens that show it (Home's status card). */
     val current: StateFlow<Issue?> = currentFlow.asStateFlow()
 
-    // The severity last posted in the shared notification, so an escalation alerts again.
     @Volatile
     private var postedSeverity: Severity? = null
 
-    // The issue (key and report number) whose shared notification the user swiped away. It stays
-    // out of the shade until it is reported again with different wording; the Watchdog
-    // notification still shows it.
     @Volatile
     private var dismissed: Pair<String, Long>? = null
 
-    /**
-     * The Watchdog notification is already in the shade, so a problem always shows there,
-     * silently; only one that needs attention now also alerts, and only if the user allows it.
-     * Without that notification, the setting alone decides.
-     */
     fun route(
         ongoingShowing: Boolean,
         level: AlertLevel,
@@ -134,7 +109,6 @@ object ShizukuIssues {
         }
     }
 
-    /** The issue to show: the most severe, then the most recently reported. */
     fun top(): Issue? = topEntry()?.first
 
     private fun topEntry(): Pair<Issue, Long>? =
@@ -144,8 +118,7 @@ object ShizukuIssues {
         context: Context,
         issue: Issue,
     ) {
-        // The same problem reported again (the TCP guard does on every network change) keeps its
-        // number, so a swiped-away notification stays away and nothing alerts twice.
+
         val previous = issues[issue.key]
         val same = previous != null && previous.first.title == issue.title && previous.first.text == issue.text
         issues[issue.key] = issue to (if (same) previous!!.second else sequence.incrementAndGet())
@@ -164,7 +137,6 @@ object ShizukuIssues {
         if (issues.keys.removeAll(START_KEYS)) render(context.applicationContext)
     }
 
-    /** The shared notification was swiped away (its delete intent). */
     fun onSharedDismissed(
         key: String?,
         number: Long,
@@ -173,20 +145,11 @@ object ShizukuIssues {
         postedSeverity = null
     }
 
-    /**
-     * The server went down because the network it was reached over did (Wireless ADB without
-     * Wi-Fi). Expected, so it is not reported as a failure; the Watchdog skips it the same way.
-     */
     fun droppedWithNetwork(context: Context): Boolean =
         ShizukuSettings.getLastLaunchMode() == ShizukuSettings.LaunchMethod.ADB &&
             !NetworkStateHelper.isWirelessAdbSupportedNetwork(context) &&
             EnvironmentUtils.isWifiRequired(allowNetworkProbe = false)
 
-    /**
-     * Crashes and the TCP guard posted on channels of their own (the guard's popped up over other
-     * apps). Both now go through this one, so the empty channels are removed from the app's
-     * notification settings, once.
-     */
     fun deleteRetiredChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val prefs = ShizukuSettings.getPreferences() ?: return
@@ -202,7 +165,6 @@ object ShizukuIssues {
 
     fun alertLevel(): AlertLevel = AlertLevel.of(ShizukuSettings.getHelperNotificationLevel())
 
-    /** Starts the server again, as the start notification's "Attempt now" does. */
     fun retryAction(context: Context): Action =
         Action(
             context.getString(R.string.starter_retry),
@@ -214,7 +176,6 @@ object ShizukuIssues {
             ),
         )
 
-    /** Opens Service Doctor, to see what is wrong and fix it by hand. */
     fun openDoctorAction(context: Context): Action =
         Action(
             context.getString(R.string.issue_open_doctor),
@@ -245,11 +206,6 @@ object ShizukuIssues {
     private val main by lazy { Handler(Looper.getMainLooper()) }
     private var stoppedCheck: Runnable? = null
 
-    /**
-     * The server died unexpectedly. The Watchdog restarts it and reports what it could not fix;
-     * without it (or with its restarting turned off), nothing will bring the server back, so after a short wait (another starter may
-     * already be on it) that is reported here.
-     */
     fun onServerLost(context: Context) {
         val app = context.applicationContext
         main.post {
@@ -268,7 +224,6 @@ object ShizukuIssues {
 
     private const val STOPPED_GRACE_MS = 15_000L
 
-    /** Opens Home; the default tap target of a problem without one of its own. */
     fun openAppIntent(context: Context): PendingIntent =
         PendingIntent.getActivity(
             context,
@@ -277,7 +232,6 @@ object ShizukuIssues {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-    /** Re-applies the current problems, e.g. after the Watchdog notification appears or goes. */
     fun render(context: Context) {
         val entry = topEntry()
         val issue = entry?.first
@@ -294,7 +248,7 @@ object ShizukuIssues {
         }
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                // Default importance: a sound and a status-bar icon, never a pop-up over another app.
+
                 nm.createNotificationChannel(
                     NotificationChannel(CHANNEL_ID, context.getString(R.string.helper_notifications_channel), NotificationManager.IMPORTANCE_DEFAULT),
                 )
@@ -317,12 +271,12 @@ object ShizukuIssues {
                             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                         ),
                     ).setCategory(NotificationCompat.CATEGORY_ERROR)
-                    // A problem that only changes its wording does not alert again.
+
                     .setOnlyAlertOnce(true)
                     .setSilent(issue.severity != Severity.URGENT)
                     .setAutoCancel(true)
             issue.actions.take(3).forEach { builder.addAction(0, it.label, it.intent) }
-            // setOnlyAlertOnce would keep an update silent; a problem that became urgent must alert.
+
             if (issue.severity == Severity.URGENT && postedSeverity == Severity.PROBLEM) nm.cancel(NOTIFICATION_ID)
             nm.notify(NOTIFICATION_ID, builder.build())
             postedSeverity = issue.severity
