@@ -90,10 +90,10 @@ static jint RishTerminal_start(
         }
     };
 
-    transfer_async(STDIN_FILENO, stdin_pipe/*, func*/);
+    transfer_async(STDIN_FILENO, stdin_pipe);
     transfer_async(stdout_pipe, STDOUT_FILENO, func);
     if (!err_tty) {
-        transfer_async(stderr_pipe, STDERR_FILENO/*, func*/);
+        transfer_async(stderr_pipe, STDERR_FILENO);
     }
 
     auto sigwinch_handler = [](int sig) {
