@@ -47,8 +47,6 @@ class BootCompleteReceiver : BroadcastReceiver() {
                 }
             }
 
-            // If Watchdog auto-restart is enabled and the server died while locked/sleeping,
-            // revive it immediately upon unlock instead of waiting for the 15-minute alarm.
             if (ShizukuSettings.getWatchdog() &&
                 ShizukuSettings.isWatchdogAutoRestartEnabled() &&
                 !af.shizuku.manager.utils.UserStopFlag
@@ -90,10 +88,7 @@ class BootCompleteReceiver : BroadcastReceiver() {
             }
             return
         }
-        // LOCKED_BOOT_COMPLETED fires before credential-encrypted storage is unlocked, so prefs
-        // (launch mode, shell commands, etc.) are unavailable. Attempting to start here would either
-        // crash or spawn a server using stale defaults, and BOOT_COMPLETED fires seconds later once
-        // the user unlocks and handles the actual start (#504). Skip auto-start for LOCKED_BOOT_COMPLETED.
+
         if (action != Intent.ACTION_LOCKED_BOOT_COMPLETED) {
             val shouldStartOnBoot =
                 ShizukuSettings.getStartOnBoot(context) ||
@@ -103,8 +98,7 @@ class BootCompleteReceiver : BroadcastReceiver() {
                     .isSet()
             ) {
                 try {
-                    // A real boot may raise adbd's authorisation dialog once more; the QUICKBOOT
-                    // look-alikes do not reset that.
+
                     if (action == Intent.ACTION_BOOT_COMPLETED) {
                         af.shizuku.manager.adb.AdbAuthWait
                             .clearUnanswered()
@@ -115,8 +109,7 @@ class BootCompleteReceiver : BroadcastReceiver() {
                 }
             } else {
                 Timber.tag("BootCompleteReceiver").d("Start on boot disabled or user stopped; skipping boot start")
-                // A reboot kills the process before ShizukuStateMachine can run its STOPPING hook, so
-                // the "auto-disable USB debugging" preference would otherwise never be applied.
+
                 if (action == Intent.ACTION_BOOT_COMPLETED) disableUsbDebuggingIfRequested(context)
             }
         } else {
@@ -130,14 +123,14 @@ class BootCompleteReceiver : BroadcastReceiver() {
                 } else {
                     WatchdogService.start(context)
                 }
-                // Exact alarms don't survive a reboot; re-arm the external watchdog (#415, #417).
+
                 WatchdogAlarmReceiver.schedule(context)
             }
         } catch (e: Exception) {
-            // startForegroundService can be refused during direct boot / from background — expected.
+
             Timber.tag("BootCompleteReceiver").w(e, "Watchdog start skipped")
         }
-        // Restart AutomationService if any automation rules were configured before the reboot.
+
         if (ShizukuSettings.hasAnyAutomationRulesConfigured()) {
             try {
                 af.shizuku.manager.automation.AutomationService
@@ -146,21 +139,11 @@ class BootCompleteReceiver : BroadcastReceiver() {
                 Timber.tag("BootCompleteReceiver").w(e, "AutomationService start skipped")
             }
         }
-        // Re-applies TCP mode / On-Device ADB TCP / Local ADB Proxy directly, not just via the
-        // ShizukuStateMachine RUNNING collector in ShizukuApplication: a root-started adbd never
-        // fires that collector (no Shizuku binder involved), so without this it stayed off until
-        // the user manually re-toggled the setting after every reboot.
+
         af.shizuku.manager.service.AdbProxyService
             .reapplyPersistedTcpSettings(context)
         if (action == Intent.ACTION_MY_PACKAGE_REPLACED && ShizukuSettings.isSuBridgeEnabled()) {
-            // The su/rish_shizuku.dex bridge deployed to /data/local/tmp is version-specific
-            // bytecode compiled against this exact APK build; previously it was only ever
-            // refreshed when the user manually reopened Root Compatibility settings, so an app
-            // update left every existing SU Bridge user running a stale dex against the new
-            // server until they happened to revisit that screen (#423 - "script" callers started
-            // getting a null newProcess() result after updating). Re-deploy on every self-update
-            // for users who already opted into the bridge; deployBridgeToTmp() no-ops safely if
-            // Shizuku isn't up yet (best-effort, same as the starter/watchdog calls above).
+
             val appContext = context.applicationContext
             val pending = goAsync()
             CoroutineScope(Dispatchers.IO).launch {
