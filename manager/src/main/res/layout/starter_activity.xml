@@ -36,8 +36,6 @@
             app:strokeColor="?colorOutlineVariant"
             app:shapeAppearanceOverlay="@style/ShapeAppearance.HomeCard.ExtraLarge">
 
-            <!-- Out of content capture: it reads this live-updating selectable log mid-change and
-                 crashes inside the framework (PackedIntVector out of bounds) on some devices. -->
             <TextView
                 android:id="@android:id/text1"
                 android:importantForContentCapture="no"
