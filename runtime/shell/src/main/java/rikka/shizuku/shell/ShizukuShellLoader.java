@@ -58,14 +58,6 @@ public class ShizukuShellLoader {
         }
     };
 
-    // This process is spawned fresh via app_process by the "rish"/"plus" shell scripts, in the
-    // calling app's own UID - it has no way to see the server's runtime-resolved
-    // ServerConstants.MANAGER_APPLICATION_ID, so it must independently work out which flavor is
-    // actually installed. Same class of bug as #371's ServiceStarter.kt fix: a hardcoded
-    // "com.hiaashuu.shizukaa" here means REQUEST_BINDER never reaches anyone on a Drop-In-only
-    // install, since Intent.setPackage() silently drops the broadcast when that package isn't
-    // present (rish then just times out after 15s with a misleading "connection may be blocked"
-    // message).
     private static String resolveManagerPackageName() {
         if (PackageManagerApis.getApplicationInfoNoThrow(PLUS_APPLICATION_ID, 0, 0) != null) {
             return PLUS_APPLICATION_ID;
@@ -94,9 +86,7 @@ public class ShizukuShellLoader {
         if (!TextUtils.isEmpty(callingPackage)) {
             intent.putExtra("callingPackage", callingPackage);
         }
-        // Always include the UID. Receivers use this when PackageManager.getApplicationInfo()
-        // is unavailable (e.g. classic rish_shizuku.dex omits callingPackage, or PM lookup
-        // fails). This UID is authoritative: this process runs as the caller's UID.
+
         intent.putExtra("callingUid", Os.getuid());
 
         IBinder amBinder = ServiceManager.getService("activity");
@@ -154,8 +144,8 @@ public class ShizukuShellLoader {
 
         try {
             var classLoader = new BaseDexClassLoader(sourceDir, null, librarySearchPath, ClassLoader.getSystemClassLoader());
-            String className = "plus".equals(System.getProperty("shizuku.cmd")) 
-                ? "af.shizuku.manager.shell.PlusShell" 
+            String className = "plus".equals(System.getProperty("shizuku.cmd"))
+                ? "af.shizuku.manager.shell.PlusShell"
                 : "af.shizuku.manager.shell.Shell";
             Class<?> cls = classLoader.loadClass(className);
             cls.getDeclaredMethod("main", String[].class, String.class, IBinder.class, Handler.class)
@@ -163,8 +153,7 @@ public class ShizukuShellLoader {
         } catch (ClassNotFoundException tr) {
             abort("Class not found. Make sure you have Shizuku v12.0.0 or above installed.: " + tr, tr);
         } catch (Throwable tr) {
-            // invoke() wraps the target method's own exceptions in InvocationTargetException,
-            // whose toString()/message carry nothing useful - unwrap to the real cause.
+
             Throwable cause = (tr instanceof InvocationTargetException && tr.getCause() != null) ? tr.getCause() : tr;
             abort("Failed to load shell class: " + cause, cause);
         }
@@ -202,13 +191,6 @@ public class ShizukuShellLoader {
             abort("Failed to request binder: " + tr, tr);
         }
 
-        // The 90s failure-path budget below (see the comment on the postDelayed call) covers a
-        // genuine wait for a human to notice and tap the consent notification, but prints nothing
-        // while it's waiting - which reads identically to a hang for a setup that's actually
-        // broken (dialog never displayed, wrong flavor installed, etc). One line up front at least
-        // tells the caller what it's blocked on. Only when the binder is slow to arrive: an app
-        // that is already authorised gets it within a few milliseconds, and printing on every
-        // command clutters scripts' stderr.
         waitingNotice = () -> System.err.println("Waiting for Shizuku authorization... check your notifications.");
         handler.postDelayed(waitingNotice, 1500);
 
@@ -218,14 +200,7 @@ public class ShizukuShellLoader {
                                 "Please disable all battery optimization features for both current app (%1$s) and Shizuku app.",
                         callingPackage)
         );
-        // 15s was sized for the consent dialog launching directly (see the commit that introduced
-        // this value). Since then, the dialog is routed through a notification the user has to
-        // notice, open, and tap first to dodge Android's background-activity-launch restrictions
-        // (#377) - that extra human step can easily eat the whole budget on its own, so a fully
-        // successful, on-time consent grant can still race this timer and lose (#377, still timing
-        // out after the notification/consent flow itself works). 90s gives real margin for that
-        // flow; onBinderReceived() above cancels this the moment the binder actually arrives, so a
-        // fast path isn't slowed down, only the failure path waits longer before giving up.
+
         handler.postDelayed(timeoutCallback, 90000);
 
         Looper.loop();
