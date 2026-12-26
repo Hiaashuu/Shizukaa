@@ -9,11 +9,6 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 
-/**
- * When Shizuku keeps getting stopped and the OS/OEM is not exempting it, point the user at the
- * Service Doctor (whose Fix buttons apply the exemptions) instead of letting it fail silently (#476).
- * Shown at most once per snooze window.
- */
 object BackgroundNudge {
     private const val CHANNEL_ID = "BackgroundNudge"
     const val NOTIFICATION_ID = 7476
@@ -28,7 +23,7 @@ object BackgroundNudge {
         if (DeviceOptimizer.isNagSnoozed()) return
         if (DeviceOptimizer.backgroundState(context) == DeviceOptimizer.BackgroundState.PROTECTED) return
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
-        // Channels are API 26+; Android 7 has none and posts without one.
+
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             nm.createNotificationChannel(
                 NotificationChannel(CHANNEL_ID, context.getString(R.string.background_nudge_channel), NotificationManager.IMPORTANCE_DEFAULT),
