@@ -22,14 +22,12 @@ class ShizukuManagerProvider : ShizukuProvider() {
 
     private fun waitForBinderGracefully(onlyDuringColdStart: Boolean = false) {
         if (onlyDuringColdStart) {
-            // Client getBinder: only while this process is cold-starting and the server's binder
-            // delivery may still be in flight. Otherwise a stopped service would stall every
-            // client's getBinder call by 1.5 s.
+
             val processAgeMs = android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()
             if (processAgeMs !in 0L until 5_000L) return
         }
         if (!Shizuku.pingBinder()) {
-            // Cold-start grace period: wait up to 1500ms for binder delivery from server daemon
+
             val deadline = System.currentTimeMillis() + 1500L
             while (System.currentTimeMillis() < deadline) {
                 try {
@@ -71,7 +69,6 @@ class ShizukuManagerProvider : ShizukuProvider() {
                     return null
                 }
 
-                // The binder can die between update() and here (SHIZUKUPLUS-A1/B0).
                 if (!Shizuku.pingBinder()) {
                     LOGGER.w("sendUserService: binder gone before attach")
                     return null
@@ -87,10 +84,7 @@ class ShizukuManagerProvider : ShizukuProvider() {
                     reply.putBinder("binder", serviceBinder)
                     reply
                 } catch (e: Throwable) {
-                    // A user service whose token the server no longer knows (it restarted, or the
-                    // app's service was already torn down) is routine (SHIZUKUPLUS-9B).
-                    // So are a server that doesn't treat this app as its manager (another app's or
-                    // an older Shizuku, SHIZUKUPLUS-8W) and a binder that died mid-call (A1, B0).
+
                     val routine =
                         (e is IllegalArgumentException && e.message?.contains("unable to find token") == true) ||
                             (e is SecurityException && e.message?.contains("is not manager") == true) ||
