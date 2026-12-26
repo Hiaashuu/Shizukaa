@@ -10,26 +10,6 @@ import android.os.VibratorManager
 import android.view.HapticFeedbackConstants
 import android.view.View
 
-/**
- * Advanced expressive haptics engine optimized for flagship Linear Resonant Actuators (LRAs)
- * such as Samsung Galaxy S26 Ultra / S25 / S24 (One UI Haptics) and Google Pixel devices,
- * with multi-tiered graceful fallbacks across all Android versions.
- *
- * Capabilities utilized:
- * 1. Hardware Composed Primitives (API 30+ / 34+):
- *    [VibrationEffect.Composition] using [VibrationEffect.Composition.PRIMITIVE_CLICK],
- *    [VibrationEffect.Composition.PRIMITIVE_TICK], [VibrationEffect.Composition.PRIMITIVE_LOW_TICK],
- *    [VibrationEffect.Composition.PRIMITIVE_QUICK_RISE], [VibrationEffect.Composition.PRIMITIVE_QUICK_FALL],
- *    and [VibrationEffect.Composition.PRIMITIVE_THUD].
- * 2. Samsung One UI & Android Touch Attributes (API 33+):
- *    [VibrationAttributes.USAGE_TOUCH] routes vibration through the system's calibrated
- *    "Touch interaction" vibration intensity slider.
- * 3. Granular Amplitude Envelope Waveforms (API 26+):
- *    Sharp, non-mushy micro-pulses (8-24ms) for devices with amplitude control when
- *    certain primitives are unsupported.
- * 4. Predefined & View Fallbacks:
- *    [VibrationEffect.createPredefined] and [View.performHapticFeedback].
- */
 object HapticUtils {
     enum class Pattern {
         TAP,
@@ -56,10 +36,6 @@ object HapticUtils {
             context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
         }
 
-    /**
-     * Dispatches vibration through [VibrationAttributes.USAGE_TOUCH] so Samsung One UI
-     * and system touch sliders scale the amplitude according to user preferences.
-     */
     private fun vibrate(
         context: Context,
         effect: VibrationEffect,
@@ -78,13 +54,10 @@ object HapticUtils {
                 vibrator.vibrate(effect)
             }
         } catch (_: Throwable) {
-            // Best effort only
+
         }
     }
 
-    /**
-     * Tier 1: Hardware Composed Primitives for S26 Ultra and modern flagships.
-     */
     private fun createComposedEffect(
         vibrator: Vibrator,
         pattern: Pattern,
@@ -275,9 +248,6 @@ object HapticUtils {
         }
     }
 
-    /**
-     * Tier 2: Custom Amplitude Envelope Waveforms for precise micro-pulses on linear motors.
-     */
     private fun createWaveformEffect(
         vibrator: Vibrator,
         pattern: Pattern,
@@ -334,9 +304,6 @@ object HapticUtils {
         }
     }
 
-    /**
-     * Executes advanced multi-tiered vibration for a given pattern.
-     */
     fun performAdvancedVibration(
         context: Context,
         pattern: Pattern,
@@ -346,37 +313,33 @@ object HapticUtils {
         val vibrator = getVibrator(context) ?: return
         if (!vibrator.hasVibrator()) return
 
-        // 1. Try Hardware Composed Primitives
         val composed = createComposedEffect(vibrator, pattern)
         if (composed != null) {
             vibrate(context, composed)
             return
         }
 
-        // 2. Try Envelope Waveform
         val waveform = createWaveformEffect(vibrator, pattern)
         if (waveform != null) {
             vibrate(context, waveform)
             return
         }
 
-        // 3. Try Predefined Effect
         if (fallbackEffectId != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             try {
                 val predefined = VibrationEffect.createPredefined(fallbackEffectId)
                 vibrate(context, predefined)
                 return
             } catch (_: Throwable) {
-                // Fall through
+
             }
         }
 
-        // 4. Fallback One-Shot
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             try {
                 vibrate(context, VibrationEffect.createOneShot(12, VibrationEffect.DEFAULT_AMPLITUDE))
             } catch (_: Throwable) {
-                // Best effort
+
             }
         }
     }
@@ -389,7 +352,6 @@ object HapticUtils {
     ) {
         if (!ShizukuSettings.isHapticFeedbackEnabled()) return
 
-        // Respect user preference: only ignore view setting if "Always On" is selected
         val flags =
             if (ShizukuSettings.isFollowSystemHapticsEnabled()) {
                 0
@@ -408,8 +370,6 @@ object HapticUtils {
             performAdvancedVibration(view.context, pattern, fallbackEffect)
         }
     }
-
-    // --- Public API with dual View and Context signatures ---
 
     fun tap(view: View) = safeHaptic(view, HapticFeedbackConstants.KEYBOARD_TAP, Pattern.TAP, VibrationEffect.EFFECT_CLICK)
 
