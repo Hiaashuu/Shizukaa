@@ -38,11 +38,7 @@ class AdbPermissionLimitedViewHolder(
     }
 
     override fun onBind() {
-        // Card body is already colorErrorContainer (soft red), so the pill must be darker to stand
-        // out. colorOnErrorContainer (dark red) as the pill background with colorOnError (white)
-        // as the icon tint gives a clearly legible warning icon with proper M3 contrast ratios.
-        // Previous code had the tintColor set to colorErrorContainer (light red on dark red) which
-        // produced near-invisible icon contrast.
+
         val context = binding.icon.context
         val pillColor = context.themeColor(com.google.android.material.R.attr.colorOnErrorContainer)
         val tintColor = context.themeColor(com.google.android.material.R.attr.colorOnError)
