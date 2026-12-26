@@ -79,11 +79,9 @@ class BackupViewModel(
     private val _events = MutableSharedFlow<BackupEvent>()
     val events: SharedFlow<BackupEvent> = _events
 
-    // Packages currently being backed up — drives per-row busy state in the adapter.
     private val _busyPackages = MutableStateFlow<Set<String>>(emptySet())
     val busyPackages: StateFlow<Set<String>> = _busyPackages
 
-    // True while a batch backup is running; disables the "Backup All" menu item.
     private val _batchRunning = MutableStateFlow(false)
     val batchRunning: StateFlow<Boolean> = _batchRunning
 
@@ -133,9 +131,9 @@ class BackupViewModel(
                                 label = label,
                                 versionName = b.getString("versionName") ?: "",
                                 isSystem = b.getBoolean("isSystem"),
-                                // allowBackup defaults true if absent (old server without this key)
+
                                 allowBackup = b.getBoolean("allowBackup", true),
-                                // isFrozen now comes from the server bundle — no extra per-app IPC
+
                                 isFrozen = b.getBoolean("isFrozen", false),
                             )
                         }.sortedBy { it.label.lowercase() }
@@ -148,14 +146,6 @@ class BackupViewModel(
         }
     }
 
-    /**
-     * Back up [entry]'s data. Exactly one of [outputDir] and [safTreeUri] must be non-null.
-     *
-     * - [outputDir]: write to a per-package subdirectory under this File path (app-private storage).
-     * - [safTreeUri]: write to the user-chosen SAF tree (persisted via takePersistableUriPermission)
-     *   using [DocumentsContract]. Preferred when the user has configured an export directory so
-     *   the output is reachable by file managers and other apps on Android 10+ scoped storage.
-     */
     fun backupAppData(
         entry: AppEntry,
         outputDir: File? = null,
@@ -169,8 +159,6 @@ class BackupViewModel(
             try {
                 ShizukuPlusAPI.BackupRestorePlus.forceStop(pkg)
 
-                // prepareTempDebug is best-effort; Shizuku's privileged API can stream data
-                // without debug mode on most paths, so a failure here is not fatal.
                 prepared =
                     try {
                         ShizukuPlusAPI.ApkPatcher.prepareTempDebug(pkg)
@@ -236,8 +224,6 @@ class BackupViewModel(
                     }
                 }
 
-                // Resolve SAF URI to a human-readable path for the snackbar; fall back to the raw
-                // last path segment if EnvironmentUtils can't map the tree doc ID to a real path.
                 val outputDesc =
                     if (safTreeUri != null) {
                         EnvironmentUtils.resolveExportedPath(pkg)
@@ -266,10 +252,6 @@ class BackupViewModel(
         }
     }
 
-    /**
-     * Restores external data for [entry] from [externalTarUri] (a SAF URI pointing to an
-     * external.tar.gz file). Uses [ShizukuPlusAPI.BackupRestorePlus.restoreExternalData].
-     */
     fun restoreExternalData(
         entry: AppEntry,
         externalTarUri: Uri,
@@ -305,10 +287,6 @@ class BackupViewModel(
         }
     }
 
-    /**
-     * Sequentially backs up all currently loaded user apps. Emits [BackupEvent.BatchComplete]
-     * when done, or individual [BackupEvent.Failure] events for apps that fail.
-     */
     fun backupAll(
         outputDir: File? = null,
         safTreeUri: Uri? = null,
@@ -402,15 +380,6 @@ class BackupViewModel(
         }
     }
 
-    /**
-     * Writes the output of [block] to a file named [fileName] under [pkg]'s backup directory.
-     * Returns true if the file was successfully written, false if document creation failed.
-     *
-     * Uses [safTreeUri] (SAF) when provided; otherwise creates a subdirectory under [outputDir].
-     * SAF strategy: tries a per-package subdirectory first; if the provider doesn't support
-     * MIME_TYPE_DIR (e.g. the Downloads provider), falls back to a flat "{pkg}_{fileName}"
-     * name in the tree root so the write still succeeds.
-     */
     private fun writeBackupStream(
         safTreeUri: Uri?,
         outputDir: File?,
@@ -425,8 +394,7 @@ class BackupViewModel(
                     safTreeUri,
                     DocumentsContract.getTreeDocumentId(safTreeUri),
                 )
-            // Try to create a per-package subdirectory; some providers (e.g. Downloads) don't
-            // support MIME_TYPE_DIR and return null — in that case fall back to a flat name.
+
             val parentUri =
                 try {
                     DocumentsContract.createDocument(
@@ -475,7 +443,7 @@ class BackupViewModel(
                         ShizukuPlusAPI.BackupRestorePlus.freezeApp(pkg)
                         true
                     }
-                // Update master list so subsequent filter/search retains the new frozen state.
+
                 allApps = allApps.map { if (it.packageName == pkg) it.copy(isFrozen = nowFrozen) else it }
                 applyFilter()
                 _events.emit(BackupEvent.FreezeChanged(pkg, nowFrozen))
