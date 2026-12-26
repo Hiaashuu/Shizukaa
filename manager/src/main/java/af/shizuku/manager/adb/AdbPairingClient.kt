@@ -193,15 +193,14 @@ class AdbPairingClient(
     private var state: State = State.Ready
 
     fun start(): Boolean {
-        // A port read off the screen or a notification can be garbage (SHIZUKUPLUS-9V: 84000);
-        // Socket() would throw IllegalArgumentException instead of the pairing just failing.
+
         if (port !in 1..65535) {
             Timber.tag(TAG).w("Pairing port out of range: $port")
             return false
         }
         Sentry.addBreadcrumb(
             Breadcrumb("ADB Pairing started").apply {
-                // No host or port: they identify the device's network.
+
                 category = "adb.pairing"
             },
         )
@@ -267,7 +266,7 @@ class AdbPairingClient(
             try {
                 s.connect(java.net.InetSocketAddress(candidate, port), 3000)
                 s.tcpNoDelay = true
-                s.soTimeout = 15000 // 15 seconds read timeout to prevent infinite hangs during pairing
+                s.soTimeout = 15000
                 s.keepAlive = true
                 connectedSocket = s
                 successfulHost = candidate
@@ -305,11 +304,9 @@ class AdbPairingClient(
         this.pairingContext = context
     }
 
-    // Android 12+ has a public API for this; the hidden Conscrypt one is only needed below that.
-    // Adapted from Nightzuku (kerneldroid/Nightzuku, Apache-2.0).
     private fun exportKeyingMaterial(sslSocket: SSLSocket): ByteArray {
         val exported =
-            // A socket from another provider isn't supported there; Conscrypt still handles it.
+
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SSLSockets.isSupportedSocket(sslSocket)) {
                 SSLSockets.exportKeyingMaterial(sslSocket, kExportedKeyLabel, null, kExportedKeySize)
             } else {
