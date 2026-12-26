@@ -9,11 +9,6 @@ import android.content.SharedPreferences
 import android.util.AttributeSet
 import androidx.preference.Preference
 
-/**
- * A plain settings row showing the current choice for one swipe direction, or how many
- * long-press actions are on. Tapping it opens [SwipeActionPickerSheet]. Which one it is comes
- * from the key: `swipe_right_row`, `swipe_left_row` or `long_press_row`.
- */
 class SwipeActionRowPreference
     @JvmOverloads
     constructor(
