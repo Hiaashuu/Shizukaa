@@ -11,7 +11,6 @@ import android.net.Uri
 import android.provider.Settings
 import timber.log.Timber
 
-/** Things that stop wireless pairing before it can start, in the order the user has to fix them. */
 enum class PairingBlocker {
     DEVELOPER_OPTIONS_OFF,
     NO_WIFI,
@@ -20,11 +19,6 @@ enum class PairingBlocker {
     NOTIFICATIONS_BLOCKED,
 }
 
-/**
- * Reads what can be read without privileges and returns the first [PairingBlocker], or null when
- * nothing obvious is in the way. Anything that can't be read counts as fine: a wrong "all good"
- * just leaves the user on the normal waiting state, a wrong blocker would stop them for nothing.
- */
 object PairingPreflight {
     fun check(
         context: Context,
@@ -32,8 +26,7 @@ object PairingPreflight {
     ): PairingBlocker? {
         if (!developerOptionsEnabled(context)) return PairingBlocker.DEVELOPER_OPTIONS_OFF
         val wirelessDebugging = wirelessDebuggingSetting(context)
-        // Wireless debugging switching itself on is the best proof the network is fine (a VPN or
-        // an odd transport can fool the Wi-Fi check), so the network is only judged while it's off.
+
         if (wirelessDebugging != 1 && !NetworkStateHelper.isWirelessAdbSupportedNetwork(context)) {
             return PairingBlocker.NO_WIFI
         }
@@ -51,13 +44,11 @@ object PairingPreflight {
             Settings.Global.getInt(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 1) != 0
         }.getOrDefault(true)
 
-    /** 1 on, 0 off, -1 when the ROM doesn't expose it. */
     fun wirelessDebuggingSetting(context: Context): Int =
         runCatching {
             Settings.Global.getInt(context.contentResolver, ADB_WIFI_ENABLED, -1)
         }.getOrDefault(-1)
 
-    /** App notifications on, and the pairing channel not switched off on its own. */
     fun notificationsEnabled(context: Context): Boolean {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return true
         val channel = nm.getNotificationChannel(AdbPairingService.NOTIFICATION_CHANNEL)
@@ -65,11 +56,8 @@ object PairingPreflight {
             (channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE)
     }
 
-    /** Settings.Global key for the Wireless debugging switch (hidden in the SDK). */
     const val ADB_WIFI_ENABLED = "adb_wifi_enabled"
 
-    // Only non-Samsung phones keep Wireless debugging on while their own hotspot is on
-    // (NetworkStateHelper.isWirelessAdbSupportedNetwork), so only they get the hotspot tip.
     val hotspotHelps: Boolean get() = !EnvironmentUtils.isSamsung()
 
     fun openAboutPhone(context: Context) {
@@ -83,7 +71,7 @@ object PairingPreflight {
     }
 
     fun openHotspot(context: Context) {
-        // Same pair of intents the start dialog's hotspot button uses; OEMs name the page differently.
+
         launch(context, Intent("android.settings.TETHER_SETTINGS")) {
             launch(context, Intent(Settings.ACTION_WIRELESS_SETTINGS)) { openWifi(context) }
         }
