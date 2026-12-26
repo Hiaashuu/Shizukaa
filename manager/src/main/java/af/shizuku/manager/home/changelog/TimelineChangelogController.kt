@@ -17,11 +17,6 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import kotlinx.coroutines.launch
 
-/**
- * Drives the "Timeline" changelog style: parses releases into categorised sections, shows them on
- * a rail, lets the user filter by change kind and sort, and pages in older releases on demand.
- * The design is inspired by Morphe Manager's timeline changelog (no code reused).
- */
 class TimelineChangelogController(
     private val fragment: Fragment,
     private val root: View,
@@ -29,13 +24,12 @@ class TimelineChangelogController(
 ) {
     private val ctx = root.context
 
-    // VERSION_NAME carries the app name ("Shizuku+ 13.7.0.r2786"); release tags are bare versions.
     private val installedTag = versionToken(BuildConfig.VERSION_NAME)
     private val releases = initial.map { it.toTimeline() }.toMutableList()
     private val selectedKinds = mutableSetOf<ChangeKind>()
     private var sort = ChangelogSort.NEWEST
 
-    private var nextPage = 2 // page 1 is the initial set's source; older pages follow
+    private var nextPage = 2
     private var olderState = OlderState.IDLE
     private var exhausted = initial.size < MIN_FOR_MORE
 
@@ -157,8 +151,7 @@ class TimelineChangelogController(
 
     private fun render() {
         val latestTag = releases.firstOrNull()?.tag
-        // With updates in between, mark where the user's previous version sits so the new
-        // releases above it read as "what you missed".
+
         val leftOffTag =
             releases
                 .dropWhile { it.isNew }
@@ -170,7 +163,7 @@ class TimelineChangelogController(
                 .apply(releases.map { it.copy(isLatest = it.tag == latestTag, isLeftOff = it.tag == leftOffTag) })
                 .mapNotNull { r ->
                     if (r.sections.isEmpty() && !r.isInstalled) {
-                        // Nothing user-facing left (e.g. a README-only pre-release).
+
                         null
                     } else if (selectedKinds.isEmpty()) {
                         r
@@ -196,7 +189,7 @@ class TimelineChangelogController(
     }
 
     private fun summaryRow(): TimelineRow.Summary? {
-        // README-only releases are hidden from the list, so don't headline them either.
+
         val meaningful = releases.filter { it.sections.isNotEmpty() || it.isInstalled }
         val newOnes = meaningful.filter { it.isNew }
         val latest = meaningful.firstOrNull() ?: releases.firstOrNull() ?: return null
@@ -215,7 +208,7 @@ class TimelineChangelogController(
                     val total = pool.sumOf { it.changeCount }
                     if (total == 0) "" else ctx.resources.getQuantityString(R.plurals.changelog_change_count, total, total)
                 }
-        // A local/dev build can be ahead of the newest release; that is not an upgrade path.
+
         val installedAhead = revision(installedTag) >= revision(latest.tag) && revision(latest.tag) > 0
         val isUpToDate = installedAhead || latest.isInstalled || installedTag.equals(latest.tag.removePrefix("v"), ignoreCase = true)
         val headline =
@@ -224,7 +217,7 @@ class TimelineChangelogController(
                 isUpToDate -> ctx.getString(R.string.changelog_summary_up_to_date)
                 else -> ctx.getString(R.string.update_available_title)
             }
-        // After an update the installed version is the latest, so "from" is the version they were on.
+
         val leftOff = releases.firstOrNull { it.isLeftOff }
         val from =
             when {
@@ -232,8 +225,7 @@ class TimelineChangelogController(
                 !latest.isInstalled && !installedAhead -> "v$installedTag"
                 else -> null
             }
-        // Lead with what people can actually try: the newest feature headlines, capped so a huge
-        // release still opens on a short list.
+
         val featureTitles =
             pool
                 .flatMap { r -> r.sections.filter { it.kind == ChangeKind.FEATURE }.flatMap { it.items } }
@@ -274,10 +266,8 @@ class TimelineChangelogController(
         private val VERSION_TOKEN = Regex("""\d+(?:\.\d+)+(?:\.r\d+)?""")
         private val REVISION = Regex("""r(\d+)""")
 
-        /** The bare version inside a display name, e.g. "Shizuku+ 13.7.0.r2786" -> "13.7.0.r2786". */
         internal fun versionToken(name: String): String = VERSION_TOKEN.find(name)?.value ?: name.removePrefix("v")
 
-        /** The CI revision (the number after ".r"), or 0 when absent. */
         internal fun revision(tag: String): Int =
             REVISION
                 .find(tag)
