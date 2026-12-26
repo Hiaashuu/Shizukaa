@@ -1,45 +1,26 @@
-/*
- * This file is auto-generated.  DO NOT MODIFY.
- * Using: aidl -p/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/framework.aidl -o/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/out_aidl -I/storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl /storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl/af/shizuku/server/ITaskManagerPlus.aidl
- *
- * DO NOT CHECK THIS FILE INTO A CODE TREE (e.g. git, etc..).
- * ALWAYS GENERATE THIS FILE FROM UPDATED AIDL COMPILER
- * AS A BUILD INTERMEDIATE ONLY. THIS IS NOT SOURCE CODE.
- */
 package af.shizuku.server;
-/**
- * Recent-tasks access for launchers and task switchers. Result Bundle keys are public
- * constants in rikka.shizuku.ShizukuPlusAPI.Tasks.
- */
+
 public interface ITaskManagerPlus extends android.os.IInterface
 {
-  /** Default implementation for ITaskManagerPlus. */
+
   public static class Default implements af.shizuku.server.ITaskManagerPlus
   {
-    /**
-     * Recent tasks of the calling app's user, newest first. {@code flags} are
-     * ActivityManager.RECENT_* flags; RECENT_IGNORE_UNAVAILABLE is always applied.
-     * Bundle: int[] "taskIds" and String[] "components" (flattened ComponentName, parallel
-     * arrays). Empty Bundle on failure.
-     */
+
     @Override public android.os.Bundle getRecentTasks(int maxNum, int flags) throws android.os.RemoteException
     {
       return null;
     }
-    /**
-     * The task's last screenshot as a HardwareBuffer (Parcelable) under "buffer".
-     * Empty Bundle if there is none. The caller owns and must close the buffer.
-     */
+
     @Override public android.os.Bundle getTaskThumbnail(int taskId) throws android.os.RemoteException
     {
       return null;
     }
-    /** Brings a recent task to the front. {@code options} may be an ActivityOptions Bundle. */
+
     @Override public boolean startTaskFromRecents(int taskId, android.os.Bundle options) throws android.os.RemoteException
     {
       return false;
     }
-    /** Removes the task from recents and finishes its activities. Never touches accounts. */
+
     @Override public boolean removeTask(int taskId) throws android.os.RemoteException
     {
       return false;
@@ -49,19 +30,16 @@ public interface ITaskManagerPlus extends android.os.IInterface
       return null;
     }
   }
-  /** Local-side IPC implementation stub class. */
+
   public static abstract class Stub extends android.os.Binder implements af.shizuku.server.ITaskManagerPlus
   {
-    /** Construct the stub and attach it to the interface. */
+
     @SuppressWarnings("this-escape")
     public Stub()
     {
       this.attachInterface(this, DESCRIPTOR);
     }
-    /**
-     * Cast an IBinder object into an af.shizuku.server.ITaskManagerPlus interface,
-     * generating a proxy if needed.
-     */
+
     public static af.shizuku.server.ITaskManagerPlus asInterface(android.os.IBinder obj)
     {
       if ((obj==null)) {
@@ -151,12 +129,7 @@ public interface ITaskManagerPlus extends android.os.IInterface
       {
         return DESCRIPTOR;
       }
-      /**
-       * Recent tasks of the calling app's user, newest first. {@code flags} are
-       * ActivityManager.RECENT_* flags; RECENT_IGNORE_UNAVAILABLE is always applied.
-       * Bundle: int[] "taskIds" and String[] "components" (flattened ComponentName, parallel
-       * arrays). Empty Bundle on failure.
-       */
+
       @Override public android.os.Bundle getRecentTasks(int maxNum, int flags) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -176,10 +149,7 @@ public interface ITaskManagerPlus extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * The task's last screenshot as a HardwareBuffer (Parcelable) under "buffer".
-       * Empty Bundle if there is none. The caller owns and must close the buffer.
-       */
+
       @Override public android.os.Bundle getTaskThumbnail(int taskId) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -198,7 +168,7 @@ public interface ITaskManagerPlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Brings a recent task to the front. {@code options} may be an ActivityOptions Bundle. */
+
       @Override public boolean startTaskFromRecents(int taskId, android.os.Bundle options) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -218,7 +188,7 @@ public interface ITaskManagerPlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Removes the task from recents and finishes its activities. Never touches accounts. */
+
       @Override public boolean removeTask(int taskId) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -243,25 +213,17 @@ public interface ITaskManagerPlus extends android.os.IInterface
     static final int TRANSACTION_startTaskFromRecents = (android.os.IBinder.FIRST_CALL_TRANSACTION + 2);
     static final int TRANSACTION_removeTask = (android.os.IBinder.FIRST_CALL_TRANSACTION + 3);
   }
-  /** @hide */
+
   public static final java.lang.String DESCRIPTOR = "af.shizuku.server.ITaskManagerPlus";
-  /**
-   * Recent tasks of the calling app's user, newest first. {@code flags} are
-   * ActivityManager.RECENT_* flags; RECENT_IGNORE_UNAVAILABLE is always applied.
-   * Bundle: int[] "taskIds" and String[] "components" (flattened ComponentName, parallel
-   * arrays). Empty Bundle on failure.
-   */
+
   public android.os.Bundle getRecentTasks(int maxNum, int flags) throws android.os.RemoteException;
-  /**
-   * The task's last screenshot as a HardwareBuffer (Parcelable) under "buffer".
-   * Empty Bundle if there is none. The caller owns and must close the buffer.
-   */
+
   public android.os.Bundle getTaskThumbnail(int taskId) throws android.os.RemoteException;
-  /** Brings a recent task to the front. {@code options} may be an ActivityOptions Bundle. */
+
   public boolean startTaskFromRecents(int taskId, android.os.Bundle options) throws android.os.RemoteException;
-  /** Removes the task from recents and finishes its activities. Never touches accounts. */
+
   public boolean removeTask(int taskId) throws android.os.RemoteException;
-  /** @hide */
+
   static class _Parcel {
     static private <T> T readTypedObject(
         android.os.Parcel parcel,
