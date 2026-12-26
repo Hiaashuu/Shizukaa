@@ -9,10 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 
-/**
- * M3 switch with an icon on both states (check / X), matching Widget.App.MaterialSwitch on the
- * XML side. Use it instead of a bare [Switch] so Compose and View switches look the same.
- */
 @Composable
 fun AppSwitch(
     checked: Boolean,
