@@ -83,8 +83,6 @@
 
     </LinearLayout>
 
-    <!-- Actions get their own line under the name, so large font and display sizes can't squeeze
-         the name into a one-letter column (#684). -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
