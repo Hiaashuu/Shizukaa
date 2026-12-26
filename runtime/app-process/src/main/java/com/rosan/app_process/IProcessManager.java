@@ -1,21 +1,13 @@
-/*
- * This file is auto-generated.  DO NOT MODIFY.
- * Using: aidl -p/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/framework.aidl -o/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/out_app_process -I/storage/emulated/0/AndroidCSProjects/ShizukaaX/runtime/app-process/src/main/aidl /storage/emulated/0/AndroidCSProjects/ShizukaaX/runtime/app-process/src/main/aidl/com/rosan/app_process/IProcessManager.aidl
- *
- * DO NOT CHECK THIS FILE INTO A CODE TREE (e.g. git, etc..).
- * ALWAYS GENERATE THIS FILE FROM UPDATED AIDL COMPILER
- * AS A BUILD INTERMEDIATE ONLY. THIS IS NOT SOURCE CODE.
- */
 package com.rosan.app_process;
 public interface IProcessManager extends android.os.IInterface
 {
-  /** Default implementation for IProcessManager. */
+
   public static class Default implements com.rosan.app_process.IProcessManager
   {
     @Override public void exit(int code) throws android.os.RemoteException
     {
     }
-    // remote binder transact: 2
+
     @Override public com.rosan.app_process.IRemoteProcess remoteProcess(java.util.List<java.lang.String> cmdList, java.util.Map<java.lang.String,java.lang.String> env, java.lang.String directory) throws android.os.RemoteException
     {
       return null;
@@ -32,19 +24,16 @@ public interface IProcessManager extends android.os.IInterface
       return null;
     }
   }
-  /** Local-side IPC implementation stub class. */
+
   public static abstract class Stub extends android.os.Binder implements com.rosan.app_process.IProcessManager
   {
-    /** Construct the stub and attach it to the interface. */
+
     @SuppressWarnings("this-escape")
     public Stub()
     {
       this.attachInterface(this, DESCRIPTOR);
     }
-    /**
-     * Cast an IBinder object into an com.rosan.app_process.IProcessManager interface,
-     * generating a proxy if needed.
-     */
+
     public static com.rosan.app_process.IProcessManager asInterface(android.os.IBinder obj)
     {
       if ((obj==null)) {
@@ -156,7 +145,7 @@ public interface IProcessManager extends android.os.IInterface
           _data.recycle();
         }
       }
-      // remote binder transact: 2
+
       @Override public com.rosan.app_process.IRemoteProcess remoteProcess(java.util.List<java.lang.String> cmdList, java.util.Map<java.lang.String,java.lang.String> env, java.lang.String directory) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -224,14 +213,14 @@ public interface IProcessManager extends android.os.IInterface
     static final int TRANSACTION_serviceBinder = (android.os.IBinder.FIRST_CALL_TRANSACTION + 4);
     static final int TRANSACTION_linkDeathTo = (android.os.IBinder.FIRST_CALL_TRANSACTION + 5);
   }
-  /** @hide */
+
   public static final java.lang.String DESCRIPTOR = "com.rosan.app_process.IProcessManager";
   public void exit(int code) throws android.os.RemoteException;
-  // remote binder transact: 2
+
   public com.rosan.app_process.IRemoteProcess remoteProcess(java.util.List<java.lang.String> cmdList, java.util.Map<java.lang.String,java.lang.String> env, java.lang.String directory) throws android.os.RemoteException;
   public com.rosan.app_process.ParcelableBinder serviceBinder(android.content.ComponentName componentName) throws android.os.RemoteException;
   public void linkDeathTo(com.rosan.app_process.ParcelableBinder pBinder) throws android.os.RemoteException;
-  /** @hide */
+
   static class _Parcel {
     static private <T> T readTypedObject(
         android.os.Parcel parcel,
