@@ -13,12 +13,7 @@ import java.net.InetSocketAddress
 import java.net.Socket
 
 object AdbPortProber {
-    /**
-     * Resolves all candidate network host addresses to attempt when connecting to ADB or pairing:
-     * 1. [preferredHost] (e.g. from mDNS resolution or intent extra)
-     * 2. Loopback addresses: 127.0.0.1 and ::1
-     * 3. Local network interface addresses (e.g. wlan0)
-     */
+
     fun getCandidateHosts(preferredHost: String = "127.0.0.1"): List<String> {
         val ipv4Hosts = LinkedHashSet<String>()
         val ipv6Hosts = LinkedHashSet<String>()
@@ -54,11 +49,6 @@ object AdbPortProber {
         return (ipv4Hosts + ipv6Hosts).toList()
     }
 
-    /**
-     * Rapidly probes whether a given port is actively accepting TCP connections on [host].
-     * Uses a short timeout (150ms default) to ensure UI responsiveness.
-     * When host is "127.0.0.1", also tries "::1" (IPv6 loopback) if IPv4 connection is refused.
-     */
     fun isPortOpen(
         port: Int,
         timeoutMs: Int = 150,
@@ -89,16 +79,6 @@ object AdbPortProber {
             false
         }
 
-    /**
-     * Checks candidate ports on loopback (127.0.0.1 / ::1) in order of likelihood:
-     * 1. EnvironmentUtils.getAdbTcpPort() (Active system-reported port from service.adb.tcp.port)
-     * 2. 5555 (Standard ADB TCP/IP port - works offline / over 5G)
-     * 3. ShizukuSettings.getTcpPort() (Configured custom TCP port)
-     * 4. ShizukuSettings.getLastPort() (Previously successful session port)
-     *
-     * Probes all candidates in parallel for minimal latency and returns the highest-priority
-     * open port, or -1 if none.
-     */
     suspend fun findActiveLoopbackPort(context: Context? = null): Int =
         withContext(Dispatchers.IO) {
             if (!ShizukuSettings.isAdbLoopbackProbeEnabled()) return@withContext -1
