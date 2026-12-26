@@ -5,11 +5,6 @@ import android.content.Context
 import androidx.core.content.ContextCompat
 import com.google.android.material.color.MaterialColors
 
-/**
- * The status card's outline colour. "status" = semantic green / red, harmonized with the theme;
- * anything else = the theme's primary / error roles. Shared by the card and its setting, so the
- * setting previews exactly what the card shows.
- */
 object StatusOutlineColors {
     fun color(
         context: Context,
