@@ -44,10 +44,6 @@ import androidx.compose.ui.unit.dp
 import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
 
-/**
- * Picks the M3 Expressive icon-container shape. Each tile draws the real shape; the selected tile
- * morphs from a circle into its shape, previewing the toggle morph used on switch rows.
- */
 class ShapePickerPreference
     @JvmOverloads
     constructor(
@@ -92,7 +88,7 @@ class ShapePickerPreference
 private fun ShapeTiles(
     selectedKey: String,
     enabled: Boolean,
-    // The off-shape picker: a circle first instead of "use the Shape style".
+
     offShapes: Boolean = false,
     onSelect: (String) -> Unit,
 ) {
@@ -121,8 +117,7 @@ private fun ShapeTiles(
         val keys = if (offShapes) listOf(ExpressiveShapes.CIRCLE) + ExpressiveShapes.KEYS.drop(1) else ExpressiveShapes.KEYS
         keys.forEach { key ->
             val isSelected = key == selectedKey
-            // Every option shows its real shape; a part-morphed preview read as a blob. The
-            // selected one is told apart by color and size.
+
             val scale by animateFloatAsState(
                 if (isSelected) 1f else 0.86f,
                 animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
