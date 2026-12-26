@@ -201,8 +201,6 @@ class AdvancedSettingsFragment : BaseSettingsFragment() {
             true
         }
 
-        // Off / On / On + Home stands in for the two switches it replaced; the old keys stay the
-        // source of truth so backups, onboarding and Home keep reading them.
         val logOpen = findPreference<Preference>("activity_log")
         findPreference<ConnectedButtonGroupPreference>("activity_log_mode")?.apply {
             val prefs = ShizukuSettings.getPreferences()
@@ -249,12 +247,6 @@ class AdvancedSettingsFragment : BaseSettingsFragment() {
             true
         }
 
-        // Feature 1 (#469): Package identity info — shows current package name and explains
-        // the roadmap for true package name randomization (requires custom build).
-        // TODO(#469): Replace this info preference with an EditText + "Randomize" action
-        // once the Build-Your-Own CI workflow is available to generate custom-named APKs.
-        // The runtime label stored in KEY_CUSTOM_APP_LABEL can be wired into the About screen
-        // and the automation intent viewer (HomeActivity) once the UI is fleshed out.
         findPreference<Preference>("package_identity_info")?.apply {
             setCustomSummary(getString(R.string.settings_package_identity_current, context.packageName))
             setOnPreferenceClickListener {
@@ -271,7 +263,6 @@ class AdvancedSettingsFragment : BaseSettingsFragment() {
             }
         }
 
-        // Backup & Restore
         val backupSettingsPref = findPreference<Preference>("backup_settings")
         backupSettingsPref?.setOnPreferenceClickListener {
             val dateStr = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date())
@@ -396,8 +387,6 @@ class AdvancedSettingsFragment : BaseSettingsFragment() {
             ?.isVisible = !hide
     }
 
-    // The restore applied everything except sensitive settings it would have switched on: list
-    // those and let the user decide, instead of a backup silently re-enabling them.
     private fun confirmHeldBackPrivilegedSettings() {
         val held = af.shizuku.manager.utils.SettingsBackupManager.heldBack
         if (held.isEmpty()) return
