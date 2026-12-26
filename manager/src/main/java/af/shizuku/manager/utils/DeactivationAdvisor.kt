@@ -11,16 +11,10 @@ import android.widget.TextView
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
-/**
- * Tracks unexpected Shizuku server deactivations/crashes and provides actionable tips
- * and settings suggestions to keep Shizuku alive in the background, including a
- * "Don't show this recommendation again" option for automatic prompts.
- */
 object DeactivationAdvisor {
     private const val PREF_KEY_DEACTIVATION_TIMESTAMPS = "unexpected_deactivation_timestamps"
-    private const val WINDOW_MS = 24 * 60 * 60 * 1000L // 24 hours
+    private const val WINDOW_MS = 24 * 60 * 60 * 1000L
 
-    /** Record an unexpected server drop or crash. */
     fun recordUnexpectedDrop() {
         val sp = ShizukuSettings.getPreferences() ?: return
         val now = System.currentTimeMillis()
@@ -35,7 +29,6 @@ object DeactivationAdvisor {
         sp.edit().putString(PREF_KEY_DEACTIVATION_TIMESTAMPS, timestamps.joinToString(",")).apply()
     }
 
-    /** Count of unexpected deactivations in the last 24 hours. */
     fun getRecentDropCount(): Int {
         val sp = ShizukuSettings.getPreferences() ?: return 0
         val now = System.currentTimeMillis()
@@ -137,7 +130,6 @@ object DeactivationAdvisor {
         return tips
     }
 
-    /** Show the Stability / Keep-Alive Tips dialog with a "Don't show again" option */
     @JvmOverloads
     fun showStabilityTipsDialog(
         context: Context,
@@ -220,8 +212,7 @@ object DeactivationAdvisor {
             val dontShowCheck =
                 MaterialCheckBox(context).apply {
                     text = context.getString(R.string.recommendation_dont_show_again)
-                    // The stored choice only; isDismissed() also reads true when the master
-                    // switch is off, which would pre-check this on a manual open.
+
                     isChecked = AdaptiveRecommendationManager.isDismissedById(AdaptiveRecommendationManager.ID_STABILITY_TIPS)
                     contentLayout.addView(this)
                 }
