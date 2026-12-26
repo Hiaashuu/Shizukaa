@@ -74,54 +74,30 @@ open class HomeActivity :
     private val adapter by unsafeLazy { HomeAdapter(homeModel, appsModel, lifecycleScope) }
     private var activeUpdateManager: UpdateManager? = null
 
-    // Registered unconditionally (required before onStart); only invoked on API 33+. The
-    // shell-consent notification (#377) silently no-ops without this permission, reproducing
-    // the original BAL timeout with no visible cause - request it once here so every user gets
-    // asked regardless of which flow (root/ADB/PC) they use to start the service.
     private val notifPermissionLauncher =
         registerForActivityResult(
             ActivityResultContracts.RequestPermission(),
         ) {
-            // Nothing to do either way: system handles permanently-denied dialog suppression.
+
         }
 
-    // Removed getLayoutId
-
-    // Show the "restart after update" prompt at most once per Activity instance so it doesn't
-    // reappear on every state refresh while the user hasn't restarted yet.
     private var versionSkewSnackbarShown = false
 
-    // Same once-per-session guard for the Samsung Auto Blocker hint snackbar.
     private var autoBlockerSnackbarShown = false
 
-    // Tracks the service's running state across successive serviceStatus updates so the
-    // "just started" celebratory animation below can detect a real transition. Must be a plain
-    // field, not read back from homeModel's state inside the same onEach callback that just
-    // committed the new status — by then withState() would already see the *new* value, not
-    // the one before this particular update. Null until the first Success is observed, so the
-    // animation doesn't fire on cold start just because the service happened to already be running.
     private var wasServiceRunning: Boolean? = null
 
-    // Guard: attempt auto-restart at most once per Activity instance. Prevents re-trying on
-    // every subsequent resume/status-refresh if the first attempt doesn't produce a running binder
-    // quickly enough (which would create a WorkManager queue pile-up).
     private var autoRestartAttempted = false
     private var restoreNeighbours: () -> Unit = {}
 
-    // Held so onDestroy can remove it from the static HomeEditMode (LeakCanary: the listener kept
-    // every destroyed Home alive).
     private var editModeListener: (() -> Unit)? = null
 
-    // Compose state at class level so onResume() and appearanceChangeListener can update it
-    // without being in onCreate()'s closure scope.
     private var isOneHanded by mutableStateOf(ShizukuSettings.isOneHandedModeEnabled())
     private var isOneUi by mutableStateOf(ShizukuSettings.isOneUiThemeEnabled())
     private var isRoundedEdges by mutableStateOf(ShizukuSettings.isRoundedEdgesEnabled())
     private var isAmoledPlus by mutableStateOf(ShizukuSettings.isAmoledPlusEnabled())
     private var isServerRunning by mutableStateOf(ShizukuStateMachine.isRunning())
 
-    // Strong reference required — SharedPreferences holds listeners weakly, so an inline lambda
-    // would be eligible for GC immediately after registerOnSharedPreferenceChangeListener returns.
     private val appearanceChangeListener =
         android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             when (key) {
@@ -164,7 +140,7 @@ open class HomeActivity :
         isServerRunning = ShizukuStateMachine.isRunning()
         when (state) {
             ShizukuStateMachine.State.RUNNING -> {
-                // Shizuku started - refresh everything
+
                 checkServerStatus()
                 appsModel.load()
                 ShizukuSettings.syncAllPlusFeaturesToServer()
@@ -173,8 +149,7 @@ open class HomeActivity :
                 if (isColdStartRegistration) {
                     wasServerRunningOnStart = true
                 }
-                // Only recommend TCP mode on an actual transition from non-running -> running,
-                // never when the user simply launches the app with Shizuku already running.
+
                 if (!isColdStartRegistration && !wasRunning) {
                     window.decorView.post {
                         if (!isFinishing && !isDestroyed && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
@@ -200,7 +175,7 @@ open class HomeActivity :
                 if (wasServerRunningOnStart == null) {
                     wasServerRunningOnStart = false
                 }
-                // Shizuku stopped or crashed - refresh status display
+
                 checkServerStatus()
                 if (state == ShizukuStateMachine.State.CRASHED &&
                     af.shizuku.manager.utils.DeactivationAdvisor
@@ -219,17 +194,12 @@ open class HomeActivity :
                 }
             }
             else -> {
-                // Starting or stopping - optional refresh
+
                 checkServerStatus()
             }
         }
     }
 
-    /**
-     * When the running privileged server predates the currently-installed app build (the app was
-     * updated but the separate server process still runs old code), surface a prompt to restart the
-     * service — stale servers can silently break connections for third-party apps until restarted.
-     */
     private fun showAutoBlockerSnackbar() {
         SnackbarHelper.show(
             this,
@@ -243,15 +213,8 @@ open class HomeActivity :
         )
     }
 
-    /**
-     * Stops the old server, then starts one on the current build as soon as it is gone. The stop
-     * is not the user's, so it clears the stop flag the Watchdog honours, and a start that never
-     * comes (the server ignoring exit()) just leaves the Restart choice to the next launch.
-     */
     private fun restartStaleServer() {
-        // Nothing to replace: the server is already stopping or stopped (a Restart tapped late, a
-        // Stop the user just pressed), or it is no longer old. stop() would return without ending
-        // anything and a listener left behind would later undo that Stop and force a start.
+
         if (!ShizukuStateMachine.isRunning() || !ShizukuStateMachine.isServerVersionSkewed()) return
         val app = applicationContext
         val main = android.os.Handler(android.os.Looper.getMainLooper())
@@ -266,7 +229,7 @@ open class HomeActivity :
             }
         }
         ShizukuStateMachine.addListener(listener)
-        // A server that never reaches STOPPED must not leave the listener to act on a later stop.
+
         main.postDelayed(giveUp, RESTART_WAIT_MS)
         ShizukuReceiverStarter.stop()
     }
@@ -276,8 +239,7 @@ open class HomeActivity :
         if (!ShizukuStateMachine.isServerVersionSkewed()) return
         versionSkewSnackbarShown = true
         if (ShizukuStateMachine.serverRejectsManager) {
-            // A server that doesn't accept this app as its manager refuses exit() too, so there's
-            // nothing to offer here beyond telling the user where it came from.
+
             SnackbarHelper.show(
                 this,
                 findViewById(android.R.id.content) ?: window.decorView,
@@ -307,10 +269,7 @@ open class HomeActivity :
             duration = Snackbar.LENGTH_INDEFINITE,
             actionText = getString(R.string.snackbar_action_restart),
             action = {
-                // Setting STOPPING alone never ended the server: nothing calls exit() for that
-                // state, so the old build kept running while the prompt said it was restarting
-                // (seen on an emulator, #729). Stop it for real and start one on this build,
-                // once, with the user's normal start method.
+
                 restartStaleServer()
             },
         )
@@ -319,9 +278,7 @@ open class HomeActivity :
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         splash.setOnExitAnimationListener { provider ->
-            // Some OEM/Android 15 builds return a non-null typed View that is actually null
-            // at runtime (platform nullability contract violation).
-            // We use safe casting to Any? to prevent R8 from eliding the null check.
+
             try {
                 val iconViewAny: Any? = provider.iconView
                 if (iconViewAny is android.view.View) {
@@ -346,10 +303,7 @@ open class HomeActivity :
             }
         }
         super.onCreate(savedInstanceState)
-        // AppActivity.onCreate() now handles enableEdgeToEdge() for all activities (including
-        // the Android 15+ enforcement path). The redundant setDecorFitsSystemWindows() call that
-        // was here previously caused inconsistent window state with other activities and contributed
-        // to the Explode transition crash on Android 16 (#483).
+
         if (ShizukuSettings.isBlurUiEnabled() && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
             window.setBackgroundBlurRadius(30)
         }
@@ -428,7 +382,6 @@ open class HomeActivity :
             "open_terminal" -> startWithSceneTransition(android.content.Intent(this, af.shizuku.manager.shell.ShellTutorialActivity::class.java))
         }
 
-        // Initial status load
         homeModel.reload()
 
         homeModel.onEach(HomeState::serviceStatus) {
@@ -437,13 +390,8 @@ open class HomeActivity :
                 val previouslyRunning = wasServiceRunning
                 wasServiceRunning = status.isRunning
 
-                // If the service is already running, mark the auto-restart guard so a subsequent
-                // manual stop in the same session does not trigger an unwanted re-start.
                 if (status.isRunning) autoRestartAttempted = true
 
-                // Auto-reconnect: only when the user has explicitly enabled it in Settings.
-                // Gated on isAutoReconnectMdnsEnabled() (default OFF) so a fresh install
-                // never silently attempts ADB without user consent.
                 if (!status.isRunning &&
                     !autoRestartAttempted &&
                     ShizukuSettings.isAutoReconnectMdnsEnabled() &&
@@ -478,7 +426,6 @@ open class HomeActivity :
                             val cy = statusCard?.let { it.top + it.height / 2 } ?: 100
                             val finalRadius = kotlin.math.hypot(view.width.toDouble(), view.height.toDouble()).toFloat()
 
-                            // OneUI 8+ uses more "elastic" easing (0.22, 1, 0.36, 1)
                             val interpolator =
                                 if (EnvironmentUtils.isOneUi8()) {
                                     androidx.core.view.animation.PathInterpolatorCompat
@@ -517,15 +464,13 @@ open class HomeActivity :
                     actionText = getString(R.string.snackbar_action_fix),
                     action = {
                         lifecycleScope.launch {
-                            // Apply the exemptions ourselves when Shizuku/root is available; only
-                            // hand off to the OEM/system screen if that is not enough.
+
                             if (af.shizuku.manager.utils.DeviceOptimizer
                                     .protectSelf(this@HomeActivity)
                             ) {
                                 homeModel.checkBatteryOptimization()
                             } else {
-                                // Whatever the user does there can't be read back reliably (Samsung's
-                                // lists are private), so stop asking for a while.
+
                                 af.shizuku.manager.utils.DeviceOptimizer
                                     .snoozeNag(7)
                                 if (EnvironmentUtils.isSamsung()) {
@@ -537,7 +482,7 @@ open class HomeActivity :
                         }
                     },
                     onDismiss = { event ->
-                        // Swiped away / replaced without acting: don't bring it back on every launch.
+
                         if (event != Snackbar.Callback.DISMISS_EVENT_ACTION && event != Snackbar.Callback.DISMISS_EVENT_CONSECUTIVE) {
                             af.shizuku.manager.utils.DeviceOptimizer
                                 .snoozeNag(3)
@@ -548,9 +493,6 @@ open class HomeActivity :
         }
         homeModel.checkBatteryOptimization()
 
-        // Samsung Auto Blocker hint: only when Auto Blocker is actually on (it blocks ADB), and at
-        // most once per session. It used to show on every launch, from the first "not running"
-        // status before the service connected, whether Auto Blocker was on or not.
         if (EnvironmentUtils.isSamsung() && EnvironmentUtils.getOneUiVersion() >= 6) {
             homeModel.onEach(HomeState::serviceStatus) {
                 if (!autoBlockerSnackbarShown && it is Success && it.invoke().isRunning == false) {
@@ -576,12 +518,8 @@ open class HomeActivity :
 
         requestNotificationPermissionIfNeeded()
 
-        // Check for updates on app startup (if enabled)
         checkForUpdates()
 
-        // Responsive grid for large screens and DeX (#76) - single column on phones preserves
-        // the original Shizuku look, 2 columns kicks in on tablets/landscape/DeX where a single
-        // column of cards leaves most of the width empty.
         val spanCount =
             if (resources.configuration.screenWidthDp >= 600) {
                 2
@@ -591,7 +529,7 @@ open class HomeActivity :
         val layoutManager = androidx.recyclerview.widget.GridLayoutManager(this, spanCount)
         layoutManager.spanSizeLookup =
             object : androidx.recyclerview.widget.GridLayoutManager.SpanSizeLookup() {
-                // The status card and alert/start banners always take the full width for visibility.
+
                 override fun getSpanSize(position: Int): Int {
                     if (spanCount == 1) return 1
                     val id = adapter.getItemId(position)
@@ -608,7 +546,6 @@ open class HomeActivity :
             }
         recyclerView.layoutManager = layoutManager
 
-        // Samsung DeX Specific: add 'sidebar' feel with larger horizontal margins
         val isDeX = EnvironmentUtils.isSamsung() && EnvironmentUtils.isDeX(this)
         val dexPadding = if (isDeX) (48 * resources.displayMetrics.density).toInt() else 0
 
@@ -642,7 +579,6 @@ open class HomeActivity :
             insets
         }
 
-        // Brings back the hidden cards in their current order. Backup stays opt-in.
         adapter.onRestoreAllCards = {
             ShizukuSettings.setHiddenHomeCards(emptySet())
             adapter.updateData()
@@ -659,8 +595,7 @@ open class HomeActivity :
 
         recyclerView.addItemDecoration(HomeCardSpacingDecoration(cardSpacing, marginHorizontal, marginVertical))
         if (compactCards) {
-            // Each card is styled once, the first time it's attached (it keeps the style when
-            // recycled).
+
             recyclerView.addOnChildAttachStateChangeListener(
                 object : RecyclerView.OnChildAttachStateChangeListener {
                     override fun onChildViewAttachedToWindow(view: View) {
@@ -674,9 +609,6 @@ open class HomeActivity :
             )
         }
 
-        // Drag-to-reorder support
-
-        /** M3E shape morph: the held card's corners grow while lifted and settle back on drop. */
         fun morphCardRadius(
             itemView: View,
             lifted: Boolean,
@@ -692,7 +624,6 @@ open class HomeActivity :
             )
         }
 
-        /** Fluid layering: while a card is held the rest recede a little, so it reads as lifted above them. */
         fun dimNeighbours(held: View?) {
             for (i in 0 until recyclerView.childCount) {
                 val child = recyclerView.getChildAt(i)
@@ -714,7 +645,6 @@ open class HomeActivity :
             }
         }
 
-        // Tracks whether a finger is down, so a hold's delayed drag only starts if it still is.
         var fingerDown = false
         recyclerView.addOnItemTouchListener(
             object : RecyclerView.SimpleOnItemTouchListener() {
@@ -733,17 +663,11 @@ open class HomeActivity :
                 ItemTouchHelper.UP or ItemTouchHelper.DOWN,
                 0,
             ) {
-                // Holding any draggable card picks it up straight away; the holder's own long-click
-                // still enters edit mode, so hold -> edit mode -> drag is a single gesture. The
-                // drag handle path (startDragCallback) keeps working for edit mode's explicit grip.
-                // Titles-only styles shrink the cards first, so a hold from normal mode enters edit mode
-                // and the drag starts once they've shrunk (see holdToDragCallback); picking a card up
-                // before that would shift it under the finger.
+
                 override fun isLongPressDragEnabled() =
                     !ShizukuSettings.isHomeLayoutLocked() &&
                         (!ShizukuSettings.isHomeDragCompact() || HomeEditMode.isActive)
 
-                // Fluid: a slightly longer, distance-scaled settle for the dropped card.
                 override fun getAnimationDuration(
                     recyclerView: RecyclerView,
                     animationType: Int,
@@ -758,7 +682,6 @@ open class HomeActivity :
                 private var lastDragY = 0f
                 private var tilt = 0f
 
-                // Fluid: the held card leans a little into the direction it's travelling.
                 override fun onChildDraw(
                     c: android.graphics.Canvas,
                     rv: RecyclerView,
@@ -777,10 +700,8 @@ open class HomeActivity :
                     }
                 }
 
-                // Set when a card actually changed places during this drag (Quick card moves).
                 private var movedThisDrag = false
 
-                // Card order when the drag began, for the Undo after a move.
                 private var orderAtDragStart: List<Long> = emptyList()
 
                 override fun getMovementFlags(
@@ -788,15 +709,13 @@ open class HomeActivity :
                     vh: RecyclerView.ViewHolder,
                 ): Int =
                     if (adapter.isDraggable(vh.bindingAdapterPosition)) {
-                        // Wide layouts lay cards out in a grid, where neighbours sit to the sides.
+
                         val sideways = if (spanCount > 1) ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT else 0
                         makeMovementFlags(ItemTouchHelper.UP or ItemTouchHelper.DOWN or sideways, 0)
                     } else {
                         makeMovementFlags(0, 0)
                     }
 
-                // chooseDropTarget below has its own hysteresis (the center has to cross), so a
-                // small threshold just makes the first swap come sooner.
                 override fun getMoveThreshold(viewHolder: RecyclerView.ViewHolder): Float = 0.15f
 
                 override fun interpolateOutOfBoundsScroll(
@@ -808,7 +727,7 @@ open class HomeActivity :
                 ): Int {
                     val standard = super.interpolateOutOfBoundsScroll(recyclerView, viewSize, viewSizeOutOfBounds, totalSize, msSinceStartDirChange)
                     val direction = if (viewSizeOutOfBounds > 0) 1 else -1
-                    // Ease in over the first 400 ms at an edge so brushing it doesn't shoot the list away.
+
                     val ease = (msSinceStartDirChange / 400f).coerceIn(0.25f, 1f)
                     val capped = (kotlin.math.min(kotlin.math.abs(standard), (20 * resources.displayMetrics.density).toInt()) * ease).toInt().coerceAtLeast(1)
                     return capped * direction
@@ -826,19 +745,12 @@ open class HomeActivity :
                     return true
                 }
 
-                // Fixed cards (status, alerts) never trade places, so don't offer them as targets.
                 override fun canDropOver(
                     rv: RecyclerView,
                     current: RecyclerView.ViewHolder,
                     target: RecyclerView.ViewHolder,
                 ) = adapter.isDraggable(target.bindingAdapterPosition)
 
-                /**
-                 * One column: the card goes to the slot it would land nearest to (HomeDragTarget),
-                 * so it trades places about half way over a neighbour instead of once it covers it.
-                 * Grid: only cards ahead of the drag qualify, once the held card's center is inside
-                 * them; when a fast drag crosses several, the farthest one is taken.
-                 */
                 override fun chooseDropTarget(
                     selected: RecyclerView.ViewHolder,
                     dropTargets: MutableList<RecyclerView.ViewHolder>,
@@ -867,7 +779,7 @@ open class HomeActivity :
                     for (target in dropTargets) {
                         val t = target.itemView
                         val crossed = centerX in t.left..t.right && centerY in t.top..t.bottom
-                        // The target must lie the way the card is going, too.
+
                         val ahead = (t.left - view.left) * dx >= 0 && (t.top - view.top) * dy >= 0
                         if (!crossed || !ahead) continue
                         val distance = kotlin.math.abs(t.top - view.top) + kotlin.math.abs(t.left - view.left)
@@ -885,8 +797,7 @@ open class HomeActivity :
                 ) {
                     super.onSelectedChanged(viewHolder, actionState)
                     if (actionState == ItemTouchHelper.ACTION_STATE_DRAG) {
-                        // Block updateData's notifyDataSetChanged before entering edit mode so the
-                        // full rebind doesn't race with the active drag gesture.
+
                         adapter.isDragging = true
                         movedThisDrag = false
                         orderAtDragStart = adapter.orderSnapshot()
@@ -903,16 +814,16 @@ open class HomeActivity :
                         tilt = 0f
                         if (ShizukuSettings.isHomeDragFluid()) dimNeighbours(viewHolder?.itemView)
                         viewHolder?.itemView?.let { card ->
-                            // The press feedback leaves a lifted card's scale to the drag.
+
                             card.setTag(R.id.tag_drag_lifted, true)
                             HapticUtils.dragStart(card)
                             (card as? com.google.android.material.card.MaterialCardView)?.cardElevation = 6f * resources.displayMetrics.density
                             if (ShizukuSettings.isExpressiveAnimationsEnabled()) {
                                 morphCardRadius(card, lifted = true)
-                                // A small lift: at 1.06 the held card covered its neighbours' gaps.
+
                                 card.springTo(SpringAnimation.SCALE_X, 1.03f, MaterialR.attr.motionSpringFastSpatial)
                                 card.springTo(SpringAnimation.SCALE_Y, 1.03f, MaterialR.attr.motionSpringFastSpatial)
-                                // Lifted with elevation, not transparency, so neighbours don't show through.
+
                                 card.springTo(SpringAnimation.TRANSLATION_Z, 8f * resources.displayMetrics.density, MaterialR.attr.motionSpringFastEffects)
                             }
                         }
@@ -936,7 +847,7 @@ open class HomeActivity :
                     HapticUtils.gestureEnd(vh.itemView)
                     morphCardRadius(vh.itemView, lifted = false)
                     (vh.itemView as? com.google.android.material.card.MaterialCardView)?.cardElevation = 0f
-                    // Settles with the spatial spring's bounce; alpha and elevation never overshoot.
+
                     vh.itemView.springTo(SpringAnimation.SCALE_X, 1f, MaterialR.attr.motionSpringDefaultSpatial)
                     vh.itemView.springTo(SpringAnimation.SCALE_Y, 1f, MaterialR.attr.motionSpringDefaultSpatial)
                     vh.itemView.springTo(SpringAnimation.ALPHA, 1f, MaterialR.attr.motionSpringDefaultEffects)
@@ -955,13 +866,12 @@ open class HomeActivity :
                             action = { adapter.restoreOrder(before) },
                         )
                     }
-                    // Quick card moves: a hold that moved a card is a finished move, not a trip
-                    // into edit mode. A hold without a move still opens edit mode.
+
                     if (movedThisDrag && HomeEditMode.enteredByHold && ShizukuSettings.isHomeQuickMoveEnabled()) {
                         HomeEditMode.exit()
                     }
                     movedThisDrag = false
-                    // Fluid: let the drop settle before every card is rebound.
+
                     vh.itemView.postDelayed(
                         {
                             if (!adapter.isDragging) {
@@ -978,7 +888,7 @@ open class HomeActivity :
         HomeEditMode.startDragCallback = { vh -> itemTouchHelper.startDrag(vh) }
         HomeEditMode.holdToDragCallback = { vh ->
             if (ShizukuSettings.isHomeDragCompact()) {
-                // Keep the Compose host from taking the gesture while the cards shrink.
+
                 recyclerView.parent?.requestDisallowInterceptTouchEvent(true)
                 recyclerView.postDelayed(
                     {
@@ -1012,13 +922,12 @@ open class HomeActivity :
         }
         HomeEditMode.exit()
 
-        // Predictive back support for edit mode with expressive M3 scaling
         val backCallback =
             object : androidx.activity.OnBackPressedCallback(HomeEditMode.isActive) {
                 private var backThresholdReached = false
 
                 override fun handleOnBackProgressed(backEvent: androidx.activity.BackEventCompat) {
-                    // NaN on some OEM builds (SHIZUKUPLUS-B1).
+
                     val progress = backEvent.progress.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: return
 
                     if (progress > 0.1f && !backThresholdReached) {
@@ -1030,7 +939,7 @@ open class HomeActivity :
                     }
 
                     if (ShizukuSettings.isExpressiveAnimationsEnabled()) {
-                        // Subtle parabolic scale and alpha for more "physical" feel
+
                         val scale = 1f - (0.08f * progress * progress)
                         recyclerView.scaleX = scale
                         recyclerView.scaleY = scale
@@ -1088,10 +997,7 @@ open class HomeActivity :
             HomeTitleOnly.applyAll(recyclerView, { adapter.isDraggable(it) }, animate = true)
             if (!HomeEditMode.isActive) restoreNeighbours()
             if (HomeEditMode.isActive) HapticUtils.gestureStart(recyclerView) else HapticUtils.gestureEnd(recyclerView)
-            // Update Compose state and back callback immediately so the bar and handles
-            // animate in sync. The adapter updateData() keeps its 150ms guard so that a
-            // long-press-to-drag gesture has time to set isDragging = true before the
-            // notifyDataSetChanged fires (preventing a mid-drag full rebind).
+
             isEditMode = HomeEditMode.isActive
             backCallback.isEnabled = HomeEditMode.isActive
             lifecycleScope.launch {
@@ -1107,7 +1013,6 @@ open class HomeActivity :
         ShizukuStateMachine.onServerRejectsManager = rejectsManagerCallback
         ShizukuSettings.getPreferences()?.registerOnSharedPreferenceChangeListener(appearanceChangeListener)
 
-        // The status card shows the current problem; rebind it when that changes.
         lifecycleScope.launch {
             repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
                 af.shizuku.manager.utils.ShizukuIssues.current
@@ -1119,9 +1024,6 @@ open class HomeActivity :
         maybeAskCrashReporting(savedInstanceState)
         maybeReviewInDevelopmentFeatures(savedInstanceState)
 
-        // Handle cold-start launch from the ADB pairing success notification.
-        // onNewIntent() is only called when the activity already exists; when the app
-        // is not running the system calls onCreate() with the launch intent instead.
         if (intent?.getBooleanExtra(HomeActivity.EXTRA_START_SERVICE_VIA_WADB, false) == true) {
             handleStartViaMdnsNotification()
         }
@@ -1131,7 +1033,7 @@ open class HomeActivity :
     private fun handleUpdateIntent(intent: Intent?) {
         val action = intent?.action ?: return
         if (action == ACTION_SHOW_UPDATE) {
-            // From the background check's notification: check now, past the once-a-day gate.
+
             checkForUpdates(force = true)
             return
         }
@@ -1140,8 +1042,6 @@ open class HomeActivity :
         val file = java.io.File(filePath)
         if (!file.exists()) return
 
-        // This activity is exported: act only on the APK this app downloaded and notified about,
-        // never on a path another app put in the intent.
         lifecycleScope.launch {
             val hash = withContext(Dispatchers.IO) { UpdateManager.pendingUpdateHash(this@HomeActivity, file) }
             if (hash == null) {
@@ -1160,7 +1060,6 @@ open class HomeActivity :
         }
     }
 
-    // Asked once, after onboarding, never during it: crash reports are only sent after a yes.
     private fun maybeAskCrashReporting(savedInstanceState: Bundle?) {
         if (savedInstanceState != null) return
         if (af.shizuku.manager.BuildConfig.SENTRY_DSN
@@ -1183,10 +1082,6 @@ open class HomeActivity :
             .show()
     }
 
-    /**
-     * Once after the update that turned the in-development Plus APIs off by default: lets anyone
-     * who had them on keep them, and points them at GitHub to tell us what they use them for.
-     */
     private fun maybeReviewInDevelopmentFeatures(savedInstanceState: Bundle?) {
         if (savedInstanceState != null) return
         val wasOn = ShizukuSettings.IN_DEVELOPMENT_PLUS_KEYS.filter { it in ShizukuSettings.getInDevelopmentFeaturesToReview() }
@@ -1260,7 +1155,6 @@ open class HomeActivity :
         StartWirelessAdbViewHolder.start(this, lifecycleScope, discoveredPort)
     }
 
-    /** Compact Home cards as this screen was built; cards are styled once, when created. */
     private val compactCards = HomeCompact.enabled
 
     override fun onResume() {
@@ -1269,7 +1163,7 @@ open class HomeActivity :
             recreate()
             return
         }
-        // Sync one-handed mode, server running state, and OneUI theme compose state in case it changed while in settings.
+
         isOneHanded = ShizukuSettings.isOneHandedModeEnabled()
         isOneUi = ShizukuSettings.isOneUiThemeEnabled()
         isRoundedEdges = ShizukuSettings.isRoundedEdgesEnabled()
@@ -1277,17 +1171,12 @@ open class HomeActivity :
         if (ShizukuSettings.isHomeLayoutLocked() && HomeEditMode.isActive && !HomeEditMode.wasForced) {
             HomeEditMode.exit()
         }
-        // Synchronously rebind all visible cards so appearance-setting changes (icon style, shape
-        // style, etc.) are visible immediately when returning from SettingsActivity. The async
-        // checkServerStatus() / homeModel.reload() path updates service-status content but involves
-        // a Loading → Success state cycle that completes AFTER the first frame is painted, so
-        // without this call the user would see the stale style for one navigation round-trip.
+
         adapter.notifyDataSetChanged()
         checkServerStatus()
         appsModel.load()
         homeModel.checkBatteryOptimization()
 
-        // Sync settings from peer app (Drop-In <-> Shizuku+) if peer was modified
         lifecycleScope.launch(Dispatchers.IO) {
             val synced =
                 af.shizuku.manager.settings.SettingsShareManager
@@ -1316,7 +1205,7 @@ open class HomeActivity :
     }
 
     override fun invalidate() {
-        // Mavericks state changed - individual property observers (onEach) handle specific updates
+
     }
 
     private fun checkServerStatus() {
@@ -1347,15 +1236,11 @@ open class HomeActivity :
         super.onDestroy()
     }
 
-    /**
-     * Check for updates on app startup and show popup dialog
-     */
     private fun checkForUpdates(force: Boolean = false) {
         if (!force && !ShizukuSettings.isAutoUpdateEnabled()) {
             return
         }
 
-        // Check if we've already checked today
         val lastCheckTime = ShizukuSettings.getLastUpdateCheckTime()
         val now = System.currentTimeMillis()
         val oneDayInMillis = 24 * 60 * 60 * 1000L
@@ -1366,7 +1251,6 @@ open class HomeActivity :
 
         if (isFinishing || isDestroyed) return
 
-        // Check for updates silently in background
         lifecycleScope.launch {
             try {
                 val result = UpdateChecker.checkForUpdate(ShizukuSettings.getUpdateChannel())
@@ -1392,9 +1276,6 @@ open class HomeActivity :
         }
     }
 
-    /**
-     * Show update available popup dialog
-     */
     private fun showUpdateAvailableDialog(updateInfo: UpdateChecker.UpdateInfo) {
         val dialogView = layoutInflater.inflate(R.layout.dialog_update_available, null)
         dialogView.findViewById<TextView>(R.id.update_version_name).text = "Version ${updateInfo.versionName}"
@@ -1404,10 +1285,7 @@ open class HomeActivity :
             } else {
                 ""
             }
-        // updateInfo.releaseNotes is the raw GitHub release body (Markdown) - render it instead
-        // of dumping it as plain text, which showed literal "**", "###", "|...|" table syntax
-        // and bracketed links to users. Drop the "Recent Releases" rollup (table/links meant for
-        // the GitHub page, not a compact popup) the same way ChangelogDialogFragment does.
+
         val notesBody =
             updateInfo.releaseNotes
                 .substringBefore("## 📦 Recent Releases")
@@ -1478,12 +1356,10 @@ open class HomeActivity :
         const val ACTION_SHOW_UPDATE = "af.shizuku.manager.action.SHOW_UPDATE"
         const val EXTRA_START_SERVICE_VIA_WADB = "start_service_via_wadb"
 
-        /** How long a Restart waits for the old server to stop before it stops acting on the state. */
         private const val RESTART_WAIT_MS = 30_000L
     }
 }
 
-/** MaterialCardView corner radius as a spring property (the drag lift/drop morph). */
 private object CardRadiusProperty : FloatPropertyCompat<android.view.View>("cardRadius") {
     override fun getValue(view: android.view.View): Float = (view as? com.google.android.material.card.MaterialCardView)?.radius ?: 0f
 
@@ -1495,11 +1371,6 @@ private object CardRadiusProperty : FloatPropertyCompat<android.view.View>("card
     }
 }
 
-/**
- * Responsive edge and item spacing decoration for home cards across single-column
- * and multi-column grid layouts. Guarantees uniform horizontal margins for full-span
- * cards, symmetric spacing for multi-column spans, and consistent outer margins.
- */
 private class HomeCardSpacingDecoration(
     private val cardSpacing: Float,
     private val marginHorizontal: Float,
@@ -1529,12 +1400,9 @@ private class HomeCardSpacingDecoration(
         val marginH = marginHorizontal.roundToInt()
         val marginV = marginVertical.roundToInt()
 
-        // Horizontal edge spacing: outer edges get marginH, inner column gaps get halfSpacing.
-        // Full-width items (spanSize >= spanCount) get marginH on both left and right.
         outRect.left = if (spanIndex == 0) marginH else halfSpacing
         outRect.right = if (spanIndex + spanSize >= spanCount) marginH else halfSpacing
 
-        // Vertical edge spacing: outer edges get marginV, inter-card gaps get halfSpacing.
         outRect.top = if (spanGroupIndex == 0) marginV else halfSpacing
         outRect.bottom = if (spanGroupIndex == lastSpanGroupIndex) marginV else halfSpacing
     }
