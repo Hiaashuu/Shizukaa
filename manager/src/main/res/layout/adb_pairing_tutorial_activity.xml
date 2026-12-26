@@ -35,8 +35,6 @@
             android:divider="@drawable/spacing_card_vertical"
             android:orientation="vertical">
 
-            <!-- Live pairing state (PairingStatePanel, added in code): what's in the way or where
-                 pairing stands, with the one action that moves it on. Hidden only before the first render. -->
             <FrameLayout
                 android:id="@+id/state_container"
                 android:layout_width="match_parent"
@@ -170,7 +168,6 @@
                         android:textAppearance="?textAppearanceBodyMedium"
                         android:textColor="?colorOnSurfaceVariant" />
 
-                    <!-- Same setting as Settings > Legacy pairing, offered where it's needed. -->
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/legacy_pairing_switch"
                         android:layout_width="match_parent"
@@ -320,7 +317,6 @@
                     android:layout_height="wrap_content"
                     android:text="@string/adb_pairing_tutorial_content_finish" />
 
-                <!-- Also the way in for someone who paired before: starting needs no new pairing. -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/start_now"
                     style="?attr/materialButtonTonalStyle"
