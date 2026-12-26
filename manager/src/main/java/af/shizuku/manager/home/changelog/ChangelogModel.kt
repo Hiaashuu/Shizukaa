@@ -4,7 +4,6 @@ import af.shizuku.manager.R
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 
-/** Category a group of changes belongs to; drives the section card's icon, tone and the filter chips. */
 enum class ChangeKind(
     @StringRes val label: Int,
     @DrawableRes val icon: Int,
@@ -30,7 +29,7 @@ data class TimelineRelease(
     val isInstalled: Boolean,
     val isLatest: Boolean,
     val isPrerelease: Boolean,
-    /** The first release the user had already seen: everything above it is what an update added. */
+
     val isLeftOff: Boolean = false,
 ) {
     val changeCount: Int get() = sections.sumOf { it.items.size }
