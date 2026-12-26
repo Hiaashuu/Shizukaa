@@ -1,18 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- To translators: you can leave your here -->
-    <!-- UI Settings - Expressive -->
-    <!-- UI Settings - Display -->
-    <!-- UI Settings - One UI Theme -->
-    <!-- UI Settings - Typography & Layout -->
-    <!-- UI Settings - Corner Rounding -->
-    <!-- Home - Status -->
+
     <string name="home_status_service_is_running">%1$s działa</string>
     <string name="home_status_service_not_running">%1$s nie działa</string>
-    <!-- %2$s is the Shizuku service API version (e.g. 13.6), not the app version. -->
+
     <string name="home_status_service_version">Wersja %2$s, %1$s</string>
     <string name="home_status_service_version_update"><![CDATA[Wersja %2$s, %1$s<br>Uruchom ponownie, aby zaktualizować do wersji %3$s]]></string>
-    <!-- Home - Adb -->
+
     <string name="home_adb_title"><![CDATA[Uruchom przez podłączenie do komputera]]></string>
     <string name="home_adb_description"><![CDATA[W przypadku urządzeń bez roota musisz użyć ADB, aby uruchomić Shizukaa (wymaga połączenia z komputerem). Ten proces należy powtarzać po każdym ponownym uruchomieniu urządzenia. <b><a href=\"%1$s\">Przeczytaj pomoc</a></b>.]]></string>
     <string name="home_adb_button_view_help">Przeczytaj pomoc</string>
@@ -20,12 +14,12 @@
     <string name="home_adb_dialog_view_command_message"><![CDATA[<font face="monospace">%1$s</font><br><br>* Istnieją też inne ważne uwagi, upewnij się, że najpierw przeczytałeś pomoc.]]></string>
     <string name="home_adb_dialog_view_command_copy_button">Kopiuj</string>
     <string name="home_adb_dialog_view_command_button_send">Wyślij</string>
-    <!-- Home - Wireless Adb -->
+
     <string name="home_wireless_adb_title"><![CDATA[Uruchom przez debugowanie bezprzewodowe]]></string>
     <string name="home_wireless_adb_description"><![CDATA[W systemie Android 11 lub nowszym możesz włączyć debugowanie bezprzewodowe i uruchomić Shizukaa bezpośrednio z urządzenia, bez podłączania do komputera.<p>Najpierw zapoznaj się z instrukcją krok po kroku.]]></string>
     <string name="home_wireless_adb_description_pre_11"><![CDATA[W wersjach starszych niż Android 11, włączenie debugowania bezprzewodowego wymaga podłączenia do komputera.]]></string>
     <string name="home_wireless_adb_view_guide_button">Instrukcja krok po kroku</string>
-    <!-- Adb -->
+
     <string name="dialog_adb_discovery">Szukanie usługi debugowania bezprzewodowego</string>
     <string name="dialog_adb_discovery_message">Włącz \"Debugowanie bezprzewodowe\" w \"Opcjach
         programisty\". Debugowanie bezprzewodowe wyłącza się automatycznie przy zmianie
@@ -52,11 +46,7 @@
         Przejdź do „Opcji programisty”\n- Włącz „Debugowanie USB” i „Debugowanie bezprzewodowe”\n-
         Dotknij lewej strony „Debugowania bezprzewodowego”\n- Dotknij „Sparuj urządzenie za pomocą
         kodu parowania”\n- Wprowadź kod parowania w powiadomieniu</string>
-    <!-- Service Doctor -->
-    <!-- Root Compatibility -->
-    <!-- Shell Tutorial -->
-    <!-- Adb Pairing Dialog -->
-    <!-- App Management -->
+
     <string name="dialog_adb_pairing_accessibility_enable">Włącz usługę ułatwień dostępu, aby
         rozpocząć proces parowania. Pozwoli to Shizuku wykryć kod parowania.\n\nUsługa zostanie
         wyłączona po znalezieniu kodu lub po minucie, aby oszczędzać energię.</string>
@@ -95,12 +85,12 @@
         (takie jak MIUI) nie pozwalają aplikacjom na dostęp do sieci, gdy nie są widoczne, nawet
         jeśli aplikacja korzysta z usługi na pierwszym planie. Proszę wyłączyć funkcje optymalizacji
         baterii dla Shizuku na takich systemach.</string>
-    <!-- Home - Root -->
+
     <string name="home_root_title"><![CDATA[Uruchom (dla urządzeń z rootem)]]></string>
     <string name="home_root_description"><![CDATA[Jeśli używasz Magiska, możesz wypróbować %1$s. Dla użytkowników roota z czasem zastąpi on Shizukaa. Uwaga: istniejące aplikacje wymagają niewielkich zmian, aby korzystać z %2$s.]]></string>
     <string name="home_root_button_start">Uruchom</string>
     <string name="home_root_button_restart">Uruchom ponownie</string>
-    <!-- Home - Application management -->
+
     <string name="home_app_management_title">Zarządzanie aplikacjami</string>
     <plurals name="home_app_management_authorized_apps_count">
         <item quantity="one"><![CDATA[Autoryzowano %d aplikację]]></item>
@@ -111,30 +101,28 @@
     <string name="home_app_management_view_authorized_apps"><![CDATA[Zarządzaj autoryzowanymi aplikacjami]]></string>
     <string name="home_app_management_empty">Tutaj pojawią się aplikacje, które zażądały lub
         zadeklarowały uprawnienia Shizuku.</string>
-    <!-- Home - Automation -->
+
     <string name="home_automation_title">Kontroluj Shizukaa za pomocą aplikacji automatyzacyjnych</string>
     <string name="home_automation_description">Aplikacje takie jak Tasker i MacroDroid mogą wysyłać
         intencje automatycznego uruchamiania/zatrzymywania Shizuku.</string>
     <string name="home_automation_button_view_intents">Wyświetl intencje</string>
-    <!-- Home - Learn more -->
+
     <string name="home_learn_more_title">Przewodnik dla programistów</string>
     <string name="home_learn_more_description">Dowiedz się, jak tworzyć aplikacje z wykorzystaniem
         Shizuku</string>
-    <!-- Home - Adb permissions limited -->
+
     <string name="home_adb_is_limited_title">Wymagany dodatkowy krok</string>
     <string name="home_adb_is_limited_description">Producent urządzenia ograniczył uprawnienia ADB i
         aplikacje korzystające z Shizuku nie będą działać poprawnie.\n\nZazwyczaj to ograniczenie
         można znieść, zmieniając opcje w sekcji \"Opcje programisty\". Przeczytaj pomoc, aby
         dowiedzieć się, jak to zrobić.\n\nMoże być konieczne ponowne uruchomienie Shizuku, aby
         zmiany weszły w życie.</string>
-    <!-- Application management - context menu -->
-    <!-- Application management - search / filter / sort -->
-    <!-- Application management -->
+
     <string name="app_management_dialog_adb_is_limited_title">Uprawnienia ADB są ograniczone</string>
     <string name="app_management_dialog_adb_is_limited_message"><![CDATA[Jest wysoce prawdopodobne, że producent urządzenia ogranicza uprawnienia ADB.<p>Rozwiązanie dla Twojego systemu może znajdować się w <b><a href=\"%1$s\">tym dokumencie</a></b>.]]></string>
     <string name="app_management_item_summary_requires_root">* wymaga by Shizukaa działało z rootem</string>
     <string name="app_management_toggle_all">Przełącz wszystkie</string>
-    <!-- Terminal -->
+
     <string name="home_terminal_title">Używaj Shizukaa w terminalu</string>
     <string name="home_terminal_description">Uruchamianie poleceń powłoki w aplikacjach
         terminalowych za pomocą Shizuku</string>
@@ -154,12 +142,7 @@
         utworzyć alias dla %2$s w pliku konfiguracyjnym %3$s Twojej aplikacji terminalowej.</string>
     <string name="terminal_tutorial_3">Otwórz powłokę za pomocą następującego polecenia:</string>
     <string name="rish_description"><![CDATA[Za pomocą %1$smożesz uruchamiać polecenia powłoki w dowolnej aplikacji terminalowej.<p>Kliknij, aby dowiedzieć się więcej o sposobie korzystania z tej opcji.]]></string>
-    <!-- Settings — swipe customisation -->
-    <!-- Settings — long-press customisation -->
-    <!-- Onboarding -->
-    <!-- Swipe hint overlay -->
-    <!-- App Name & Icon Customization / Camouflage (Issue #615) -->
-    <!-- Settings -->
+
     <string name="settings_title">Ustawienia</string>
     <string name="settings_start_on_boot">Uruchamiaj przy starcie</string>
     <string name="settings_start_on_boot_summary">Wymaga Androida 11+ lub roota</string>
@@ -187,16 +170,7 @@
     <string name="settings_legacy_pairing">Starsza metoda parowania</string>
     <string name="settings_legacy_pairing_summary">Wpisz kod parowania w oknie dialogowym zamiast w
         powiadomieniu</string>
-    <!-- Shizukaa Features -->
-    <!-- Plus feature short titles (used in settings preference titles) -->
-    <!-- Dhizuku admin tools -->
-    <!-- Backup / Restore settings -->
-    <!-- Experimental Plus settings (developer section) -->
-    <!-- Detailed Help Strings -->
-    <!-- Plus settings category titles -->
-    <!-- Root Integration (renamed from Legacy Compatibility) -->
-    <!-- Sentry Offline Notice -->
-    <!-- Bug Report Dialog -->
+
     <string name="bug_report_dialog_before_reporting">Najpierw wykonaj następujące czynności:</string>
     <string name="bug_report_dialog_update">Sprawdź, czy używasz ^1.</string>
     <string name="bug_report_dialog_link_update">najnowsza wersja</string>
@@ -209,33 +183,25 @@
     <string name="bug_report_dialog_method">Jeśli masz konto, zgłoś problem na ^1.</string>
     <string name="bug_report_dialog_method_2">Alternatywnie możesz wysłać wiadomość e-mail.</string>
     <string name="bug_report_dialog_button_email">E-mail</string>
-    <!-- Service Doctor -->
-    <!--
-      Three recovery outcomes — shown after the 1-tap wallet fix runs.
-      ROOT:        Shizuku uid=0 — verdict files deleted, immediate recovery expected.
-      ADB_MODE:    Shizuku uid=2000 — can\'t touch GMS data dir; best-effort steps taken.
-      NO_SHIZUKU:  Shizuku wasn\'t running; only unprivileged Wallet stop was possible.
-    -->
-    <!-- Snackbar -->
+
     <string name="snackbar_invalid_port">Port musi mieścić się w zakresie od 1 do 65535</string>
     <string name="snackbar_battery_optimization_home">Aby start przy uruchomieniu systemu i
         nadzorowanie działały poprawnie, musisz wyłączyć optymalizację baterii.</string>
     <string name="snackbar_battery_optimization_settings">Wyłącz optymalizację baterii, aby
         korzystać z tej funkcji.</string>
     <string name="snackbar_action_fix">Napraw</string>
-    <!-- Toast -->
+
     <string name="toast_no_email_app">Nie znaleziono aplikacji pocztowej</string>
     <string name="toast_shizuku_already_starting">Shizukaa już uruchamia się w tle</string>
     <string name="toast_accessibility_tv_only">Ta usługa jest obsługiwana tylko na urządzeniach TV.</string>
-    <!-- Dark Mode Setting Override -->
+
     <string name="dark_theme">Motyw</string>
     <string name="dark_theme_off">Zawsze jasny</string>
     <string name="dark_theme_on">Zawsze ciemny</string>
-    <!-- About -->
-    <!-- Start/Stop -->
+
     <string name="action_stop">Zatrzymaj Shizukaa</string>
     <string name="dialog_stop_message">Usługa Shizukaa zostanie zatrzymana.</string>
-    <!-- Notification -->
+
     <string name="notification_channel_adb_pairing">Parowanie debugowania bezprzewodowego</string>
     <string name="notification_adb_pairing_input_paring_code">Wpisz kod parowania</string>
     <string name="notification_adb_pairing_searching_for_service_title">Szukanie usługi parowania</string>
@@ -246,17 +212,17 @@
     <string name="notification_adb_pairing_succeed_text">Możesz teraz uruchomić usługę Shizukaa.</string>
     <string name="notification_adb_pairing_failed_title">Parowanie nieudane</string>
     <string name="notification_adb_pairing_retry">Ponów</string>
-    <!-- Permission related, appears in system permission UI -->
+
     <string name="permission_label">dostęp do Shizukaa</string>
     <string name="permission_description">Zezwól aplikacji na korzystanie z Shizukaa.</string>
     <string name="permission_warning_template"><![CDATA[Zezwolić aplikacji <b>%1$s</b> na %2$s?]]></string>
     <string name="grant_dialog_button_allow_always">Zawsze zezwalaj</string>
     <string name="grant_dialog_button_deny">"Odmów"</string>
-    <!-- Starter -->
+
     <string name="starter">Uruchamiacz</string>
     <string name="start_with_root_failed">Nie można uruchomić usługi, ponieważ nie przyznano
         uprawnień roota lub urządzenie nie jest zrootowane.</string>
-    <!-- WADB Starter -->
+
     <string name="wadb_notification_title">Uruchamianie Shizukaa…</string>
     <string name="wadb_notification_wifi_required">Oczekiwanie na połączenie Wi-Fi przed
         kontynuowaniem</string>
@@ -266,94 +232,27 @@
     <string name="wadb_permission_error_notification_content">Shizuku wymaga uprawnienia
         WRITE_SECURE_SETTINGS, aby uruchamiać się przy starcie. Dotknij, aby dowiedzieć się, jak je
         nadać.</string>
-    <!-- Watchdog -->
+
     <string name="watchdog_running">Nadzorowanie działa</string>
     <string name="watchdog_turn_off">Wyłącz</string>
     <string name="watchdog_shizuku_crashed_title">Shizukaa niedawno uległo awarii</string>
     <string name="watchdog_shizuku_crashed_text">Nadzorowanie zrestartowało usługę. Dotknij, aby
         poznać rozwiązania, które mogą zapobiec awariom w przyszłości.</string>
-    <!-- Misc -->
+
     <string name="dialog_cannot_open_browser_title">Nie można uruchomić przeglądarki</string>
     <string name="toast_copied_to_clipboard">Skopiowano do schowka</string>
     <string name="accessibility_service_description">Zapewnia wsparcie parowania na urządzeniach
         (np. telewizorach z Androidem 14+), na których nie można użyć powiadomień ani podzielonego
         ekranu.\n\nUmożliwia Shizuku odczytanie kodu parowania z ekranu debugowania bezprzewodowego.
         Usługa wyłączy się automatycznie po znalezieniu kodu.</string>
-    <!-- Messages for legacy -->
+
     <string name="dialog_legacy_not_support_title">%1$s nie obsługuje nowego Shizukaa</string>
     <string name="dialog_legacy_not_support_message"><![CDATA[Wsparcie dla starszej wersji Shizukaa zostało zakończone w marcu 2019 roku. Ponadto, starsza wersja nie działa na nowszych systemach Android.<p>Poproś dewelopera <b>%1$s</b> o aktualizację aplikacji.]]></string>
     <string name="dialog_requesting_legacy_title">%1$s żąda starszej wersji Shizukaa</string>
     <string name="dialog_requesting_legacy_message"><![CDATA[<b>%1$s</b> wspiera nowe Shizukaa, ale żąda starszej wersji. Może to wynikać z faktu, że Shizukaa nie jest uruchomione, sprawdź to w aplikacji Shizukaa.<p>Wsparcie dla starszej wersji Shizukaa zostało zakończone w marcu 2019 roku.]]></string>
     <string name="dialog_requesting_legacy_button_open_shizuku">Otwórz Shizukaa</string>
     <string name="wadb_notification_attempt_now">Spróbuj teraz</string>
-    <!-- Settings navigation summaries -->
-    <!-- Accessibility - Content Descriptions -->
-    <!-- Empty State Views -->
-    <!-- Settings diagnostics preference (settings_advanced.xml) -->
-    <!-- Verified install preferences (settings_app_management.xml) -->
-    <!-- Custom accent color preference (settings_personalization.xml) -->
-    <!-- Update Settings -->
-    <!-- SU Bridge configuration -->
-    <!-- Root modules — Rootless Bridges -->
-    <!-- Root modules — Mocking &amp; Simulation -->
-    <!-- Bootloader Integration settings -->
-    <!-- Developer Options -->
-    <!-- Update Notifications -->
-    <!-- Migration Dialog -->
-    <!-- Update Dialogs -->
-    <!-- Settings backup/restore -->
-    <!-- Common action labels -->
-    <!-- Service Doctor auto-fix -->
-    <!-- ADB Pairing -->
-    <!-- Update dialog -->
-    <!-- Accessibility service status -->
-    <!-- Dhizuku Device Owner Setup -->
-    <!-- Clear Device Owner (Issue #237) -->
-    <!-- Pairing fallback (Issue #204) -->
-    <!-- Remote App DB Sync -->
-    <!-- Binder Enhancements (Issue #199) -->
-    <!-- Automation Engine (Issue #435) -->
-    <!-- Companion Mode -->
-    <!-- App picker dialog -->
-    <!-- Root Compatibility Hub -->
-    <!-- Home Automation dialog labels -->
-    <!-- Misc -->
+
     <string name="settings_help">Pomoc</string>
-    <!-- APK verification API key strings -->
-    <!-- Scripting & Snippets (#11) -->
-    <!-- Tasker/Locale automation plugin (#6) -->
-    <!-- Network Firewall automation trusted networks -->
-    <!-- Biometric lock -->
-    <!-- Stealth mode -->
-    <!-- OTA flash danger dialog -->
-    <!-- SU path preset picker dialog -->
-    <!-- Device Owner (Dhizuku) toasts -->
-    <!-- Backup/restore picker dialog -->
-    <!-- Peer Settings Sharing / Drop-In Sync -->
-    <!-- Samsung ADB dialog -->
-    <!-- Tile service: state subtitles (shown in Samsung OneUI wide tile text area and standard subtitle) -->
-    <!-- Tile service: mode labels -->
-    <!-- Tile service: action labels (tap dialog and long-press options activity) -->
-    <!-- Tile service error -->
-    <!-- App Profiles automation activity -->
-    <!-- App Backup feature -->
-    <!-- Mode-contextual settings (#433) -->
-    <!-- Hide backup settings (#461) -->
-    <!-- Launcher icon &amp; stealth -->
-    <!-- AI Bridge -->
-    <!-- Package identity / MDM bypass UI (#469) -->
-    <!-- Device Control card &amp; screen -->
-    <!-- Stealth Mode -->
-    <!-- Per-section corner style options (shared by home card and settings card shape prefs) -->
-    <!-- Feature Hub experimental category label -->
-    <!-- Permission Manager card &amp; screen -->
-    <!-- Home layout simulator accessibility labels (decorative preview widget — a11y toggles) -->
-    <!-- Keep-alive and stability tips for unexpected deactivations -->
-    <!-- Activity log entries. The log stores the English text (it is parsed for the event type and
-         exported in bug reports); ActivityLogText maps it to these when it is shown. -->
-    <!-- Adaptive settings & tiered complexity -->
-    <!-- In-App Knowledgebase & Consumer-friendly settings -->
-    <!-- Adaptive Recommendations & Startup Scripts -->
-    <!-- App Reachability & Filtering -->
-    <!-- Settings standardization: standard rows replacing the compound grids -->
+
 </resources>
