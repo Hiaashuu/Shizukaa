@@ -16,12 +16,6 @@ object ServiceStarter {
     private const val TAG = "ShizukuServiceStarter"
     private const val EXTRA_BINDER = "com.hiaashuu.shizukaa.intent.extra.BINDER"
 
-    // Fallback only: used if a caller built the command line without --manager= (e.g. an
-    // out-of-date server binary). The real value is always passed explicitly below because this
-    // process is spawned fresh via app_process and can't see the server's runtime-resolved
-    // ServerConstants.MANAGER_APPLICATION_ID (which flips to the Drop-In id when that's the
-    // flavor actually installed) - hardcoding the Plus id here made every UserService start fail
-    // with "provider is null" on Drop-In-only installs (#371).
     private const val DEFAULT_MANAGER_PACKAGE_NAME = "com.hiaashuu.shizukaa"
 
     val DEBUG_ARGS: String by lazy {
@@ -53,7 +47,7 @@ object ServiceStarter {
         debug: Boolean,
         managerPackageName: String
     ): String {
-        // Sanitize single quotes to prevent shell injection escapes
+
         val safeManagerApkPath = managerApkPath.replace("'", "'\\''")
         val safeToken = token.replace("'", "'\\''")
         val safePackageName = packageName.replace("'", "'\\''")
@@ -118,10 +112,6 @@ object ServiceStarter {
             if (provider == null) {
                 Log.e(TAG, "provider is null $name $userId")
 
-                // The manager's process may have just been killed (OEM background-kill) and be
-                // mid-restart, in which case AMS can transiently return null instead of waiting
-                // and starting it. Give it one retry after a short delay before giving up, same
-                // as the dead-binder path below already does.
                 if (retry) {
                     delay(1000)
                     return@withContext sendBinder(binder, token, packageName, false)
