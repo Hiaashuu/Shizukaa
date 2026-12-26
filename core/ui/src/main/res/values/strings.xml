@@ -1,9 +1,9 @@
 <resources>
     <string name="app_name" translatable="false">Shizuku+</string>
-    <!-- To translators: you can leave your here -->
+
     <string name="translation_contributors">thejaustin</string>
     <string name="translation_url">https://github.com/thejaustin/ShizukuPlus</string>
-    <!-- UI Settings - Expressive -->
+
     <string name="settings_expressive_shapes">Expressive container shapes</string>
     <string name="settings_expressive_shapes_summary">Use asymmetrical leaf and droplet shapes for icons</string>
     <string name="settings_expressive_animations">Expressive animations</string>
@@ -47,7 +47,7 @@
         <item>2</item>
         <item>3</item>
     </string-array>
-    <!-- Home - Status -->
+
     <string name="home_status_service_is_running">%1$s is running</string>
     <string name="home_status_service_not_running">%1$s is not running</string>
     <string name="home_status_service_not_running_summary">%1$s is stopped</string>
@@ -55,7 +55,7 @@
     <string name="home_status_service_user_adb">adb</string>
     <string name="home_status_service_version">Version %2$s, %1$s</string>
     <string name="home_status_service_version_update"><![CDATA[Version %2$s, %1$s<br>Start again to update to version %3$s]]></string>
-    <!-- Home - Adb -->
+
     <string name="home_adb_title"><![CDATA[Start by connecting to a computer]]></string>
     <string name="home_adb_description"><![CDATA[For devices without root, you need to use adb to start Shizuku (requires computer connection). This process needs to be repeated every time the device is restarted. Please <b><a href=\"%1$s\">read the help</a></b>.]]></string>
     <string name="home_adb_button_view_help">Read help</string>
@@ -63,12 +63,12 @@
     <string name="home_adb_dialog_view_command_message"><![CDATA[<font face="monospace">%1$s</font><br><br>* There are some other considerations, please confirm that you have read the help first.]]></string>
     <string name="home_adb_dialog_view_command_copy_button">Copy</string>
     <string name="home_adb_dialog_view_command_button_send">Send</string>
-    <!-- Home - Wireless Adb -->
+
     <string name="home_wireless_adb_title"><![CDATA[Start via Wireless debugging]]></string>
     <string name="home_wireless_adb_description"><![CDATA[On Android 11 or above, you can enable Wireless debugging and start Shizuku directly from your device, without connecting to a computer.<p>Please view the step-by-step guide first.]]></string>
     <string name="home_wireless_adb_description_pre_11"><![CDATA[Before Android 11, connecting to a computer is required to enable Wireless debugging.]]></string>
     <string name="home_wireless_adb_view_guide_button">Step-by-step guide</string>
-    <!-- Adb -->
+
     <string name="dialog_adb_discovery">Searching for wireless debugging service</string>
     <string name="dialog_adb_discovery_message">Please enable \"Wireless debugging\" in \"Developer options\". \"Wireless debugging\" is automatically disabled when network changes.\n\nNote, do not disable \"Developer options\" or \"USB debugging\", or Shizuku will be stopped.</string>
     <string name="dialog_adb_discovery_message_toggle_wireless_debugging">Please try to disable and enable \"Wireless debugging\" if it keeps searching.</string>
@@ -84,7 +84,7 @@
     <string name="dialog_usb_debugging_not_enabled">USB debugging is not enabled.\nPlease enable it in \"Developer Options\".</string>
     <string name="dialog_adb_pairing_message">Please start pairing by performing the following steps:\n- Navigate to \"Developer Options\"\n- Enable \"USB debugging\" and \"Wireless debugging\"\n- Tap the left side of \"Wireless debugging\"\n- Tap \"Pair device with pairing code\"\n- Input the pairing code in the notification</string>
     <string name="dialog_adb_pairing_accessibility_permission">On Android 14, installing/updating Shizuku with the Package Installer revokes the %1$s permission, which is required to enable the accessibility service for pairing.\n\nTo grant it, run the following ADB command:\n\n%2$s\n\nAfter running the command, you may continue with the pairing process.\n\nNote: you can bypass this by installing/updating Shizuku with ADB.</string>
-    <!-- Service Doctor -->
+
     <string name="doctor_check_samsung_autoblocker">Samsung Auto Blocker</string>
     <string name="doctor_check_secondary_user">Secondary User / Secure Folder</string>
     <string name="doctor_check_phantom_process">Phantom Process Killer</string>
@@ -101,20 +101,20 @@
     <string name="doctor_tip_s22_ultra_exynos"><b>S22 Ultra (Exynos)</b>: If service response is sluggish, try disabling <b>\'RAM Plus\'</b> in Device Care > Memory.</string>
     <string name="doctor_tip_s22_ultra_snapdragon"><b>S22 Ultra (Snapdragon)</b>: Ensure \'Enhanced Processing\' is enabled in Quick Settings for maximum command throughput.</string>
     <string name="doctor_system_well_configured">Your system seems well-configured for Shizuku+.</string>
-    <!-- Root Compatibility -->
+
     <string name="su_bridge_other_detected_apps">Other Detected Root Apps</string>
     <string name="su_bridge_installed_root_app">Installed Root App</string>
     <string name="su_bridge_suggested_root_app">Suggested Root App</string>
-    <!-- Shell Tutorial -->
+
     <string name="terminal_tutorial_export_summary">Export the files (%1$s, %2$s, %3$s, and %4$s) to a new folder.</string>
     <string name="terminal_tutorial_copy_summary">This copies the exported files to your terminal app\'s private storage. You can also add aliases for %1$s, %2$s, and %3$s in your &lt;font face=\"monospace\"&gt;.bashrc&lt;/font&gt; or &lt;font face=\"monospace\"&gt;.zshrc&lt;/font&gt;.</string>
     <string name="terminal_tutorial_run_command">sh /path/to/%1$s</string>
     <string name="terminal_tutorial_run_plus_command">sh /path/to/plus [command]</string>
-    <!-- Adb Pairing Dialog -->
+
     <string name="adb_pairing_searching">Searching for pairing service…</string>
     <string name="adb_pairing_status_pairing">Pairing with device…</string>
     <string name="adb_pairing_status_failed">Pairing failed.</string>
-    <!-- App Management -->
+
     <string name="dialog_adb_pairing_accessibility_enable">Please enable the accessibility service to start the pairing process. This allows Shizuku to detect the pairing code.\n\nThe accessibility service will be turned off when the code is found or after 1 minute to save energy.</string>
     <string name="dialog_adb_pairing_accessibility_navigate">Please start pairing by performing the following steps:\n- Navigate to \"Developer Options\"\n- Enable \"USB debugging\" and \"Wireless debugging\"\n- Tap the left side of \"Wireless debugging\"\n- Tap \"Pair device with pairing code.\" Shizuku will automatically detect the pairing code.</string>
     <string name="adb_pairing_requires_multi_window">Please enter split-screen (multi-window) mode first.</string>
@@ -134,12 +134,12 @@
     <string name="adb_pairing_tutorial_content_finish">Go back to Shizuku and start Shizuku.</string>
     <string name="adb_pairing_tutorial_content_network">Shizuku needs to access the local network. It is controlled by the network permission.</string>
     <string name="adb_pairing_tutorial_content_network_limation_not_foreground">Some systems (such as MIUI) disallow apps to access the network when they are not visible, even if the app uses a foreground service. Please disable battery optimization features for Shizuku on such systems.</string>
-    <!-- Home - Root -->
+
     <string name="home_root_title"><![CDATA[Start (for rooted devices)]]></string>
     <string name="home_root_description"><![CDATA[If you are using Magisk, you can try %1$s. For root users, it will eventually replace Shizuku. Note, existing applications need to change a little to use %2$s.]]></string>
     <string name="home_root_button_start">Start</string>
     <string name="home_root_button_restart">Restart</string>
-    <!-- Home - Application management -->
+
     <string name="home_app_management_title">Application management</string>
     <plurals name="home_app_management_authorized_apps_count">
         <item quantity="one"><![CDATA[Authorized %d application]]></item>
@@ -147,7 +147,7 @@
     </plurals>
     <string name="home_app_management_view_authorized_apps"><![CDATA[Tap to manage authorized apps]]></string>
     <string name="home_app_management_empty">Apps that have requested or declared the Shizuku permission will show here.</string>
-    <!-- Home - Automation -->
+
     <string name="home_automation_title">Control Shizuku with automation apps</string>
     <string name="home_automation_description">Apps like Tasker and MacroDroid can send intents to start/stop Shizuku automatically.</string>
     <string name="home_automation_description_device_restriction">To use the start intent on your device, you first need to enable ADB over TCP by running %1$s from a PC.</string>
@@ -159,13 +159,13 @@
     <string name="home_automation_bottom_sheet_label_extras">Extras</string>
     <string name="home_automation_regenerate_token">Regenerate token?</string>
     <string name="home_automation_regenerate_token_message">You will need to reconfigure your intents with the new token.</string>
-    <!-- Home - Learn more -->
+
     <string name="home_learn_more_title">Developer guide</string>
     <string name="home_learn_more_description">Learn how to develop with Shizuku</string>
-    <!-- Home - Adb permissions limited -->
+
     <string name="home_adb_is_limited_title">You need to take an extra step</string>
     <string name="home_adb_is_limited_description">Your device manufacturer has restricted adb permissions and apps using Shizuku will not work properly.\n\nUsually, this limitation can be lifted by adjusting some options in \"Developer options\". Please read the help for details on how to do this.\n\nYou may need to restart Shizuku for the operation to take effect.</string>
-    <!-- Application management - context menu -->
+
     <string name="app_management_context_open_app">Open app</string>
     <string name="app_management_context_app_info">App info</string>
     <string name="app_management_context_grant">Grant permission</string>
@@ -177,7 +177,7 @@
     <string name="app_management_hidden">App hidden</string>
     <string name="app_management_selected">%d selected</string>
     <string name="app_management_undo">Undo</string>
-    <!-- Application management - search / filter / sort -->
+
     <string name="app_management_hint_search">Search apps…</string>
     <string name="app_management_filter_all">All</string>
     <string name="app_management_filter_granted">Granted</string>
@@ -188,7 +188,7 @@
     <string name="app_management_sort_a_to_z">Name (A–Z)</string>
     <string name="app_management_sort_last_installed">Last installed</string>
     <string name="app_management_sort_last_updated">Last updated</string>
-    <!-- Application management -->
+
     <string name="app_management_dialog_adb_is_limited_title">The permission of adb is limited</string>
     <string name="app_management_dialog_adb_is_limited_message"><![CDATA[It\'s highly possible that your device manufacturer limits the permission of adb.<p>There may be a solution for your system in <b><a href=\"%1$s\">this document</a></b>.]]></string>
     <string name="app_management_item_summary_requires_root">* requires Shizuku runs with root</string>
@@ -200,7 +200,7 @@
     <string name="app_management_bulk_revoke">Revoke selected</string>
     <string name="app_management_bulk_hide">Hide selected</string>
     <string name="app_management_bulk_select_all">Select all</string>
-    <!-- Terminal -->
+
     <string name="home_terminal_title">Use Shizuku in terminal apps</string>
     <string name="home_terminal_description">Run shell commands in terminal apps through Shizuku</string>
     <string name="terminal_tutorial_miui">Users have reported that MIUI breaks the Storage Access Framework, which is used by the export function.</string>
@@ -212,7 +212,7 @@
     <string name="terminal_tutorial_2_description">Tip: If your terminal app\'s home directory (~) is in the private files directory, placing the files there will allow you to run %1$s without writing the path.\n\nOtherwise, you can create an alias for %2$s in your terminal app\'s %3$s configuration file.</string>
     <string name="terminal_tutorial_3">Open a shell or run a Shizuku+ command:</string>
     <string name="rish_description"><![CDATA[With %1$s, you can run shell commands in any terminal app.<p>Tap to learn more about how to use it.]]></string>
-    <!-- Settings — swipe customisation -->
+
     <string name="settings_swipe_right">Swipe right action</string>
     <string name="settings_swipe_left">Swipe left action</string>
     <string name="settings_action_none">None</string>
@@ -220,13 +220,13 @@
     <string name="settings_action_app_info">App info</string>
     <string name="settings_action_toggle_permission">Toggle permission</string>
     <string name="settings_action_hide_from_list">Hide from list</string>
-    <!-- Settings — long-press customisation -->
+
     <string name="settings_lp_category_summary">Choose which actions appear when you long-press an app in the management list. If only one is enabled it triggers directly — no menu shown.</string>
     <string name="settings_lp_open_app">Open app</string>
     <string name="settings_lp_app_info">App info</string>
     <string name="settings_lp_toggle_permission">Toggle Shizuku permission</string>
     <string name="settings_lp_hide_from_list">Hide from list</string>
-    <!-- Onboarding -->
+
     <string name="onboarding_welcome_title">Welcome to Shizuku+</string>
     <string name="onboarding_welcome_desc">An enhanced Shizuku with powerful app management features. Swipe gestures, quick actions, and customizable experiences — all in one place.</string>
     <string name="onboarding_swipe_title">Default Gestures</string>
@@ -245,12 +245,12 @@
     <string name="onboarding_setup_wadb_desc">Android 11+, no computer needed. Uses wireless debugging.</string>
     <string name="onboarding_setup_root_desc">Your device is rooted. Start Shizuku with root access.</string>
     <string name="onboarding_setup_adb_desc">Any device. Run one ADB command from a computer to get started.</string>
-    <!-- Swipe hint overlay -->
+
     <string name="swipe_hint_title">Swipe gestures</string>
     <string name="swipe_hint_right">Swipe right for quick action</string>
     <string name="swipe_hint_left">Swipe left for quick action</string>
     <string name="swipe_hint_dismiss">Tap anywhere to dismiss</string>
-    <!-- Settings -->
+
     <string name="settings_title">Settings</string>
     <string name="settings_start_on_boot">Start on boot</string>
     <string name="settings_start_on_boot_summary">Requires Android 11+ or root</string>
@@ -289,7 +289,7 @@
     <string name="settings_reset_adb_keys_summary">Delete existing ADB keys and certificates. Useful if pairing is stuck or KeyStore is corrupted.</string>
     <string name="settings_reset_adb_keys_success">ADB keys cleared</string>
     <string name="settings_reset_adb_keys_error">Failed to reset ADB keys</string>
-    <!-- Shizuku+ Features -->
+
     <string name="settings_shizuku_plus_features">Shizuku+ Features</string>
     <string name="settings_dhizuku_mode">Dhizuku Mode</string>
     <string name="settings_dhizuku_mode_summary">Delegate Device Owner (DevicePolicyManager) privileges to apps that support Dhizuku.</string>
@@ -314,7 +314,7 @@
     <string name="settings_activity_manager_plus_summary">Native process control. Allows MacroDroid, Tasker, and Naptime to deeply force-stop apps and set standby buckets.</string>
     <string name="settings_plus_learn_more">Learn more</string>
     <string name="help_general_plus_summary">Shizuku+ extends the core Shizuku framework with powerful system-level bridges. These features allow third-party automation tools like MacroDroid and Tasker, as well as theming engines like Hex Installer, to perform privileged actions natively and securely. Each feature is designed to bridge the gap between root-only capabilities and the standard Android API, ensuring high performance and deep system integration for your favorite power-user apps.</string>
-    <!-- Detailed Help Strings -->
+
     <string name="help_dhizuku_title">About Dhizuku Mode</string>
     <string name="help_dhizuku_detail">Dhizuku allows Shizuku to share its Device Owner (DevicePolicyManager) privileges with third-party apps. This is essential for apps like Dhizuku Manager or certain kiosk-mode tools that need to manage system policies without being the sole Device Owner themselves.</string>
     <string name="help_shell_interceptor_title">About Shell Accelerator</string>
@@ -335,7 +335,7 @@
     <string name="help_network_governor_plus_detail">The Network Governor provides privileged access to the INetworkPolicyManager and Private DNS settings. It can enforce POLICY_REJECT_ALL for individual apps, providing a robust, system-level firewall that works even on Wi-Fi and 5G connections without an active VPN tunnel.</string>
     <string name="help_activity_manager_plus_title">About Deep Process Control</string>
     <string name="help_activity_manager_plus_detail">Deep Process Control allows the server to bypass standard app-hibernation and standby restrictions. It can force apps into the RESTRICTED standby bucket or perform a true deepForceStop (killing all services and background jobs), which is essential for aggressive battery-saving tools.</string>
-    <!-- Plus settings category titles -->
+
     <string name="settings_plus_category_developer">Experimental tools</string>
     <string name="settings_root_magisk_mocking">Magisk Environment Mocking</string>
     <string name="settings_root_magisk_mocking_summary">Fakes Magisk binaries, properties, and internal folders to fool root-detecting applications.</string>
@@ -362,7 +362,7 @@
     <string name="settings_open_source_licenses">Open source licenses</string>
     <string name="settings_open_source_licenses_summary">Open source libraries used by Shizuku+</string>
     <string name="settings_spoof_target">Target Device</string>
-    <!-- Root Integration (renamed from Legacy Compatibility) -->
+
     <string name="settings_adb_proxy">Local ADB Proxy Server</string>
     <string name="settings_adb_proxy_summary">Emulate an ADB server on port 15555 to support apps requiring Wireless ADB without keeping the system feature active.</string>
     <string name="settings_on_device_adb_tcp">On-device ADB over TCP</string>
@@ -402,7 +402,7 @@
     <string name="su_bridge_device_identity_real">Real: %s</string>
     <string name="su_bridge_device_identity_spoofed">Spoofed: %s</string>
     <string name="su_bridge_device_identity_none">None (Real device shown)</string>
-    <!-- Sentry Offline Notice -->
+
     <string name="sentry_offline_notice_title">Crash Reporting Offline</string>
     <string name="sentry_offline_notice_summary">Automatic crash reporting via Sentry is currently disabled due to quota limits (resets May 1st). Please report any crashes manually.</string>
     <string name="manual_report_title">Manual Crash Report</string>
@@ -417,7 +417,7 @@
     <string name="crash_detected_dialog_ignore">Ignore</string>
     <string name="shortcut_open_terminal">Open Terminal</string>
     <string name="watchdog_shizuku_crashed_action_report_manually">Report Manually</string>
-    <!-- Bug Report Dialog -->
+
     <string name="bug_report_dialog_before_reporting">First, please do the following:</string>
     <string name="bug_report_dialog_update">Check that you are using the %1$s.</string>
     <string name="bug_report_dialog_link_update">latest version</string>
@@ -428,7 +428,7 @@
     <string name="bug_report_dialog_method">Please submit an issue on %1$s if you have an account.</string>
     <string name="bug_report_dialog_method_2">Otherwise, you can send an email.</string>
     <string name="bug_report_dialog_button_email">Email</string>
-    <!-- Service Doctor -->
+
     <string name="home_service_doctor_title">Service Doctor</string>
     <string name="home_service_doctor_summary">Having trouble starting Shizuku? Tap to run a diagnostic check.</string>
     <string name="doctor_check_battery">Battery optimization: %1$s</string>
@@ -448,12 +448,12 @@
     <string name="doctor_tip_battery">Disable battery optimization for Shizuku+ to prevent it from being killed in the background.</string>
     <string name="doctor_tip_adb">Wireless debugging must be active for Shizuku to start in non-root mode after a reboot.</string>
     <string name="doctor_button_fix">Fix</string>
-    <!-- Snackbar -->
+
     <string name="snackbar_invalid_port">Port must be between 1 and 65535</string>
     <string name="snackbar_battery_optimization_home">Battery optimization must be disabled for start on boot/watchdog to work properly.</string>
     <string name="snackbar_battery_optimization_settings">Please disable battery optimization to use this feature.</string>
     <string name="snackbar_action_fix">Fix</string>
-    <!-- Toast -->
+
     <string name="toast_no_email_app">No email app found</string>
     <string name="toast_shizuku_already_starting">Shizuku is already starting in the background</string>
     <string name="toast_accessibility_tv_only">This automation is for TV or Samsung One UI devices with TLS support.</string>
@@ -461,20 +461,20 @@
     <string name="adb_error_ssl_title">Connection Error</string>
     <string name="adb_error_ssl_message">Wireless ADB handshake failed (SSL protocol error). This typically happens when ADB keys are corrupted. Would you like to reset them in Developer Options?</string>
     <string name="adb_error_ssl_button_reset">Go to Developer Options</string>
-    <!-- Dark Mode Setting Override -->
+
     <string name="dark_theme">Theme</string>
     <string name="dark_theme_off">Always light</string>
     <string name="dark_theme_on">Always dark</string>
     <string name="follow_system">Follow system</string>
-    <!-- About -->
+
     <string name="settings_about">About</string>
     <string name="about_view_source_code_title">Source code</string>
-    <!-- Start/Stop -->
+
      <string name="start">Start</string>
      <string name="stop">Stop</string>
     <string name="action_stop">Stop Shizuku</string>
     <string name="dialog_stop_message">Shizuku service will be stopped.</string>
-    <!-- Notification -->
+
     <string name="notification_service_start_no_root">Failed to request root permission.</string>
     <string name="notification_channel_adb_pairing">Wireless debugging pairing</string>
     <string name="notification_adb_pairing_input_paring_code">Enter pairing code</string>
@@ -490,7 +490,7 @@
     <string name="notification_auth_missing_message">Add the “auth” extra to your intent. You can find your token by tapping “View intents” in the app.</string>
     <string name="notification_auth_invalid_title">Invalid auth token</string>
     <string name="notification_auth_invalid_message">Make sure the token in your intent matches the one shown under “View intents” in the app.</string>
-    <!-- Permission related, appears in system permission UI -->
+
     <string name="permission_group_label" translatable="false">Shizuku</string>
     <string name="permission_group_description" translatable="false">@string/permission_label</string>
     <string name="permission_label">access Shizuku</string>
@@ -498,41 +498,41 @@
     <string name="permission_warning_template"><![CDATA[Allow <b>%1$s</b> to %2$s?]]></string>
     <string name="grant_dialog_button_allow_always">Allow all the time</string>
     <string name="grant_dialog_button_deny">"Deny"</string>
-    <!-- Starter -->
+
     <string name="starter">Starter</string>
     <string name="start_with_root_failed">Can\'t start service because root permission is not granted or this device is not rooted.</string>
     <string name="starter_waiting">Waiting for service…</string>
     <string name="starter_retry">Retry</string>
     <string name="adb_error_timeout">Service did not start in time. Please ensure Wireless Debugging is enabled and try again.</string>
     <string name="adb_error_generic">An unexpected error occurred. Please try again.</string>
-    <!-- WADB Starter -->
+
     <string name="wadb_notification_title">Starting Shizuku…</string>
     <string name="wadb_notification_wifi_required">Awaiting Wi-Fi connection before proceeding</string>
     <string name="wadb_notification_retry">Waiting to retry</string>
     <string name="wadb_error_title">Error while starting on boot</string>
     <string name="wadb_permission_error_notification_title">Permission Error</string>
     <string name="wadb_permission_error_notification_content">Shizuku needs WRITE_SECURE_SETTINGS to start on boot. Tap to learn how to grant it.</string>
-    <!-- Watchdog -->
+
     <string name="watchdog_running">Watchdog is running</string>
     <string name="watchdog_turn_off">Turn Off</string>
     <string name="watchdog_shizuku_crashed_title">Shizuku crashed recently</string>
     <string name="watchdog_shizuku_crashed_text">Watchdog restarted the service. Tap to learn about potential fixes to prevent future crashes.</string>
     <string name="watchdog_shizuku_crashed_action_turn_off_alerts">Turn Off Alerts</string>
-    <!-- Misc -->
+
     <string name="dialog_cannot_open_browser_title">Can\'t start browser</string>
     <string name="toast_copied_to_clipboard">Copied to clipboard</string>
     <string name="accessibility_service_description">Provides pairing support for devices (e.g., TVs and Samsung One UI phones) where notifications or split screen cannot be used easily.\n\nEnables Shizuku+ to extract the pairing code from the wireless debugging pairing screen. It will disable itself once the pairing code is found.</string>
-    <!-- Messages for legacy -->
+
     <string name="dialog_legacy_not_support_title">%1$s does not support modern Shizuku</string>
     <string name="dialog_legacy_not_support_message"><![CDATA[Legacy Shizuku has been deprecated since March 2019. Also, legacy Shizuku does not work on newer Android systems.<p>Please ask the developer of <b>%1$s</b> to update.]]></string>
     <string name="dialog_requesting_legacy_title">%1$s is requesting legacy Shizuku</string>
     <string name="dialog_requesting_legacy_message"><![CDATA[<b>%1$s</b> has modern Shizuku support, but it\'s requesting legacy Shizuku. This could because Shizuku is not running, please check in Shizuku app.<p>Legacy Shizuku has been deprecated since March 2019.]]></string>
     <string name="dialog_requesting_legacy_button_open_shizuku">Open Shizuku</string>
     <string name="wadb_notification_attempt_now">Attempt now</string>
-    <!-- Settings navigation summaries -->
+
     <string name="settings_category_activity_log">Activity Log</string>
     <string name="settings_category_appearance">Appearance</string>
-    <!-- Accessibility - Content Descriptions -->
+
     <string name="accessibility_icon_server_status">Server status icon</string>
     <string name="accessibility_icon_app_management">App management icon</string>
     <string name="accessibility_icon_terminal">Terminal icon</string>
@@ -552,7 +552,7 @@
     <string name="accessibility_button_pairing">Pairing button</string>
     <string name="accessibility_action_app_info">Open app info settings</string>
     <string name="accessibility_permission_granted">Permission granted</string>
-    <!-- Empty State Views -->
+
     <string name="empty_state_title_no_results">No results found</string>
     <string name="empty_state_description_no_results">No apps match your current filter or search criteria.</string>
     <string name="empty_state_title_no_home_cards">All cards hidden</string>
@@ -560,8 +560,7 @@
     <string name="empty_state_action_restore_home_cards">Restore cards</string>
     <string name="empty_state_title_activity_log_empty">No activity recorded</string>
     <string name="empty_state_description_activity_log_empty">Shizuku API calls and events will appear here when activity logging is enabled.</string>
-    <!-- Update Settings -->
-    <!-- Developer Options -->
+
     <string name="settings_developer_options">Developer Options</string>
     <string name="settings_developer_options_summary">Virtualization, device spoofing, and experimental features</string>
     <string name="settings_auto_update_title">Auto-check for updates</string>
@@ -575,7 +574,7 @@
     <string name="update_channel_dev_warning_message">Dev releases are built from the latest commits and may contain bugs, crashes, or breaking changes. Only use this if you want to test new features early.\n\nYou can switch back to Stable at any time.</string>
     <string name="settings_check_for_update_summary">Manually check if a new version is available</string>
     <string name="settings_last_check_title">Last checked</string>
-    <!-- Update Notifications -->
+
     <string name="update_notification_channel">Update Notifications</string>
     <string name="update_notification_channel_description">Notifications for app update downloads and installations</string>
     <string name="update_downloading_title">Downloading update</string>
@@ -586,9 +585,9 @@
     <string name="update_install_now">Install now</string>
     <string name="update_download_failed_title">Download failed</string>
     <string name="update_download_failed_message">Failed to download the update. Please try again.</string>
-    <!-- Migration Dialog -->
+
     <string name="migration_success_message">Your settings have been copied from the old version. You can now safely uninstall moe.shizuku.privileged.api.</string>
-    <!-- Update Dialogs -->
+
     <string name="update_available_title">Update Available</string>
     <string name="update_available_message">A new version %1$s is available for download.</string>
     <string name="update_download">Download</string>
@@ -609,35 +608,34 @@
     <string name="shell_export_success">Files exported successfully</string>
     <string name="shell_export_failed">Export failed — no files could be written</string>
     <string name="shell_export_partial">%1$d of %2$d files exported (some failed)</string>
-    <!-- Settings backup/restore -->
+
     <string name="adb_native_unavailable">ADB pairing is not available on this device</string>
     <string name="changelog_title">What\'s New</string>
     <string name="changelog_close">Close</string>
     <string name="aicore_plus_label">AICore+ Automation Bridge</string>
     <string name="aicore_plus_description">Required for Shizuku+ AICore+ features. Provides privileged UI hierarchy dumping and physical input simulation for AI-driven automation. Does not observe passwords or personal data.</string>
-    <!-- Common action labels -->
+
     <string name="action_clear_all">Clear All</string>
     <string name="action_continue">Continue</string>
     <string name="action_open_github">GitHub</string>
-    <!-- Service Doctor auto-fix -->
+
     <string name="service_doctor_fix_phantom_attempted">Phantom process limit disabled. Restart the service if needed.</string>
     <string name="service_doctor_fix_requires_service">Shizuku must be running to apply this fix automatically.</string>
     <string name="service_doctor_fix_failed">Auto-fix failed: %1$s</string>
-    <!-- ADB Pairing -->
+
     <string name="adb_foreground_op_denied">Unable to start foreground service — START_FOREGROUND permission is denied. Please check your device\'s app permissions.</string>
-    <!-- Update dialog -->
+
     <string name="update_no_release_notes">No release notes available.</string>
-    <!-- Accessibility service status -->
+
     <string name="accessibility_service_monitoring">Accessibility service active: monitoring for pairing code…</string>
-    <!-- Dhizuku Device Owner Setup -->
+
     <string name="dhizuku_setup_title">Set Up Device Owner</string>
     <string name="dhizuku_setup_message">Dhizuku Mode requires Shizuku+ to be set as Device Owner. Run this command once via ADB while USB debugging is enabled:\n\n%1$s\n\nAfter running the command, restart Shizuku.</string>
     <string name="dhizuku_setup_copy">Copy Command</string>
     <string name="dhizuku_setup_copied">Command copied to clipboard</string>
     <string name="dhizuku_status_active">Device Owner: Active</string>
     <string name="dhizuku_status_not_set">Device Owner not set — tap for setup instructions</string>
-    <!-- Remote App DB Sync -->
-    <!-- Binder Enhancements (Issue #199) -->
+
     <string name="settings_binder_firewall">Binder Firewall</string>
     <string name="settings_binder_firewall_summary">Audit and block sensitive system transactions from unauthorized apps</string>
     <string name="settings_shadow_binder">Shadow Binder</string>
@@ -648,7 +646,7 @@
         <item quantity="one">%d app selected</item>
         <item quantity="other">%d apps selected</item>
     </plurals>
-    <!-- Companion Mode -->
+
     <string name="settings_companion_mode">Show Companion Card</string>
     <string name="settings_companion_mode_summary">Show a home screen card for quickly switching to stock Shizuku</string>
     <string name="settings_companion_fallback">Crash Fallback</string>
@@ -659,12 +657,10 @@
     <string name="watchdog_open_stock_shizuku">Open Stock Shizuku</string>
     <string name="settings_live_activity">Live Activity Notifications</string>
     <string name="settings_live_activity_summary">Show real-time service activity in the Watchdog notification</string>
-    <!-- App picker dialog -->
+
     <string name="app_management_empty">No apps found</string>
     <string name="app_management_search_hint">Search apps</string>
-    <!-- Root Compatibility Hub -->
-    <!-- Home Automation dialog labels -->
-    <!-- Misc -->
+
     <string name="settings_help">Help</string>
     <string name="settings_diagnostics_category">Diagnostics</string>
 </resources>
