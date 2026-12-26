@@ -12,24 +12,6 @@ import java.lang.reflect.Method;
 import rikka.hidden.compat.PackageManagerApis;
 import rikka.hidden.compat.PermissionManagerApis;
 
-/**
- * Android 17 (SDK 37) inserted a {@code deviceId} parameter (default {@link #DEVICE_ID_DEFAULT})
- * into a family of IPackageManager / IPermissionManager methods — getPackageInfo, getApplicationInfo,
- * checkPermission, grant/revokeRuntimePermission. rikka's {@code PackageManagerApis}/
- * {@code PermissionManagerApis} wrappers compile the pre-17 signatures, so on Android 17 they throw
- * {@code NoSuchMethodError} and every privileged package/permission operation the server performs
- * (config load, per-app permission grants during the confirmation flow, manager lookup) fails.
- *
- * <p>Each method here first calls the rikka wrapper (fast path for API &lt; 37), then on
- * {@code NoSuchMethodError} falls back to invoking the raw system binder reflectively, splicing in
- * {@code deviceId = 0}. {@link #findMethod}/{@link #invokeMethod} locate the correct overload and
- * position the extra argument regardless of the exact A17 signature shape.
- *
- * <p>Ported from thedjchi's field-verified Android 17 fork. Only the flags-cast to {@code int}
- * (to bind against the int-flag rikka overloads ShizukuPlus's 4.4.0 hidden-compat is known to
- * expose) and the package differ from the original. Runs only in the privileged server process,
- * where {@link ServiceManager} yields privileged binders; the manager never invokes it.
- */
 public class Android17Compat {
 
     private static final String TAG = "ShizukuAndroid17Compat";
@@ -109,9 +91,6 @@ public class Android17Compat {
         }
     }
 
-    // Declares throws RemoteException (and propagates it) to stay a drop-in replacement for
-    // PermissionManagerApis.checkPermission, whose contract ShizukuPlus's call sites already handle;
-    // only the Android-17 NoSuchMethodError path is swallowed to DENIED.
     public static int checkPermission(String permissionName, String packageName, int userId) throws RemoteException {
         try {
             return PermissionManagerApis.checkPermission(permissionName, packageName, userId);
