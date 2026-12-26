@@ -77,7 +77,6 @@ class StartRootViewHolder(
         start.isVisible = !isRunning
         restart.isVisible = isRunning
 
-        // Expressive Lottie Integration — probe asset once and cache result.
         if (af.shizuku.manager.ShizukuSettings
                 .isExpressiveAnimationsEnabled()
         ) {
