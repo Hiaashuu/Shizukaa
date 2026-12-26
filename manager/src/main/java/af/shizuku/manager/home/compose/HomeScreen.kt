@@ -66,20 +66,12 @@ fun HomeScreen(
     val appDisplayName = remember(context) { ShizukuSettings.getCustomAppName(context) }
     val isDropIn = remember(context) { EnvironmentUtils.isDropIn(context) }
     val animationsEnabled = ShizukuSettings.isExpressiveAnimationsEnabled()
-    // Header motion runs on the theme's MotionScheme springs; 0 animation scale (Expressive
-    // animations or system animations off) snaps.
+
     val motionOn = ShizukuSettings.scaledAnimationDuration(200) > 0
     val motionScheme = MaterialTheme.motionScheme
 
-    // Status bar height — must be included in the Surface height so content sits below it,
-    // not behind it. The inner Box gets windowInsetsPadding(statusBars) to push all content
-    // (icons, title) below the status bar without shrinking the available content area.
-    // Use safeDrawing (= systemBars ∪ displayCutout) so OEMs like Xiaomi HyperOS that report
-    // statusBars as 0 still give us the correct top offset and the icons remain clickable.
     val statusBarPadding = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
 
-    // When one-handed or One UI: expanded viewing area occupies ~38% of screen height,
-    // letting the thumb reach the interaction zone below. Otherwise stay at a flat 64dp bar.
     val expandedHeight =
         if (isOneHanded || isOneUi) {
             (screenHeightDp * 0.38f).coerceIn(240.dp, 360.dp)
@@ -89,29 +81,22 @@ fun HomeScreen(
     val collapsedHeight = 64.dp
 
     val density = LocalDensity.current
-    // Include status bar in the px values so the offset limit is calculated against the full
-    // on-screen bar height (content + status bar), keeping collapse math correct.
+
     val expandedHeightPx = with(density) { (expandedHeight + statusBarPadding).toPx() }
     val collapsedHeightPx = with(density) { (collapsedHeight + statusBarPadding).toPx() }
     val heightOffsetLimit = -(expandedHeightPx - collapsedHeightPx)
 
     val topAppBarState = rememberTopAppBarState()
-    // Override the limit each frame so the custom expanded height drives collapse instead of
-    // LargeTopAppBar's fixed internal size.
+
     SideEffect {
         if (topAppBarState.heightOffsetLimit != heightOffsetLimit) {
             topAppBarState.heightOffsetLimit = heightOffsetLimit
-            // Re-coerce the existing offset to the new limit via the setter.
-            // heightOffset's getter returns the raw stored float without coercion; only the
-            // setter enforces [heightOffsetLimit, 0f]. Without this reassignment, switching
-            // from one-handed (large bar) to flat mode while scrolled down leaves heightOffset
-            // far below the new limit, making the next Compose frame produce a negative Surface
-            // height that throws "Padding must be non-negative".
+
             topAppBarState.heightOffset = topAppBarState.heightOffset
         }
     }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topAppBarState)
-    // Snap fully open or fully closed when the user lifts their finger.
+
     val isScrollIdle = remember { mutableStateOf(true) }
     LaunchedEffect(isScrollIdle.value) {
         if (isScrollIdle.value) {
@@ -127,8 +112,6 @@ fun HomeScreen(
         }
     }
 
-    // In flat (non-one-handed, non-OneUI) mode treat the bar as always collapsed so the
-    // title never partially animates.
     val fraction = if (isOneHanded || isOneUi) scrollBehavior.state.collapsedFraction else 1f
     val curvedFraction = FastOutSlowInEasing.transform(fraction)
 
@@ -158,11 +141,7 @@ fun HomeScreen(
                     androidx.compose.ui.graphics
                         .lerp(homePageBackground, homeBarScrolledColor, curvedFraction),
             ) {
-                // Use pre-computed statusBarPadding (captured before the Scaffold) rather than
-                // windowInsetsPadding(WindowInsets.statusBars) inside the topBar slot. Scaffold
-                // in Material3 1.4+ consumes contentWindowInsets before composing its slots, so
-                // WindowInsets.statusBars inside the topBar returns 0, hiding the action buttons
-                // behind the status bar on Android 17+ (#528).
+
                 val layoutDirection = LocalLayoutDirection.current
                 val safeHorizontalInsets = WindowInsets.safeDrawing.asPaddingValues()
                 val startPaddingInset = safeHorizontalInsets.calculateStartPadding(layoutDirection)
@@ -177,7 +156,6 @@ fun HomeScreen(
                                 end = endPaddingInset,
                             ),
                 ) {
-                    // Action icons pinned at top-end inside the 64dp collapsed row
 
                     AnimatedContent(
                         targetState = isEditMode,
@@ -204,8 +182,7 @@ fun HomeScreen(
                         modifier =
                             Modifier
                                 .align(Alignment.TopEnd)
-                                // No backdrop: a transparent->surface gradient drew a grey block on
-                                // black/AMOLED pages, and the title already reserves end padding.
+
                                 .height(collapsedHeight),
                         label = "topBarActions",
                     ) { editMode ->
@@ -236,8 +213,7 @@ fun HomeScreen(
                                     )
                                 }
                             } else {
-                                // Stop is an X here only if the user opted in (Experimental);
-                                // otherwise it lives on the status card icon.
+
                                 var stopInTopBar by remember { mutableStateOf(ShizukuSettings.isStopInTopBarEnabled()) }
                                 DisposableEffect(context) {
                                     val prefs = ShizukuSettings.getPreferences()
@@ -250,7 +226,7 @@ fun HomeScreen(
                                     prefs.registerOnSharedPreferenceChangeListener(listener)
                                     onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
                                 }
-                                // Stop only when running; Help when stopped (and always when the X is off).
+
                                 if (stopInTopBar && isServerRunning) {
                                     FilledTonalIconButton(
                                         onClick = {
@@ -342,8 +318,6 @@ fun HomeScreen(
                         }
                     }
 
-                    // Title: slides from center (expanded) → start (collapsed) via BiasAlignment.
-                    // horizontalBias: 0 = center, -1 = start.
                     val horizontalBias = -curvedFraction
                     val startPadding = lerp(start = 24.dp, stop = 16.dp, fraction = curvedFraction)
                     val endPaddingStop by animateDpAsState(
@@ -514,14 +488,11 @@ fun HomeScreen(
                                         }
                                     }
                                 }
-                            } // end Crossfade
+                            }
 
-                            // No status subtitle here: the server status card directly below already says
-                            // whether Shizuku is running, so the header repeated it word for word.
                         }
                     }
 
-                    // Hairline divider fades in as the bar collapses
                     if (curvedFraction > 0.4f) {
                         val dividerAlpha = ((curvedFraction - 0.4f) / 0.6f).coerceIn(0f, 1f)
                         Box(
@@ -540,12 +511,7 @@ fun HomeScreen(
             }
         },
     ) { innerPadding ->
-        // innerPadding.top decreases as the bar collapses during scroll. Using it directly
-        // causes recyclerViewProvider to call setPadding with shrinking values every frame,
-        // which fights the RecyclerView's own scroll and pulls content upward mid-scroll.
-        // Fix: track the maximum top seen — that's the fully-expanded bar height + insets,
-        // which is the correct permanent RecyclerView top padding. It only rises (never drops
-        // during scroll), so the RecyclerView padding is stable once the bar is first rendered.
+
         val stableTop = remember(expandedHeight) { mutableStateOf(0.dp) }
         SideEffect {
             val t = innerPadding.calculateTopPadding()
@@ -621,8 +587,7 @@ fun AnimatedGradientBackground(
     pureBlack: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    // AMOLED / AMOLED+: the tint (3-8% primary/tertiary/secondary) is what kept the home page
-    // from being true black. Keep it pure black there, no animation running.
+
     if (pureBlack) {
         Box(modifier = Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
             content()
