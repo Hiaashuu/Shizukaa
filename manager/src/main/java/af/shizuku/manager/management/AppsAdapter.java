@@ -88,7 +88,7 @@ public class AppsAdapter extends BaseRecyclerViewAdapter<ClassCreatorPool> {
         } else {
             newList.add(new HeaderMarker());
             if (data instanceof GroupedApps) {
-                // All apps: an "Allowed" and a "Not allowed" group, each labelled with its count.
+
                 int allowed = ((GroupedApps) data).getAllowedCount();
                 int others = data.size() - allowed;
                 if (allowed > 0) {
@@ -132,17 +132,11 @@ public class AppsAdapter extends BaseRecyclerViewAdapter<ClassCreatorPool> {
 
             @Override
             public boolean areContentsTheSame(int oldItemPosition, int newItemPosition) {
-                // Switch state isn't derived from PackageInfo at all - it's
-                // loaded asynchronously in AppViewHolder.onBind() and re-pushed via an explicit
-                // notifyItemChanged() right after any grant/revoke/freeze change (see
-                // AppViewHolder.onClick/onLongClick). Forcing this false unconditionally used to
-                // rebind (and restart icon + granted-state binder lookups for) every visible row
-                // on every updateData() call - including ones fired by search/filter keystrokes
-                // where most rows' underlying PackageInfo hadn't changed at all.
+
                 Object oldItem = oldList.get(oldItemPosition);
                 Object newItem = newList.get(newItemPosition);
                 if (oldItem instanceof AppSection && newItem instanceof AppSection) {
-                    // Same group, new count: rebind so the label shows it.
+
                     return oldItem.equals(newItem);
                 }
                 return areItemsTheSame(oldItemPosition, newItemPosition);
