@@ -48,8 +48,6 @@ import kotlinx.coroutines.withContext
 import rikka.shizuku.ShizukuPlusAPI
 import timber.log.Timber
 
-// Shell-grantable privileged permissions commonly needed by backup/root apps.
-// These are PROTECTION_SIGNATURE but grantable to any package by uid=2000 (shell).
 private val PRIVILEGED_PERMISSIONS =
     setOf(
         "android.permission.READ_LOGS",
@@ -121,12 +119,10 @@ fun PermissionManagerScreen(onBackClick: () -> Unit) {
     var appPerms by remember { mutableStateOf<List<PermItem>>(emptyList()) }
     var isLoadingPerms by remember { mutableStateOf(false) }
 
-    // Predictive back out of an app's permissions: the pane shrinks and fades with the gesture
-    // (same feel as Home's edit mode) and snaps back if the gesture is cancelled.
     var backProgress by remember { mutableStateOf(0f) }
     PredictiveBackHandler(enabled = selectedApp != null) { events ->
         try {
-            // Some OEM builds report NaN progress (SHIZUKUPLUS-B1).
+
             events.collect { e -> backProgress = e.progress.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f }
             selectedApp = null
             appPerms = emptyList()
@@ -135,7 +131,6 @@ fun PermissionManagerScreen(onBackClick: () -> Unit) {
         }
     }
 
-    // Load app list on open
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
             val packages = pm.getInstalledPackages(0)
@@ -167,7 +162,6 @@ fun PermissionManagerScreen(onBackClick: () -> Unit) {
             }
         }
 
-    // M3 app-bar contract: a flexible medium bar that compresses on scroll, title wraps.
     val appBarScroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     appBarScroll.GuardHeightOffset()
     Scaffold(
@@ -212,7 +206,7 @@ fun PermissionManagerScreen(onBackClick: () -> Unit) {
     ) { rawPadding ->
         val paddingValues = rawPadding.nonNegative()
         if (selectedApp != null) {
-            // ── Permission detail view ────────────────────────────────────────
+
             Box(
                 modifier =
                     Modifier.graphicsLayer {
@@ -231,8 +225,7 @@ fun PermissionManagerScreen(onBackClick: () -> Unit) {
                         val app = selectedApp
                         if (app != null) {
                             scope.launch(Dispatchers.IO) {
-                                // An older or another app's server answers with a different
-                                // interface and throws SecurityException (SHIZUKUPLUS-B7).
+
                                 val ok =
                                     runCatching {
                                         if (grant) {
@@ -265,7 +258,7 @@ fun PermissionManagerScreen(onBackClick: () -> Unit) {
                 )
             }
         } else {
-            // ── App list view ─────────────────────────────────────────────────
+
             AppListPane(
                 apps = filteredApps,
                 isLoading = isLoadingApps,
@@ -537,7 +530,7 @@ private fun PermissionDetailPane(
                 .fillMaxSize()
                 .padding(paddingValues),
     ) {
-        // Filter & Sort Row matching Application Management & Activity Log ergonomics
+
         Row(
             modifier =
                 Modifier
@@ -545,7 +538,7 @@ private fun PermissionDetailPane(
                     .padding(horizontal = 16.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Scrollable filter chips on the left
+
             Row(
                 modifier =
                     Modifier
@@ -566,7 +559,6 @@ private fun PermissionDetailPane(
                 }
             }
 
-            // Vertical divider line
             Box(
                 modifier =
                     Modifier
@@ -576,7 +568,6 @@ private fun PermissionDetailPane(
                         .background(MaterialTheme.colorScheme.outlineVariant),
             )
 
-            // Static right-pinned Sort Dropdown Chip
             Box {
                 FilterChip(
                     selected = false,
@@ -693,7 +684,7 @@ private fun PermToggleRow(
     perm: PermItem,
     onToggle: (PermItem, Boolean) -> Unit,
 ) {
-    // Row handles the click; Switch.onCheckedChange=null avoids double-firing.
+
     Row(
         modifier =
             Modifier
@@ -735,7 +726,7 @@ private fun loadPermissions(
             val protection =
                 try {
                     val pi = pm.getPermissionInfo(name, 0)
-                    // getProtection() is API 28+ (SHIZUKUPLUS-BB).
+
                     if (android.os.Build.VERSION.SDK_INT >= 28) {
                         pi.protection
                     } else {
@@ -743,7 +734,7 @@ private fun loadPermissions(
                         (pi.protectionLevel and PermissionInfo.PROTECTION_MASK_BASE)
                     }
                 } catch (_: Exception) {
-                    // Unknown permission — include if it's in our privileged set, otherwise skip
+
                     if (isPriv) PermissionInfo.PROTECTION_SIGNATURE else continue
                 }
             when {
@@ -752,7 +743,7 @@ private fun loadPermissions(
                     result.add(PermItem(name, name.substringAfterLast('.'), isGranted, isPrivileged = false))
             }
         }
-        // Sort: privileged first (by name), then runtime (by name)
+
         result.sortWith(compareBy({ !it.isPrivileged }, { it.shortName }))
         result
     } catch (e: Exception) {
