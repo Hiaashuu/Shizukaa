@@ -13,7 +13,6 @@ import rikka.shizuku.server.api.IContentProviderUtils
 import rikka.shizuku.server.util.InputValidationUtils
 import rikka.shizuku.server.util.ShellExecutor
 
-/** @param allowed whether the calling app may use this binder right now (see [RiskyBinderGate]). */
 class ActivityManagerPlusImpl(private val allowed: java.util.function.BooleanSupplier) : IActivityManagerPlus.Stub() {
 
     override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
@@ -70,7 +69,7 @@ class ActivityManagerPlusImpl(private val allowed: java.util.function.BooleanSup
 
     override fun setAppStandbyBucket(packageName: String?, bucket: Int): Boolean {
         if (packageName == null) return false
-        // Primary: IUsageStatsManager.setAppStandbyBucket — works at shell UID on all API levels
+
         try {
             val um = usageStatsService() ?: error("no usagestats service")
             val method = um.javaClass.methods.firstOrNull { it.name == "setAppStandbyBucket" }
@@ -80,7 +79,7 @@ class ActivityManagerPlusImpl(private val allowed: java.util.function.BooleanSup
         } catch (e: Exception) {
             Log.w(TAG, "setAppStandbyBucket IPC failed, falling back to exec", e)
         }
-        // Fallback: am set-standby-bucket
+
         if (!InputValidationUtils.isValidPackageName(packageName)) return false
         val bucketStr = when (bucket) {
             10 -> "active"
@@ -94,7 +93,7 @@ class ActivityManagerPlusImpl(private val allowed: java.util.function.BooleanSup
     }
 
     override fun killAllBackgroundProcesses(): Boolean {
-        // Primary: IActivityManager.killAllBackgroundProcesses — works at shell UID
+
         try {
             val am = activityManagerService() ?: error("no activity service")
             val method = am.javaClass.methods.firstOrNull { it.name == "killAllBackgroundProcesses" }
@@ -108,7 +107,7 @@ class ActivityManagerPlusImpl(private val allowed: java.util.function.BooleanSup
     }
 
     private fun setApplicationEnabledSetting(packageName: String, state: Int): Boolean {
-        // Primary: IPackageManager.setApplicationEnabledSetting
+
         return try {
             val pm = packageManagerService() ?: error("no package service")
             val method = pm.javaClass.methods.firstOrNull { it.name == "setApplicationEnabledSetting" }
@@ -124,23 +123,21 @@ class ActivityManagerPlusImpl(private val allowed: java.util.function.BooleanSup
     override fun freezeApp(packageName: String?): Boolean {
         if (packageName == null) return false
         if (BootCriticalPackages.refuse(TAG, "freezeApp", packageName, callingUserId())) return false
-        // DevicePolicyManager hiding (#632) is done by the manager when it is device/profile owner:
-        // DPMS only accepts it from the admin's own app, never from this shell/root process.
-        // Stage 1: COMPONENT_ENABLED_STATE_DISABLED_USER = 3 — user-level disable, reversible
+
         if (setApplicationEnabledSetting(packageName, 3)) return true
         if (!InputValidationUtils.isValidPackageName(packageName)) return false
-        // Stage 2: pm disable-user fallback
+
         if (ShellExecutor.execBool("pm", "disable-user", "--user", callingUserId().toString(), packageName)) {
             return true
         }
-        // Stage 3: cmd package suspend fallback for protected system packages
+
         return ShellExecutor.execBool("cmd", "package", "suspend", "--user", callingUserId().toString(), packageName)
     }
 
     override fun unfreezeApp(packageName: String?): Boolean {
         if (packageName == null) return false
         var restored = false
-        // COMPONENT_ENABLED_STATE_DEFAULT = 0 — restore manifest-declared state
+
         if (setApplicationEnabledSetting(packageName, 0)) {
             restored = true
         }
@@ -155,7 +152,7 @@ class ActivityManagerPlusImpl(private val allowed: java.util.function.BooleanSup
 
     override fun isAppFrozen(packageName: String?): Boolean {
         if (packageName == null) return false
-        // Primary: check ApplicationInfo.enabled / FLAG_SUSPENDED (1 shl 30) via Binder IPC
+
         try {
             val ai = Android17Compat.getApplicationInfo(packageName, 0L, callingUserId())
             if (ai != null) {
@@ -165,18 +162,16 @@ class ActivityManagerPlusImpl(private val allowed: java.util.function.BooleanSup
         } catch (e: Exception) {
             Log.w(TAG, "isAppFrozen IPC failed for $packageName, falling back", e)
         }
-        // Fallback: pm list packages -d lists only disabled packages
+
         if (!InputValidationUtils.isValidPackageName(packageName)) return false
-        // The filter is a substring match, so compare whole lines ("package:<name>").
-        // --user: without it pm walks every user and errors on profiles shell can't access
-        // (Samsung Secure Folder, user 150).
+
         return ShellExecutor.exec("pm", "list", "packages", "-d", "--user", callingUserId().toString(), packageName)
             .lineSequence()
             .any { it.trim() == "package:$packageName" }
     }
 
     override fun setAppProcessLimit(limit: Int) {
-        // Primary: IActivityManager.setProcessLimit
+
         try {
             val am = activityManagerService()
             val method = am?.javaClass?.methods?.firstOrNull { it.name == "setProcessLimit" }
@@ -187,7 +182,7 @@ class ActivityManagerPlusImpl(private val allowed: java.util.function.BooleanSup
         } catch (e: Exception) {
             Log.w(TAG, "setProcessLimit IPC failed", e)
         }
-        // Fallback: ContentProvider PUT for settings + am exec for process limit
+
         try {
             val userId = callingUserId()
             val provider = ActivityManagerApis.getContentProviderExternal(
@@ -202,7 +197,7 @@ class ActivityManagerPlusImpl(private val allowed: java.util.function.BooleanSup
     }
 
     override fun getRunningProcesses(): List<String> {
-        // Primary: IActivityManager.getRunningAppProcesses — works at shell UID, no exec needed
+
         try {
             val am = activityManagerService() ?: error("no activity service")
             val method = am.javaClass.methods.firstOrNull { it.name == "getRunningAppProcesses" }
@@ -222,20 +217,17 @@ class ActivityManagerPlusImpl(private val allowed: java.util.function.BooleanSup
         } catch (e: Exception) {
             Log.w(TAG, "getRunningAppProcesses IPC failed, falling back to exec", e)
         }
-        // Fallback: ps -A (may be blocked by SELinux on Samsung OneUI 8)
+
         return ShellExecutor.exec("ps", "-A", "-o", "NAME,RSS,PID").lines()
     }
 
     private fun createPackageDataObserver(latch: java.util.concurrent.CountDownLatch): IBinder {
-        // Parcel.writeStrongBinder() requires a real android.os.Binder subclass — a
-        // Proxy.newProxyInstance implementing IBinder cannot be marshaled cross-process and
-        // causes the pm IPC call to throw, silently always falling through to the exec fallback.
-        // IPackageDataObserver has one method (onRemoveCompleted) at FIRST_CALL_TRANSACTION.
+
         return object : android.os.Binder() {
             init { attachInterface(null, "android.content.pm.IPackageDataObserver") }
             override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
                 return when (code) {
-                    IBinder.FIRST_CALL_TRANSACTION -> { // onRemoveCompleted(String packageName, boolean succeeded)
+                    IBinder.FIRST_CALL_TRANSACTION -> {
                         data.enforceInterface("android.content.pm.IPackageDataObserver")
                         latch.countDown()
                         reply?.writeNoException()
@@ -250,7 +242,7 @@ class ActivityManagerPlusImpl(private val allowed: java.util.function.BooleanSup
     override fun clearAppCache(packageName: String?): Boolean {
         if (packageName == null) return false
         val userId = callingUserId()
-        // Primary: IPackageManager.deleteApplicationCacheFilesAsUser with a blocking observer
+
         try {
             val pm = packageManagerService() ?: error("no package service")
             val latch = java.util.concurrent.CountDownLatch(1)
@@ -268,7 +260,7 @@ class ActivityManagerPlusImpl(private val allowed: java.util.function.BooleanSup
         } catch (e: Exception) {
             Log.w(TAG, "clearAppCache IPC failed for $packageName, falling back to exec", e)
         }
-        // Fallback: pm clear-cache (Android 13+) — targets the specific package
+
         if (!InputValidationUtils.isValidPackageName(packageName)) return false
         return ShellExecutor.execBool("pm", "clear-cache", "--user", callingUserId().toString(), packageName)
     }
@@ -276,10 +268,10 @@ class ActivityManagerPlusImpl(private val allowed: java.util.function.BooleanSup
     override fun clearAppData(packageName: String?): Boolean {
         if (packageName == null) return false
         val userId = callingUserId()
-        // Wiping a boot-critical package (settings/provider/setup) can leave the device unable to boot
+
         if (BootCriticalPackages.refuse(TAG, "clearAppData", packageName, userId)) return false
         if (!InputValidationUtils.isValidPackageName(packageName)) return false
-        // Primary: IPackageManager.clearApplicationUserData with a blocking observer
+
         try {
             val pm = packageManagerService() ?: error("no package service")
             val latch = java.util.concurrent.CountDownLatch(1)
@@ -287,7 +279,7 @@ class ActivityManagerPlusImpl(private val allowed: java.util.function.BooleanSup
             val method = pm.javaClass.methods.firstOrNull { it.name == "clearApplicationUserData" }
                 ?: error("clearApplicationUserData not found")
             method.invoke(pm, packageName, observer, userId)
-            // false when the wipe did not finish in time, rather than reporting success
+
             return latch.await(5, java.util.concurrent.TimeUnit.SECONDS)
         } catch (e: Exception) {
             Log.w(TAG, "clearAppData IPC failed for $packageName, falling back to exec", e)
