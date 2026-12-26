@@ -8,33 +8,13 @@ import android.content.pm.PackageManager
 import android.provider.Settings
 import timber.log.Timber
 
-/**
- * Opportunistic self-heal for the AICore+ accessibility service (#320).
- *
- * OEM power managers (Samsung "sleeping apps" especially) disable an app's accessibility
- * service after it's been backgrounded for a while, even though the user still has the AICore+
- * feature turned on in-app. There's no API to stop the OEM from disabling it, but since the
- * manager holds WRITE_SECURE_SETTINGS once Shizuku is running, it can quietly turn the service
- * back on the next time the user opens the app — the same mechanism the ADB-pairing service
- * already uses to enable itself.
- *
- * Intentionally NOT a background watchdog: it only runs when the user foregrounds the app, so it
- * never fights someone who deliberately turned the service off, and it adds no background wakeups.
- * It never enables the service for someone who has not switched it on themselves once (see
- * ShizukuSettings.isAICoreAccessibilityUserEnabled).
- */
 object AICoreAccessibilityHealer {
     fun reenableIfNeeded(context: Context) {
         try {
-            // Only act on the user's standing intent: AICore+ toggled on in-app AND the service
-            // turned on by the user at least once through Android's consent screen. The toggle
-            // alone defaults to on, so it is not consent to enable an accessibility service.
+
             if (!ShizukuSettings.isAICorePlusEnabled()) return
             if (!ShizukuSettings.isAICoreAccessibilityUserEnabled()) return
 
-            // Re-enabling requires WRITE_SECURE_SETTINGS, granted to the manager once Shizuku
-            // is running. Without it there's nothing we can do here (the UI already guides the
-            // user to enable the service manually).
             if (context.checkSelfPermission(WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED) return
 
             val target = ComponentName(context, AICorePlusService::class.java)
@@ -53,17 +33,16 @@ object AICoreAccessibilityHealer {
                 Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
                 updated,
             )
-            // ACCESSIBILITY_ENABLED must be 1 or the framework ignores the enabled-services list.
+
             Settings.Secure.putString(context.contentResolver, Settings.Secure.ACCESSIBILITY_ENABLED, "1")
 
             Timber.i("Re-enabled AICore+ accessibility service after OEM disabled it (#320)")
         } catch (e: Exception) {
-            // Never let self-heal crash app startup — worst case the user re-enables manually.
+
             Timber.w(e, "AICore+ accessibility self-heal failed")
         }
     }
 
-    /** See [ShizukuSettings.recordAICoreAccessibilityBaselineIfNeeded]; call from Application.onCreate. */
     fun recordBaseline(context: Context) {
         try {
             ShizukuSettings.recordAICoreAccessibilityBaselineIfNeeded(
@@ -83,8 +62,7 @@ object AICoreAccessibilityHealer {
                 context.contentResolver,
                 Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
             ) ?: return false
-        // Compare via ComponentName so a short-form entry (pkg/.automation.AICorePlusService)
-        // still matches the fully-qualified target the OEM may have stored either way.
+
         return enabled.split(':').any { ComponentName.unflattenFromString(it) == target }
     }
 }
