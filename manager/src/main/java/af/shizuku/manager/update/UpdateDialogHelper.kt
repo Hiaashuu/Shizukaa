@@ -17,10 +17,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
 
-/**
- * Unified dialog controller for in-app downloads, progress monitoring,
- * and graceful signature mismatch handling.
- */
 object UpdateDialogHelper {
     fun showDownloadProgressDialog(
         activity: FragmentActivity,
@@ -107,7 +103,7 @@ object UpdateDialogHelper {
                             .show()
                     }
                     is UpdateManager.UpdateState.Idle -> {
-                        // Idle
+
                     }
                 }
             }
@@ -144,17 +140,12 @@ object UpdateDialogHelper {
         }
     }
 
-    /**
-     * @param expectedSha256 when set (the file path came from an intent), the file must still hash
-     * to this right before it is installed.
-     */
     fun showSignatureMismatchMigrateDialog(
         activity: FragmentActivity,
         file: File,
         expectedSha256: String? = null,
     ) {
-        // Android won't uninstall a Device Owner, which the migration needs: say so up front
-        // instead of failing after the user agreed (the script would just put the old app back).
+
         val dpm = activity.getSystemService(android.app.admin.DevicePolicyManager::class.java)
         if (dpm?.isDeviceOwnerApp(activity.packageName) == true) {
             MaterialAlertDialogBuilder(activity)
