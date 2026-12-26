@@ -12,7 +12,6 @@ import rikka.hidden.compat.ActivityManagerApis
 import rikka.shizuku.server.api.IContentProviderUtils
 import rikka.shizuku.server.util.ShellExecutor
 
-/** @param allowed whether the calling app may use this binder right now (see [RiskyBinderGate]). */
 class StatusBarGovernorPlusImpl(private val allowed: java.util.function.BooleanSupplier) : IStatusBarGovernorPlus.Stub() {
 
     override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
@@ -69,8 +68,7 @@ class StatusBarGovernorPlusImpl(private val allowed: java.util.function.BooleanS
     }
 
     override fun disableExpansion(): Boolean {
-        // Primary: IStatusBarService.disable(int what, IBinder token, String pkg)
-        // DISABLE_EXPAND = 0x10000 (StatusBarManager.DISABLE_EXPAND)
+
         try {
             val sb = statusBarService() ?: error("no statusbar service")
             val method = sb.javaClass.methods.firstOrNull { it.name == "disable" && it.parameterCount == 3 }
@@ -85,7 +83,7 @@ class StatusBarGovernorPlusImpl(private val allowed: java.util.function.BooleanS
     }
 
     override fun enableExpansion(): Boolean {
-        // Primary: IStatusBarService.disable() with what=0 clears all disable flags
+
         try {
             val sb = statusBarService() ?: error("no statusbar service")
             val method = sb.javaClass.methods.firstOrNull { it.name == "disable" && it.parameterCount == 3 }
@@ -101,7 +99,7 @@ class StatusBarGovernorPlusImpl(private val allowed: java.util.function.BooleanS
 
     override fun clickTile(component: String?): Boolean {
         if (component.isNullOrBlank()) return false
-        // Primary: IStatusBarService.clickTile(ComponentName) — direct Binder IPC
+
         try {
             val sb = statusBarService() ?: error("no statusbar service")
             val cn = ComponentName.unflattenFromString(component)
@@ -117,23 +115,23 @@ class StatusBarGovernorPlusImpl(private val allowed: java.util.function.BooleanS
     }
 
     override fun getCurrentTiles(): String {
-        // Primary: secure settings ContentProvider GET — no exec needed
+
         val result = getSecureSetting(TILES_KEY)
         if (result.isNotEmpty()) return result
-        // Fallback: settings get exec
+
         return ShellExecutor.exec("settings", "get", "secure", TILES_KEY)
     }
 
     override fun setTiles(tileList: String?): Boolean {
         if (tileList.isNullOrBlank()) return false
-        // Primary: secure settings ContentProvider PUT — no exec needed
+
         if (putSecureSetting(TILES_KEY, tileList)) return true
-        // Fallback: cmd statusbar set-tiles exec
+
         return ShellExecutor.execBool("cmd", "statusbar", "set-tiles", tileList)
     }
 
     override fun collapse(): Boolean {
-        // Primary: IStatusBarService.collapsePanels() — direct Binder IPC
+
         try {
             val sb = statusBarService() ?: error("no statusbar service")
             val method = sb.javaClass.methods.firstOrNull { it.name == "collapsePanels" }
@@ -147,7 +145,7 @@ class StatusBarGovernorPlusImpl(private val allowed: java.util.function.BooleanS
     }
 
     override fun expandSettings(): Boolean {
-        // Primary: IStatusBarService.expandSettingsPanel — direct Binder IPC
+
         try {
             val sb = statusBarService() ?: error("no statusbar service")
             val method = sb.javaClass.methods.firstOrNull {
