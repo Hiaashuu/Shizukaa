@@ -22,11 +22,6 @@ import androidx.work.WorkerParameters
 import timber.log.Timber
 import java.util.concurrent.TimeUnit
 
-/**
- * Checks for a new release in the background every few hours (Settings → About, off by default)
- * and posts one notification per new version, so users don't have to open the app to hear about
- * it (#673). Opening Home still does its own once-a-day check as before.
- */
 class UpdateCheckWorker(
     context: Context,
     params: WorkerParameters,
@@ -53,7 +48,6 @@ class UpdateCheckWorker(
         }
     }
 
-    /** "Later" on the notification: just dismiss it; the next new version notifies again. */
     class LaterReceiver : BroadcastReceiver() {
         override fun onReceive(
             context: Context,
@@ -69,7 +63,6 @@ class UpdateCheckWorker(
         private const val NOTIFICATION_ID = 1004
         private const val RELEASES_URL = "https://github.com/Hiaashuu/Shizukaa/releases"
 
-        /** Starts, changes or cancels the periodic check to match the setting. */
         fun schedule(context: Context) {
             val wm = WorkManager.getInstance(context)
             val hours = ShizukuSettings.getUpdateCheckIntervalHours()
@@ -81,7 +74,7 @@ class UpdateCheckWorker(
                 PeriodicWorkRequestBuilder<UpdateCheckWorker>(hours.toLong(), TimeUnit.HOURS)
                     .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                     .build()
-            // UPDATE keeps the schedule when nothing changed and applies a new interval in place.
+
             wm.enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
         }
 
