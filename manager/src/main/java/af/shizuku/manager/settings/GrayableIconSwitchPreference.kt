@@ -34,14 +34,13 @@ open class GrayableIconSwitchPreference
         override fun onBindViewHolder(holder: PreferenceViewHolder) {
             super.onBindViewHolder(holder)
             lastItemView = java.lang.ref.WeakReference(holder.itemView)
-            // Rows are recycled between preferences: remember who owns this view now, so a click
-            // never animates a row that has since been bound to another setting.
+
             holder.itemView.setTag(R.id.tag_switch_row_owner, this)
             holder.itemView.applySpringTouch(scale = 0.985f)
 
             val icon = holder.itemView.findViewById<ImageView>(android.R.id.icon)
             val morph = icon?.let { morphShapeOf(it) }
-            // "Icon is the switch" needs a shape container to fill; rows without one keep a switch.
+
             val design = ShizukuSettings.getSwitchRowDesign()
             val iconSwitch = design == DESIGN_ICON_SWITCH && morph != null
             bindSwitch(holder, if (iconSwitch) DESIGN_ICON_SWITCH else design, morph)
@@ -53,8 +52,7 @@ open class GrayableIconSwitchPreference
                 morph?.mode = MorphMode.of(ShizukuSettings.getIconMorphMode())
                 morph?.progress = if (showShape) 1f else 0f
                 if (iconSwitch) {
-                    // The hollow-or-filled container carries the state, so no dimming.
-                    // The switch track's colours: a 2dp outline while off, the container when on.
+
                     morph!!.strokeColor = MaterialColors.getColor(icon, MaterialR.attr.colorOutline)
                     morph.strokeWidthPx = 2f * icon.resources.displayMetrics.density
                     morph.fillFraction = if (isChecked) 1f else 0f
@@ -64,16 +62,15 @@ open class GrayableIconSwitchPreference
                     icon.scaleY = 1f
                 } else {
                     morph?.fillFraction = 1f
-                    // Undo the off tint "Icon is the switch" leaves on a recycled or restyled row.
+
                     if (morph != null && icon.getTag(R.id.tag_icon_glyph_tinted) == true) tintGlyph(icon, glyphColor(icon, key), 1f)
-                    // A row that can't be used right now reads as off too.
+
                     af.shizuku.manager.utils.OffStateIcon
                         .apply(icon, on = isChecked && isEnabled, animate = false)
                 }
             }
         }
 
-        /** The trailing control for [design]: the M3E switch, a shape thumb, or an On/Off label. */
         private fun bindSwitch(
             holder: PreferenceViewHolder,
             design: String,
@@ -95,7 +92,7 @@ open class GrayableIconSwitchPreference
                     }
                     label?.visibility = View.VISIBLE
                     label?.let { updateStateLabel(it, isChecked) }
-                    // The switch is gone, so the row itself reports the switch and its state.
+
                     ViewCompat.setAccessibilityDelegate(
                         holder.itemView,
                         object : AccessibilityDelegateCompat() {
@@ -127,7 +124,7 @@ open class GrayableIconSwitchPreference
             if (isChecked == willBeChecked) {
                 val row = lastItemView?.get()
                 if (row == null || row.getTag(R.id.tag_switch_row_owner) !== this) {
-                    // Our last view now belongs to another row: rebind ours instead of animating it.
+
                     notifyChanged()
                     return
                 }
@@ -143,7 +140,7 @@ open class GrayableIconSwitchPreference
                 val morph = morphShapeOf(icon)
                 val morphShape = ShizukuSettings.getIconMorphShape()
                 val isMorphShapeActive = morphShape != af.shizuku.manager.utils.ExpressiveShapes.OFF
-                // Off shape <-> on shape, moving in the chosen morph mode.
+
                 if (morph != null && ShizukuSettings.isIconMorphOnToggle() && isMorphShapeActive) {
                     morph.mode = MorphMode.of(ShizukuSettings.getIconMorphMode())
                     morph.springTo(if (isChecked) 1f else 0f)
@@ -153,18 +150,13 @@ open class GrayableIconSwitchPreference
                     val off = MaterialColors.getColor(icon, MaterialR.attr.colorOnSurfaceVariant)
                     animateFill(morph, if (isChecked) 1f else 0f) { tintGlyph(icon, on, it, off) }
                 } else {
-                    // Scale springs (may bounce); fade and colour settle without overshoot.
+
                     af.shizuku.manager.utils.OffStateIcon
                         .apply(icon, on = isChecked, animate = true)
                 }
             }
         }
     }
-
-/**
- * An off row's icon: dimmer, but well above the 38% M3 uses for disabled, so it never reads as
- * unavailable. The container also morphs from the off shape to the on shape when switched on.
- */
 
 private const val DESIGN_ICON_SWITCH = "icon_switch"
 private const val STATE_LABEL_TAG = "switch_state_label"
@@ -179,7 +171,6 @@ private fun updateStateLabel(
     )
 }
 
-/** Fades the container between an outline (0) and filled (1). */
 private fun animateFill(
     morph: MorphShapeDrawable,
     target: Float,
@@ -203,10 +194,6 @@ private fun animateFill(
     }
 }
 
-/**
- * The glyph of an "icon is the switch" row: on-surface-variant on the hollow off container (its
- * on-container colour would sit on the page there), its own colour once the container fills.
- */
 private fun tintGlyph(
     icon: ImageView,
     on: Int,
@@ -221,10 +208,8 @@ private fun tintGlyph(
     icon.setTag(R.id.tag_icon_glyph_tinted, fill < 1f)
 }
 
-/** The morphing background layer of a two-tone icon, if the icon uses one. */
 private fun morphShapeOf(iv: ImageView): MorphShapeDrawable? = ((iv.drawable as? android.graphics.drawable.LayerDrawable)?.getDrawable(0)) as? MorphShapeDrawable
 
-/** The glyph colour of a two-tone row icon on its filled container. */
 private fun glyphColor(
     icon: ImageView,
     key: String?,
