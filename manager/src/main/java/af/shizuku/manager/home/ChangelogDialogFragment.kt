@@ -36,11 +36,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import timber.log.Timber
 
-/**
- * Material Expressive bottom sheet that shows what changed since the user's last update.
- * Displays the newest release in full with formatted Markdown, then surfaces older releases
- * as tappable chips so users can browse history without the dialog becoming overwhelming.
- */
 class ChangelogDialogFragment : BottomSheetDialogFragment() {
     data class ReleaseItem(
         val tag: String,
@@ -112,7 +107,6 @@ class ChangelogDialogFragment : BottomSheetDialogFragment() {
                 }
             }
 
-        // README / docs-only bullets are repo housekeeping, not something users care about.
         private val README_BULLET =
             Regex("""^\s*[-*•+]\s+.*\breadme(\.md)?\b.*$""", RegexOption.IGNORE_CASE)
 
@@ -145,8 +139,6 @@ class ChangelogDialogFragment : BottomSheetDialogFragment() {
                 af.shizuku.manager.home.changelog.ChangelogParser
                     .plainify(rawNotes)
 
-            // When a release contains a curated "What's new" section, use it directly instead of
-            // unrolling folded developer commit dumps into the user dialog.
             val hasCuratedNotes =
                 rawNotes.contains("## What's new") &&
                     rawNotes.substringAfter("## What's new").substringBefore("<details>").lines().any { line ->
@@ -173,7 +165,6 @@ class ChangelogDialogFragment : BottomSheetDialogFragment() {
             val pLines = primary.lines().map { COMMIT_HASH_SUFFIX.replace(it, "") }
             val pFiltered = pLines.filterNot { README_BULLET.matches(it) }.toMutableList()
 
-            // Remove redundant top-level # version header (dialog header already displays it)
             if (pFiltered.isNotEmpty() && Regex("""^#\s+\S+""").matches(pFiltered.first().trim())) {
                 pFiltered.removeAt(0)
             }
@@ -190,8 +181,6 @@ class ChangelogDialogFragment : BottomSheetDialogFragment() {
                 return cleanedText.replace(Regex("""\n{3,}"""), "\n\n")
             }
 
-            // Fallback: If primary notes had no substantive changes (e.g. docs/maintenance only),
-            // extract the recent release highlights and rollup table from Recent Releases.
             if (recent.isNotBlank()) {
                 val recLines = recent.lines().filterNot { it.trim() == "## 📦 Recent Releases" }
                 val highlights =
@@ -231,7 +220,6 @@ class ChangelogDialogFragment : BottomSheetDialogFragment() {
             false,
         )
 
-    // "Classic" stays the default; the timeline style is opt-in via Settings > Personalization.
     private fun useTimeline() =
         af.shizuku.manager.ShizukuSettings
             .getChangelogStyle() == "timeline"
@@ -275,7 +263,6 @@ class ChangelogDialogFragment : BottomSheetDialogFragment() {
 
         var selectAndDisplayTag: (String) -> Unit = {}
 
-        // Configure Markwon with deep-link resolution for release hyperlinks
         val markwon =
             Markwon
                 .builder(requireContext())
@@ -361,7 +348,6 @@ class ChangelogDialogFragment : BottomSheetDialogFragment() {
             notesScroll?.scrollTo(0, 0)
         }
 
-        // When the user missed multiple updates since last seen, synthesize a combined entry
         val combinedNewRelease: ReleaseItem? =
             if (newReleases.size > 1) {
                 val combinedBody =
@@ -386,7 +372,6 @@ class ChangelogDialogFragment : BottomSheetDialogFragment() {
                 null
             }
 
-        // Populate earlier / version history chips
         if (releases.size > 1 || combinedNewRelease != null) {
             earlierSection.isVisible = true
             chipGroup.isSingleSelection = true
@@ -400,7 +385,6 @@ class ChangelogDialogFragment : BottomSheetDialogFragment() {
                 },
             )
 
-            // 1. "All New" chip if multiple new releases
             if (combinedNewRelease != null) {
                 val combinedChip =
                     Chip(requireContext()).apply {
@@ -418,7 +402,6 @@ class ChangelogDialogFragment : BottomSheetDialogFragment() {
                 chipGroup.addView(combinedChip)
             }
 
-            // 2. Individual release chips
             releases.forEachIndexed { index, release ->
                 val chip =
                     Chip(requireContext()).apply {
@@ -446,7 +429,6 @@ class ChangelogDialogFragment : BottomSheetDialogFragment() {
             earlierSection.isVisible = false
         }
 
-        // Tag selection implementation (used by Markwon link resolver)
         selectAndDisplayTag = { targetTag ->
             val cleanTarget = targetTag.removePrefix("v").trim()
             val foundIndex =
@@ -487,7 +469,6 @@ class ChangelogDialogFragment : BottomSheetDialogFragment() {
             }
         }
 
-        // Initial release display
         if (combinedNewRelease != null) {
             displayRelease(combinedNewRelease, isCombined = true)
         } else if (releases.isNotEmpty()) {
@@ -508,7 +489,6 @@ class ChangelogDialogFragment : BottomSheetDialogFragment() {
         }
         notesView.movementMethod = LinkMovementMethod.getInstance()
 
-        // "View on GitHub" links to the currently selected release's page
         btnGithub.setOnClickListener {
             try {
                 startActivity(
@@ -536,10 +516,6 @@ class ChangelogDialogFragment : BottomSheetDialogFragment() {
         }
     }
 
-    /**
-     * First-run chooser shown inside What's New for returning users: picking a style re-renders the
-     * real changelog in it straight away, so the choice is a live preview rather than a guess.
-     */
     private fun bindStylePicker(view: View) {
         val picker = view.findViewById<View>(R.id.style_picker) ?: return
         if (arguments?.getBoolean(ARG_STYLE_PICKER, false) != true) return
@@ -570,7 +546,7 @@ class ChangelogDialogFragment : BottomSheetDialogFragment() {
                 HapticUtils.toggleOn(it)
                 af.shizuku.manager.ShizukuSettings
                     .setChangelogStyle(key)
-                // Re-inflate the dialog content in the newly chosen style.
+
                 parentFragmentManager
                     .beginTransaction()
                     .detach(this)
@@ -627,7 +603,7 @@ class ChangelogDialogFragment : BottomSheetDialogFragment() {
     }
 
     override fun onDestroyView() {
-        // Closing What's New also retires the one-time style prompt (not on rotation).
+
         if (activity?.isChangingConfigurations != true && arguments?.getBoolean(ARG_STYLE_PICKER, false) == true) {
             af.shizuku.manager.ShizukuSettings
                 .setChangelogStylePrompted()
