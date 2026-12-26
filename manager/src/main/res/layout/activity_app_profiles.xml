@@ -111,7 +111,6 @@
                 android:layout_marginHorizontal="8dp"
                 android:background="?colorOutlineVariant" />
 
-            <!-- Sort, static on the right: easily reachable by thumb -->
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_sort"
                 style="@style/Widget.Material3.Chip.Assist"
