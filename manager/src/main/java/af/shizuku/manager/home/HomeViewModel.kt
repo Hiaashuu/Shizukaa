@@ -32,8 +32,7 @@ import rikka.shizuku.server.ServerConstants
 class HomeViewModel(
     initialState: HomeState,
 ) : MavericksViewModel<HomeState>(initialState) {
-    // Fetched lazily from application context; avoids a second constructor param that
-    // triggers a bytecode register-count VerifyError in release (R8) builds.
+
     private val appContext: Context = ShizukuApplication.appContext
 
     private var adbMdns: AdbMdns? = null
@@ -53,8 +52,6 @@ class HomeViewModel(
             }
         adbMdns = AdbMdns(appContext, AdbMdns.TLS_CONNECT, observer).also { it.start() }
 
-        // Probe loopback ports (5555, lastPort) in the background so 5G/cellular sessions
-        // without Wi-Fi are immediately marked ready without waiting for mDNS discovery.
         viewModelScope.launch(Dispatchers.IO) {
             val loopbackPort =
                 af.shizuku.manager.adb.AdbPortProber
@@ -101,11 +98,7 @@ class HomeViewModel(
 
         val uid = Shizuku.getUid()
         val apiVersion = Shizuku.getVersion()
-        // getServerPatchVersion() only reads the bindApplication cache; unlike getVersion()/getUid()
-        // it has no direct-binder fallback. The manager's own client doesn't reliably receive that
-        // oneway callback, so fall back to a direct binder call to read the running server's patch.
-        // Keep unknown as -1 (patch 0 is a legitimate value); the display layer decides how to
-        // render "unknown".
+
         val cachedPatch = Shizuku.getServerPatchVersion()
         val patchVersion = if (cachedPatch >= 0) cachedPatch else queryServerPatchVersion()
         val seContext =
@@ -120,10 +113,6 @@ class HomeViewModel(
                 null
             }
 
-        // checkRemotePermission enforceCallingPermission-gates on the caller being an attached
-        // client; right after start the manager may not be attached yet, and an unguarded throw
-        // here aborts the whole status load (reload() -> Fail -> shown as "not running") even though
-        // pingBinder already confirmed the service is up. Treat a failure as "not granted".
         val permissionTest =
             try {
                 Shizuku.checkRemotePermission("android.permission.GRANT_RUNTIME_PERMISSIONS") == PackageManager.PERMISSION_GRANTED
@@ -138,8 +127,6 @@ class HomeViewModel(
             LOGGER.w(e, "Permission check failed")
         }
 
-        // pingBinder() above already succeeded, so the service is reachable and running regardless
-        // of whether the attach-gated getUid()/getVersion() calls returned valid values.
         val startMethod = detectStartMethod(uid)
         return ServiceStatus(uid, apiVersion, patchVersion, seContext, permissionTest, running = true, startMethod = startMethod)
     }
@@ -186,20 +173,13 @@ class HomeViewModel(
         }
     }
 
-    /**
-     * Direct binder call for the running server's patch version, mirroring how Shizuku.getVersion()
-     * falls back to requireService().getVersion(). Returns -1 if unavailable (e.g. a stock Shizuku
-     * server that does not implement this transaction).
-     */
     private fun queryServerPatchVersion(): Int {
         val data = Parcel.obtain()
         val reply = Parcel.obtain()
         return try {
             data.writeInterfaceToken("moe.shizuku.server.IShizukuService")
             val binder = Shizuku.getBinder() ?: return -1
-            // transact() returns false when the server doesn't implement this code (e.g. a stock
-            // Shizuku server). Treat that as "unknown" rather than calling readException(), which
-            // would throw and log noise for an expected outcome.
+
             if (!binder.transact(ServerConstants.BINDER_TRANSACTION_getServerPatchVersion, data, reply, 0)) {
                 return -1
             }
@@ -217,9 +197,7 @@ class HomeViewModel(
     fun checkBatteryOptimization() {
         if (EnvironmentUtils.isTelevision()) return
         if (!ShizukuSettings.getStartOnBoot(appContext) && !ShizukuSettings.getWatchdog()) return
-        // Judge by what the system actually does to the app, not only the Android doze flag: on
-        // Samsung the "Never sleeping apps" list does not flip isIgnoringBatteryOptimizations, so
-        // a fixed device kept getting the prompt on every launch.
+
         val protected =
             af.shizuku.manager.utils.DeviceOptimizer
                 .backgroundState(appContext) ==
