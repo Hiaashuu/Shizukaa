@@ -48,12 +48,6 @@ import rikka.core.util.ResourceUtils
 import timber.log.Timber
 import kotlin.math.min
 
-/**
- * Optional floating navigation bar (#498).
- *
- * Attached from an [Application.ActivityLifecycleCallbacks] to the content root of the top-level
- * screens, supporting 2 to 5 customizable, reorderable destinations (e.g. Home centered).
- */
 object FloatingNavBar : Application.ActivityLifecycleCallbacks {
     const val KEY_ENABLED = "floating_nav_enabled"
     const val KEY_STYLE = "floating_nav_style"
@@ -78,7 +72,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             .apply()
     }
 
-    /** One entry of a tab's long-press menu: an existing screen reachable from that tab. */
     data class Shortcut(
         @StringRes val titleRes: Int,
         @DrawableRes val iconRes: Int,
@@ -188,7 +181,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
 
     private fun isTabShown(itemId: Int): Boolean = itemId in currentOrder()
 
-    /** Which tab the user came from, so the new screen can slide the indicator to its own tab. */
     private const val EXTRA_FROM_ITEM = "floating_nav_from_item"
 
     private const val TAG = "FloatingNavBar"
@@ -198,13 +190,11 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
 
     private var current: java.lang.ref.WeakReference<Activity>? = null
 
-    // Held strongly: SharedPreferences keeps listeners in a weak map.
     private val prefsListener =
         SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == KEY_ENABLED ||
                 key == KEY_STYLE ||
-                // KEY_TABS is the legacy mirror written together with KEY_TAB_ORDER; reacting to
-                // both made every reorder rebuild the bar twice.
+
                 key == KEY_TAB_ORDER ||
                 key == ShizukuSettings.Keys.KEY_FLOATING_NAV_LABEL_MODE ||
                 key == ShizukuSettings.Keys.KEY_FLOATING_NAV_AUTOHIDE ||
@@ -233,10 +223,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
 
     fun isEnabled(): Boolean = runCatching { ShizukuSettings.getPreferences().getBoolean(KEY_ENABLED, false) }.getOrDefault(false)
 
-    /**
-     * True when this screen is a tab on the bar right now (bar on and its tab kept): it's then an
-     * M3 top-level destination and shows no back arrow. Same test sync() uses to attach the bar.
-     */
     fun isTopLevel(activity: Activity): Boolean = isEnabled() && itemFor(activity)?.let { isTabShown(it) } == true
 
     private fun itemFor(activity: Activity): Int? =
@@ -287,10 +273,9 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         }
         val nav = root.findViewById<BottomNavigationView>(R.id.floating_nav)
 
-        // Ensure menu contains the active tabs in exact order
         val currentMenuIds = (0 until nav.menu.size()).map { nav.menu.getItem(it).itemId }
         if (currentMenuIds != order) {
-            // Item views are about to be replaced; stop springs so none writes to a dead view.
+
             (nav.getChildAt(0) as? ViewGroup)?.let { menuView ->
                 for (i in 0 until menuView.childCount) menuView.getChildAt(i).cancelAllSprings()
             }
@@ -301,8 +286,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             }
         }
 
-        // Arriving from another tab: start on that tab and slide the indicator across, so the bar
-        // reads as one persistent control even though each screen owns its own copy.
         val from = activity.intent?.getIntExtra(EXTRA_FROM_ITEM, 0) ?: 0
         activity.intent?.removeExtra(EXTRA_FROM_ITEM)
         nav.setOnItemSelectedListener(null)
@@ -351,7 +334,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             nav.removeBadge(R.id.nav_apps)
         }
 
-        // Settings never gets a dot: a stale server is already announced by the restart card on Home.
         nav.removeBadge(R.id.nav_settings)
     }
 
@@ -366,7 +348,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                 HapticUtils.gestureThreshold(view)
                 val popup = androidx.appcompat.widget.PopupMenu(activity, view, android.view.Gravity.TOP)
                 popup.setForceShowIcon(true)
-                // Shortcuts in group 0; "Customize" sits alone in group 1 below a divider.
+
                 @Suppress("RestrictedApi")
                 (popup.menu as? androidx.core.internal.view.SupportMenu)?.setGroupDividerEnabled(true)
                 val shortcuts = tab.shortcuts
@@ -394,7 +376,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
 
     private const val MENU_CUSTOMIZE = 999
 
-    /** The long-press menu that's open, so sliding sideways can swap it for a tab drag. */
     private var pendingPopup: androidx.appcompat.widget.PopupMenu? = null
 
     private fun clearPendingPopup() {
@@ -403,7 +384,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         runCatching { popup.dismiss() }
     }
 
-    /** Tab to give TalkBack focus to once the bar has been rebuilt after a move. */
     private var pendingA11yFocusKey: String? = null
 
     private fun attachSelectListener(
@@ -411,7 +391,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         nav: BottomNavigationView,
         selected: Int,
     ) {
-        // Tapping the current tab again scrolls its page back to the top (M3 reselect).
+
         nav.setOnItemReselectedListener { item ->
             af.shizuku.manager.utils.HapticUtils
                 .tap(nav)
@@ -440,7 +420,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
     ) {
         val itemView = nav.findViewById<View>(itemId) ?: return
         val iconView = itemView.findViewById<View>(com.google.android.material.R.id.navigation_bar_item_icon_container) ?: itemView
-        // springTo follows the animation scale, so this is a no-op visually with animations off.
+
         val attr = com.google.android.material.R.attr.motionSpringFastSpatial
         iconView.springTo(SpringAnimation.SCALE_X, 1.10f, attr)
         iconView.springTo(SpringAnimation.SCALE_Y, 1.10f, attr) {
@@ -449,13 +429,9 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         }
     }
 
-    /**
-     * Brings an autohidden bar back. A page swap inside one activity (settings sub-pages) can land
-     * on a list too short to scroll, so nothing would ever slide the bar in again.
-     */
     fun reveal(activity: Activity) {
         val bar = activity.findViewById<View>(R.id.floating_nav_root) ?: return
-        // Keep watchScrolling's idea of "hidden" in step, or the next scroll-up thinks it's shown.
+
         val wasHidden = barStates[bar]?.hidden == true
         barStates[bar]?.hidden = false
         if (!wasHidden && bar.translationY == 0f && bar.alpha == 1f) return
@@ -468,7 +444,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
 
     private val barStates = java.util.WeakHashMap<View, BarState>()
 
-    /** First appearance: rise from below with a short fade. Respects the system animation scale. */
     private fun playEntrance(root: View) {
         val rise = 56 * root.resources.displayMetrics.density
         root.alpha = 0f
@@ -482,7 +457,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             .start()
     }
 
-    /** Observes scrolling to settle the bar into place at the base of the page and handle autohide. */
     private fun watchScrolling(
         content: ViewGroup,
         bar: View,
@@ -490,7 +464,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         content.post {
             val st = BarState().also { barStates[bar] = it }
             var atBottom = false
-            // No autohide with TalkBack: a bar that slides away under touch exploration is lost.
+
             val autohide =
                 ShizukuSettings.isFloatingNavAutohideEnabled() &&
                     content.context
@@ -507,7 +481,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                         val canScrollDown = rv.canScrollVertically(1)
                         if (!canScrollDown && !atBottom) {
                             atBottom = true
-                            // Subtle haptic tick and settle into place at base
+
                             af.shizuku.manager.utils.HapticUtils
                                 .segmentTick(bar)
                             if (st.hidden) {
@@ -515,8 +489,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                                 slideBar(bar, hide = false)
                             }
                         } else if (canScrollDown && atBottom && dy < -12) {
-                            // Re-arm only on a real scroll back up: canScrollVertically() flickers
-                            // at the end of a fling and would replay the bounce + haptic tick.
+
                             atBottom = false
                         }
 
@@ -581,7 +554,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             .setDuration(duration)
             .setInterpolator(interpolator)
             .start()
-        // A message sitting on the bar moves with it, on the same curve.
+
         af.shizuku.manager.app.SnackbarHelper
             .followBar(bar, hide, duration, interpolator)
     }
@@ -610,7 +583,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         return null
     }
 
-    /** The bar's corner radius from the rounding settings, before the docked/capsule shapes. */
     private fun baseRadius(context: Context): Float {
         val density = context.resources.displayMetrics.density
         val global =
@@ -625,7 +597,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             .cornerDp(af.shizuku.manager.utils.Surface.NAV_BAR, global) * density
     }
 
-    /** The corner radius a message sitting on the bar uses, so the two read as one stack. */
     fun messageRadius(context: Context): Float {
         val density = context.resources.displayMetrics.density
         return when (getStyle()) {
@@ -636,11 +607,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         }
     }
 
-    /**
-     * Extra dp a nav label needs beyond the 16dp line the bar heights assume. Measured with the
-     * system font at the label's 12sp size, so it covers both font scale and OEM fonts whose
-     * glyphs reach further below the baseline at 100% scale (HyperOS custom fonts, #700).
-     */
     private fun labelLineGrowthDp(context: Context): Int {
         val dm = context.resources.displayMetrics
         val paint =
@@ -656,7 +622,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             .coerceAtLeast(0)
     }
 
-    /** The bar's own height for a style, without the system navigation bar under a docked one. */
     private fun barHeightDp(
         context: Context,
         style: String,
@@ -664,16 +629,12 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         flexible: Boolean,
     ): Int {
         val unlabeled = labelMode == "unlabeled"
-        // Labels are one text line: when the system font is larger (or taller per line, like
-        // some OEM fonts), a fixed height clips their descenders, so every labeled style grows
-        // by how much taller the label's real line is than Roboto's 16dp. Unlabeled bars have no
-        // text to protect.
+
         val labelGrowth = if (unlabeled) 0 else labelLineGrowthDp(context)
         return when (style) {
             STYLE_COMPACT -> if (unlabeled) 58 else 72 + labelGrowth
             STYLE_CAPSULE -> if (unlabeled) 60 else 74 + labelGrowth
-            // M3 Expressive flexible navigation bar: 64dp, growing with the label's 16sp line at
-            // larger text sizes so labels stay whole (the spec asks for that up to 200%).
+
             else ->
                 when {
                     unlabeled -> 64
@@ -683,10 +644,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         }
     }
 
-    /**
-     * Bottom padding a scrolling screen needs, on top of the system bar inset, so its last row can
-     * scroll clear of the bar: the bar, the gap under a floating one, and some room to breathe.
-     */
     fun contentClearancePx(context: Context): Int {
         val style = getStyle()
         val bar = barHeightDp(context, style, ShizukuSettings.getFloatingNavLabelMode(), ShizukuSettings.isExpressiveControlsPreviewEnabled())
@@ -694,7 +651,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         return ((bar + gap + 24) * context.resources.displayMetrics.density).toInt()
     }
 
-    /** Whether the bar spans the screen width (a message then keeps its own width). */
     fun isDocked(): Boolean = getStyle() == STYLE_DOCKED
 
     private fun layoutBar(
@@ -706,7 +662,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         val barStyle = getStyle()
         val width =
             when (barStyle) {
-                // Docked: edge to edge along the bottom, like a classic navigation bar.
+
                 STYLE_DOCKED -> screenWidth
                 STYLE_COMPACT -> min((COMPACT_MAX_WIDTH_DP * density).toInt(), screenWidth - (2 * SIDE_MARGIN_DP * density).toInt())
                 STYLE_CAPSULE -> min((330 * density).toInt(), screenWidth - (2 * 16 * density).toInt())
@@ -717,7 +673,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         lp.gravity = android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
         root.layoutParams = lp
 
-        // M3 Expressive card adaptation: Dynamic curvature and AMOLED+ true black
         val card = root as? MaterialCardView
         if (card != null) {
             card.radius = baseRadius(activity)
@@ -731,25 +686,20 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                 af.shizuku.manager.utils.SurfaceStyles
                     .navBarAmoled(isNight)
 
-            // NEVER use opaque pitch black for the floating nav bar. A floating dock must look
-            // like an elevated, frosted glass surface that floats cleanly above the content below.
             val baseSurface =
                 if (isAmoled) {
                     ColorUtils.blendARGB(0xFF0F1115.toInt(), primary, 0.08f)
                 } else if (isNight) {
-                    // Refined dark glass: deep slate-charcoal subtly harmonized with the accent
+
                     ColorUtils.blendARGB(0xFF202227.toInt(), primary, 0.12f)
                 } else {
-                    // Refined light glass: luminous off-white subtly harmonized with the accent
+
                     ColorUtils.blendARGB(0xFFF6F7F9.toInt(), primary, 0.08f)
                 }
 
-            // A docked bar sits on the screen edge like a system navigation bar: opaque, so rows
-            // scrolling under it and the gesture area don't show through as a smear.
             val docked = barStyle == STYLE_DOCKED
             val blurActive = isBlur && !docked && setupBlur(activity, root)
-            // With real blur behind it the tint can be lighter; without, keep it denser so labels
-            // stay legible over busy content.
+
             val alphaFraction =
                 if (docked) {
                     1f
@@ -764,7 +714,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             card.setCardBackgroundColor(cardBg)
             card.clipToOutline = true
 
-            // Specular luminous glass rim
             val glassRim =
                 if (isAmoled) {
                     Color.argb(85, 255, 255, 255)
@@ -774,11 +723,11 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                     Color.argb(120, 255, 255, 255)
                 }
             card.strokeColor = glassRim
-            // The rim would also run down the sides and along the screen edge on a docked bar.
+
             card.strokeWidth = if (docked) 0 else (1.0f * density).toInt()
             when (barStyle) {
                 STYLE_DOCKED -> {
-                    // Only the top corners round off; the bottom sits flush on the screen edge.
+
                     val top = card.radius.coerceAtMost(28f * density)
                     card.shapeAppearanceModel =
                         card.shapeAppearanceModel
@@ -807,7 +756,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                             .build()
                 }
                 else -> {
-                    // Pill is a huge fixed radius; a relative size stays a true pill at any height.
+
                     val pill = card.radius >= 900f * density
                     card.shapeAppearanceModel =
                         card.shapeAppearanceModel
@@ -823,8 +772,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                             ).build()
                 }
             }
-            // No elevation: the shadow of a translucent card renders *through* its fill as a
-            // dark band under the bar (the recurring "black bar"). The rim defines the edge.
+
             card.cardElevation = 0f
 
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
@@ -843,9 +791,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                     else -> com.google.android.material.navigation.NavigationBarView.LABEL_VISIBILITY_SELECTED
                 }
 
-            // M3 Expressive flexible navigation bar (preview): 64dp with labels, a 56x32 pill, and
-            // icon beside label once the bar itself is medium-window wide. Screens are reopened
-            // after the toggle, so the bar only needs this applied, never undone.
             val flexible = ShizukuSettings.isExpressiveControlsPreviewEnabled()
             if (flexible) {
                 val horizontal = (root.layoutParams?.width ?: 0) >= (600 * density).toInt()
@@ -884,7 +829,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                 nav.itemPaddingBottom = (4 * density).toInt()
             }
 
-            // Material 3 Expressive active indicator shape morphing
             val shapeStyle = ShizukuSettings.getShapeStyle()
             val indicatorShape =
                 if (barStyle == STYLE_CAPSULE) {
@@ -934,8 +878,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                 }
             nav.itemActiveIndicatorShapeAppearance = indicatorShape
 
-            // M3 navigation bar roles: secondaryContainer indicator, onSecondaryContainer active
-            // icon, secondary active label, onSurfaceVariant inactive (was primary at 22-35% alpha).
             fun role(attr: Int) = MaterialColors.getColor(activity, attr, Color.GRAY)
             val inactive = role(com.google.android.material.R.attr.colorOnSurfaceVariant)
             val checked = intArrayOf(android.R.attr.state_checked)
@@ -954,14 +896,13 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         }
 
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            // Read the root insets: a parent may already have consumed the ones dispatched to us.
+
             val rootInsets = ViewCompat.getRootWindowInsets(v) ?: insets
             val bottom = rootInsets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
             val imeVisible = rootInsets.isVisible(WindowInsetsCompat.Type.ime())
             val params = v.layoutParams as FrameLayout.LayoutParams
             val docked = getStyle() == STYLE_DOCKED
-            // Docked sits on the screen edge and pads its content above the gesture/nav bar;
-            // floating styles hover above it with a margin.
+
             val margin = if (docked) 0 else bottom + (BOTTOM_MARGIN_DP * density).toInt()
             (v as? MaterialCardView)?.setContentPadding(0, 0, 0, if (docked) bottom else 0)
             if (params.bottomMargin != margin) {
@@ -1016,11 +957,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         bindDraggableTabs(activity, nav, inEditMode)
     }
 
-    /**
-     * Reordering tabs by dragging them along the bar. In Home edit mode a tab drags as soon as it
-     * moves (a tap opens the customizer); anywhere else, long-press a tab and slide sideways - the
-     * quick-actions menu closes and the tab follows the finger.
-     */
     private fun bindDraggableTabs(
         activity: Activity,
         nav: BottomNavigationView,
@@ -1042,7 +978,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                 pendingPopup?.dismiss()
                 pendingPopup = null
                 v.parent?.requestDisallowInterceptTouchEvent(true)
-                // The item saw the down; cancel it so it doesn't stay pressed or fire a click.
+
                 android.view.MotionEvent.obtain(event).also {
                     it.action = android.view.MotionEvent.ACTION_CANCEL
                     v.onTouchEvent(it)
@@ -1059,7 +995,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
                     android.view.MotionEvent.ACTION_DOWN -> {
                         downX = event.rawX
                         drag = null
-                        // Edit mode owns the gesture outright; otherwise let tap and long-press work.
+
                         if (editing) v.parent?.requestDisallowInterceptTouchEvent(true)
                         editing
                     }
@@ -1094,10 +1030,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         }
     }
 
-    /**
-     * TalkBack/switch access can't drag: offer Move left / Move right on each tab, label the
-     * long-press as "Shortcuts", and (in Home edit mode) make a plain click open the customizer.
-     */
     private fun installTabA11y(
         activity: Activity,
         nav: BottomNavigationView,
@@ -1178,7 +1110,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         )
     }
 
-    /** Moves [tab] one slot (accessibility path); the prefs listener rebuilds the bar. */
     private fun moveTab(
         tab: TabSpec,
         delta: Int,
@@ -1193,7 +1124,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         return true
     }
 
-    /** After a rebuild, puts TalkBack focus back on the moved tab and says where it landed. */
     private fun restoreA11yFocus(nav: BottomNavigationView) {
         val key = pendingA11yFocusKey ?: return
         pendingA11yFocusKey = null
@@ -1211,11 +1141,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         }
     }
 
-    /**
-     * One tab being dragged: it lifts and follows the finger, its neighbours slide over to make
-     * room, and the order is saved on release. Saving mid-gesture would rebuild the menu views
-     * under the finger and cancel the drag after the first swap.
-     */
     private class TabDrag(
         private val activity: Activity,
         private val dragged: View,
@@ -1239,7 +1164,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             if (from < 0) return
             val minDx = (items.first().left - dragged.left).toFloat()
             val maxDx = (items.last().left - dragged.left).toFloat()
-            // The dragged tab follows the finger directly; only the neighbours are sprung.
+
             dragged.translationX = (rawX - startX).coerceIn(minDx, maxDx)
             val center = dragged.left + dragged.width / 2f + dragged.translationX
             val slot = items.indexOfFirst { center >= it.left && center < it.right }.takeIf { it >= 0 } ?: return
@@ -1267,7 +1192,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             }
             dragged.springTo(SpringAnimation.SCALE_X, 1f, spatial)
             dragged.springTo(SpringAnimation.SCALE_Y, 1f, spatial)
-            // Settle into the slot, then save: rebuilding the menu earlier would cancel the animation.
+
             dragged.springTo(SpringAnimation.TRANSLATION_X, settleX, spatial) { finish(moved) }
         }
 
@@ -1283,7 +1208,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
             val keys = getActiveTabs().map { it.key }.toMutableList()
             if (from !in keys.indices || target !in keys.indices) return
             keys.add(target, keys.removeAt(from))
-            // The prefs listener rebuilds the bar in the new order.
+
             setActiveTabOrder(keys)
         }
     }
@@ -1295,7 +1220,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
     ) {
         val target = targetFor(itemId) ?: return
         val intent = Intent(activity, target).putExtra(EXTRA_FROM_ITEM, fromItem)
-        // Slide towards the tab that was tapped: screens to the right enter from the right.
+
         val order = currentOrder()
         val fromIndex = order.indexOf(fromItem).takeIf { it >= 0 } ?: 0
         val toIndex = order.indexOf(itemId).takeIf { it >= 0 } ?: 0
@@ -1327,17 +1252,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         }
     }
 
-    /**
-     * Lets lists scroll their last row clear of the bar. Scrollables already padded at least that
-     * much (the settings list reserves its own clearance) are left alone.
-     */
-
-    /**
-     * Points the bar's BlurView at the screen's BlurTarget. Returns false (plain translucent card)
-     * below API 31 - BlurView's pre-RenderEffect paths (OpenGL on API 29-30, RenderScript below)
-     * snapshot on the UI thread and are too costly for an always-visible bar - or when the screen
-     * wasn't wrapped (setting turned on after the screen was created).
-     */
     private fun setupBlur(
         activity: Activity,
         root: View,
@@ -1363,11 +1277,6 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
         }
     }
 
-    /**
-     * Wraps the screen's content in a BlurTarget so the bar can blur what's behind it. Runs in
-     * onActivityPostCreated - after setContentView, before the window attaches - so no view
-     * (notably a ComposeView) is ever detached and loses its composition.
-     */
     private fun wrapInBlurTarget(activity: Activity) {
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) return
         if (!isEnabled() ||
@@ -1423,7 +1332,7 @@ object FloatingNavBar : Application.ActivityLifecycleCallbacks {
     }
 
     override fun onActivityPaused(activity: Activity) {
-        // The open shortcut menu holds this activity; don't keep it (or an armed drag) past a pause.
+
         clearPendingPopup()
         if (current?.get() === activity) current = null
     }
