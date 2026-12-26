@@ -27,11 +27,6 @@ import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
-/**
- * Manages downloading and installing updates with robust signature checking,
- * internal cache staging to avoid Android 14+ FUSE SELinux denials, and seamless
- * Shizuku migration fallback.
- */
 class UpdateManager(
     private val context: Context,
 ) {
@@ -42,13 +37,6 @@ class UpdateManager(
         private const val NOTIFICATION_ID = 1001
         private const val DOWNLOAD_ID_PREF = "update_download_id"
 
-        /**
-         * The shell command, run through Shizuku as the shell uid, that installs an APK of [size]
-         * bytes read from its stdin. `pm install -S` takes the APK on stdin since Android 5 (Pm's
-         * own session writer before Android 8, `cmd package install` after), so minSdk 24 is
-         * covered. No file is staged, so there is nothing at a shared path to plant or swap.
-         * `-d` is this path's existing downgrade policy, unchanged.
-         */
         internal fun stdinInstallCommand(size: Long): String = "pm install -r -d -S $size 2>&1; echo EXIT:\$?"
 
         const val ACTION_MIGRATE_UPDATE = "af.shizuku.manager.action.MIGRATE_UPDATE"
@@ -56,9 +44,6 @@ class UpdateManager(
         const val EXTRA_UPDATE_FILE_PATH = "af.shizuku.manager.extra.UPDATE_FILE_PATH"
         const val EXTRA_UPDATE_VERSION_NAME = "af.shizuku.manager.extra.UPDATE_VERSION_NAME"
 
-        // The APK a signature-mismatch notification points at. The activities that receive these
-        // actions are exported, so the path in the intent is only trusted when it matches what this
-        // app downloaded, byte for byte (private prefs; not part of settings backup or sync).
         private const val PENDING_PREFS = "update_pending"
         private const val KEY_PENDING_PATH = "path"
         private const val KEY_PENDING_SHA256 = "sha256"
@@ -85,7 +70,7 @@ class UpdateManager(
             file: File,
         ) {
             val hash = sha256(file) ?: return
-            // applicationContext on both sides, so writer and reader always open the same file.
+
             context.applicationContext
                 .getSharedPreferences(PENDING_PREFS, Context.MODE_PRIVATE)
                 .edit()
@@ -94,7 +79,6 @@ class UpdateManager(
                 .apply()
         }
 
-        /** The SHA-256 of [file] when it is the update this app downloaded and notified about, else null. Reads the file. */
         fun pendingUpdateHash(
             context: Context,
             file: File,
@@ -169,8 +153,6 @@ class UpdateManager(
     private var downloadJob: Job? = null
     private var isManualDownload = false
 
-    // URL of the current download, so a damaged DownloadManager result can be fetched again
-    // once over the direct HTTP path before giving up.
     private var currentDownloadUrl: String? = null
     private var retriedDirect = false
 
@@ -186,9 +168,6 @@ class UpdateManager(
         notificationManager.createNotificationChannel(channel)
     }
 
-    /**
-     * Download update APK
-     */
     @SuppressLint("Range")
     fun downloadUpdate(
         downloadUrl: String,
@@ -203,8 +182,7 @@ class UpdateManager(
         downloadJob?.cancel()
         downloadJob =
             scope.launch(Dispatchers.IO) {
-                // Plain ASCII name: '+' and other reserved characters in a file:// destination are
-                // decoded inconsistently by DownloadProvider and FileProvider.
+
                 val fileName = "Shizukaa-v${versionName.replace(Regex("[^A-Za-z0-9._-]"), "_")}.apk"
                 val file = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.cacheDir, fileName)
 
@@ -250,9 +228,6 @@ class UpdateManager(
             }
     }
 
-    /**
-     * Fallback direct HTTP download for OEM ROMs where DownloadManager is missing or restricted.
-     */
     private suspend fun downloadDirectly(
         downloadUrl: String,
         file: File,
@@ -369,8 +344,7 @@ class UpdateManager(
 
                             when (status) {
                                 DownloadManager.STATUS_SUCCESSFUL -> {
-                                    // DownloadManager may store the file under a different name
-                                    // than requested; use where it actually landed.
+
                                     val localIdx = cursor.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI)
                                     val localPath =
                                         if (localIdx >= 0) {
@@ -399,7 +373,7 @@ class UpdateManager(
                                     updateProgressNotification(percent, versionName)
                                 }
                                 DownloadManager.STATUS_PAUSED -> {
-                                    // Paused
+
                                 }
                             }
                             cursor.close()
@@ -442,8 +416,6 @@ class UpdateManager(
             return
         }
 
-        // Cache the APK on internal storage to bypass Android 14+ FUSE SELinux restrictions.
-        // A 16 MB copy and an APK parse: never on the main thread.
         val readyApk =
             withContext(Dispatchers.IO) {
                 try {
@@ -458,8 +430,6 @@ class UpdateManager(
                 }
             }
 
-        // Never hand an unparseable file to the system installer ("There was a problem parsing
-        // the package"): validate first, re-download once over direct HTTP, then fail clearly.
         val problem = withContext(Dispatchers.IO) { validateApk(readyApk) }
         if (problem != null) {
             Timber.tag(TAG).w("Downloaded update is invalid (%s): %s", problem, readyApk.absolutePath)
@@ -491,8 +461,7 @@ class UpdateManager(
                         launchSystemInstaller(result.file)
                     }
                     is InstallResult.Failed -> {
-                        // The system installer would hit the same wall and only say "App not
-                        // installed", so name the real reason when we know it.
+
                         val blocked = describeBlockedInstall(result.message)
                         if (blocked != null) {
                             _state.value = UpdateState.Error(blocked)
@@ -513,10 +482,6 @@ class UpdateManager(
         }
     }
 
-    /**
-     * Returns null if [apk] is a complete APK of this app, else a short reason. Catches truncated
-     * or HTML/JSON downloads and a wrong-flavor asset before any installer sees them.
-     */
     private fun validateApk(apk: File): String? {
         if (!apk.exists()) return "file missing"
         if (apk.length() < 1024 * 1024) return "file too small (${apk.length()} bytes)"
@@ -530,9 +495,6 @@ class UpdateManager(
         return null
     }
 
-    /**
-     * Inspects signatures and performs a smart, privileged or system installation.
-     */
     suspend fun performSmartInstall(file: File): InstallResult =
         withContext(Dispatchers.IO) {
             try {
@@ -582,14 +544,9 @@ class UpdateManager(
             }
         }
 
-    /**
-     * Launches the system PackageInstaller using an internal cacheDir FileProvider URI
-     * that system_server and com.google.android.packageinstaller can safely access without FUSE denials.
-     */
     fun launchSystemInstaller(file: File): Boolean {
         if (!file.exists() || file.length() == 0L) {
-            // The cached APK was cleared (cache trim, reinstall); the installer would only
-            // report a parse error for a missing file.
+
             _state.value = UpdateState.Error(context.getString(R.string.update_download_corrupt, "file missing"))
             return false
         }
@@ -609,9 +566,6 @@ class UpdateManager(
         }
     }
 
-    /**
-     * Compares the signing certificate of the downloaded APK with the installed app.
-     */
     fun checkSignaturesMatch(apkFile: File): Boolean =
         try {
             val pm = context.packageManager
@@ -657,10 +611,6 @@ class UpdateManager(
             true
         }
 
-    /**
-     * Show notification to install the update.
-     * Routes signature mismatches directly to HomeActivity migration dialogs to avoid cryptic OS errors.
-     */
     fun showInstallNotification(
         file: File,
         versionName: String,
@@ -671,7 +621,6 @@ class UpdateManager(
                 rikka.shizuku.Shizuku.pingBinder() ||
                     runCatching { Shell.getShell().isRoot }.getOrDefault(false)
 
-            // Hashing a ~20 MB APK: off the main thread. Done well before anyone can tap the notification.
             if (!signaturesMatch) scope.launch(Dispatchers.IO) { rememberPendingUpdate(context, file) }
             val installIntent =
                 if (!signaturesMatch && hasPrivilege) {
@@ -728,10 +677,6 @@ class UpdateManager(
         }
     }
 
-    /**
-     * Resolve a content:// URI backed by an internal cacheDir copy that FileProvider can safely serve
-     * without hitting Android 14+ FUSE SELinux denials.
-     */
     fun shareableApkUri(file: File): Uri {
         val authority = "${context.packageName}.fileprovider"
         val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
@@ -776,10 +721,6 @@ class UpdateManager(
         notificationManager.notify(NOTIFICATION_ID + 2, notification)
     }
 
-    /**
-     * Plain-language text for `pm install` failures that no installer can get past, or null when
-     * trying the system installer is still worth it.
-     */
     private fun describeBlockedInstall(pmOutput: String): String? {
         val code = Regex("INSTALL_FAILED_[A-Z_]+").find(pmOutput)?.value ?: return null
         val otherPackage = Regex("""(?:already used by|already owned by) ([\w.]+)""").find(pmOutput)?.groupValues?.get(1)
@@ -816,12 +757,9 @@ class UpdateManager(
         notificationManager.notify(NOTIFICATION_ID + 2, notification)
     }
 
-    // Returns null on success, else the "Failure ..." line pm printed. pm reads the APK from this
-    // process's stdin (see stdinInstallCommand), never from a file in /data/local/tmp: that
-    // directory is writable by the shell uid, which every Shizuku-authorised app can run as.
     private fun installViaShizukuStdin(file: File): String? {
         return try {
-            // pm is told the size of exactly the bytes streamed.
+
             val apkBytes = file.readBytes()
             val script = stdinInstallCommand(apkBytes.size.toLong())
             val process =
@@ -861,10 +799,6 @@ class UpdateManager(
             true
         }
 
-    /**
-     * Stops the current download. Only that work is cancelled: this manager is shared, and
-     * cancelling its scope's root job made every later download silently do nothing.
-     */
     fun cancel() {
         monitorJob?.cancel()
         downloadJob?.cancel()
@@ -874,12 +808,6 @@ class UpdateManager(
         }
     }
 
-    /**
-     * Deletes downloaded update APKs that are no longer needed: ones at or below the installed
-     * version, and unreadable ones once they're old enough not to be a download in progress. A
-     * newer one is kept, since an install notification may still point at it. Call off the main
-     * thread.
-     */
     fun cleanup() {
         try {
             val installed =
@@ -910,7 +838,7 @@ class UpdateManager(
                     .getLongVersionCode(it)
             }
         if (version != null) return version <= installed
-        // Unreadable: a partial download is still being written, so only remove old ones.
+
         return System.currentTimeMillis() - file.lastModified() > PARTIAL_DOWNLOAD_GRACE_MS
     }
 }
