@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Upstream Shizuku's cat-and-hexagon art (copied from the manager) with Dhizuku Compat's badge,
-         a shield: this app hands device-owner (Dhizuku) access to Shizuku+. It sits where the Shizuku+ icon has its "+": centred on
-         the hexagon's top-right vertex (64.06,36.2) in 108-unit space, inside the safe zone, in the
-         same 70% white. -->
+
     <item android:drawable="@mipmap/ic_launcher_foreground_base" />
     <item>
         <vector
