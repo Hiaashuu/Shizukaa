@@ -21,11 +21,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 
-/**
- * Theme wrapper for Compose content hosted inside a preference row. The preference RecyclerView
- * lives in a Fragment embedded via AndroidView, so MaterialTheme from SettingsActivity's
- * setContent does not reach a nested ComposeView - re-apply the same AppTheme here.
- */
 @Composable
 internal fun PreferenceComposeTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
@@ -43,15 +38,10 @@ internal fun PreferenceComposeTheme(content: @Composable () -> Unit) {
     )
 }
 
-/** Sets themed content on a preference's ComposeView. Safe to call on every bind. */
 internal fun ComposeView.setPreferenceContent(content: @Composable () -> Unit) {
     setContent { PreferenceComposeTheme(content) }
 }
 
-/**
- * Helper to display stylized drawables inside Compose preference rows matching
- * standard Material 3 preference icon styling.
- */
 @Composable
 internal fun PreferenceIconView(
     drawable: Drawable?,
@@ -75,7 +65,6 @@ internal fun PreferenceIconView(
     )
 }
 
-/** Standard title/content/summary layout used by the Compose-backed preferences. */
 @Composable
 internal fun ComposePreferenceRow(
     title: CharSequence?,
