@@ -26,14 +26,10 @@ class FakeAdbPairingActivity : Activity() {
             @Volatile var allowed = false
         }
 
-        // Each prompt answers only its own request, so a second connection can't take the
-        // user's tap meant for the first one.
         private val pending = ConcurrentHashMap<String, Request>()
 
-        // One prompt at a time; a connection that arrives while one is showing is refused.
         private val promptLock = ReentrantLock()
 
-        /** Blocks until the user answers, for at most a minute; anything but Allow is a no. */
         fun requestPairingSync(
             context: Context,
             pubKeyStr: String,
@@ -60,7 +56,6 @@ class FakeAdbPairingActivity : Activity() {
             }
         }
 
-        /** MD5 of the key, colon-separated, the same form Android's USB debugging prompt shows. */
         fun fingerprint(pubKeyStr: String): String {
             val keyBytes =
                 runCatching { Base64.decode(pubKeyStr.substringBefore(' '), Base64.DEFAULT) }
@@ -76,7 +71,7 @@ class FakeAdbPairingActivity : Activity() {
             allowed: Boolean,
         ) {
             val request = id?.let { pending[it] } ?: return
-            // First answer wins: onDestroy's fallback Deny must not overwrite a tap on Allow.
+
             if (request.latch.count == 0L) return
             request.allowed = allowed
             request.latch.countDown()
@@ -87,7 +82,7 @@ class FakeAdbPairingActivity : Activity() {
         super.onCreate(savedInstanceState)
 
         val id = intent.getStringExtra(EXTRA_REQUEST_ID)
-        // A request that already timed out (or a recreated activity) has nothing to answer.
+
         if (id == null || !pending.containsKey(id)) {
             finish()
             return
@@ -110,7 +105,7 @@ class FakeAdbPairingActivity : Activity() {
     }
 
     override fun onDestroy() {
-        // Leaving the prompt any other way (back, recents, rotation) counts as Deny.
+
         if (isFinishing) answer(intent.getStringExtra(EXTRA_REQUEST_ID), false)
         super.onDestroy()
     }
