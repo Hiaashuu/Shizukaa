@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- M3 emphasized accelerate (0.3, 0, 0.8, 0.15) - exiting elements. Matches MotionUtils.EMPHASIZED_ACCELERATE. -->
+
 <pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android"
     android:controlX1="0.3"
     android:controlY1="0"
