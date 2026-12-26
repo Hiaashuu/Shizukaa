@@ -47,7 +47,6 @@
             android:maxLines="2"
             android:text="@string/onboarding_skip" />
 
-        <!-- Two lines at most and never wider than the row, so large fonts wrap instead of clipping -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_next"
             style="@style/Widget.Material3Expressive.Button"
