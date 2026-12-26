@@ -12,7 +12,6 @@ import rikka.shizuku.server.api.IContentProviderUtils
 import rikka.shizuku.server.util.InputValidationUtils
 import af.shizuku.common.util.UserHandleCompat
 
-/** @param allowed whether the calling app may use this binder right now (see [RiskyBinderGate]). */
 class NetworkGovernorPlusImpl(private val allowed: java.util.function.BooleanSupplier) : INetworkGovernorPlus.Stub() {
 
     override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
@@ -25,16 +24,13 @@ class NetworkGovernorPlusImpl(private val allowed: java.util.function.BooleanSup
     }
 
     override fun setPrivateDns(mode: String?, hostname: String?): Boolean {
-        // mode: "off", "opportunistic", "hostname"
-        
-        // Validate DNS mode parameter
+
         if (mode != null && !InputValidationUtils.isValidDnsMode(mode)) {
             throw IllegalArgumentException(
                 "Invalid DNS mode: $mode. Valid modes are: off, opportunistic, hostname"
             )
         }
-        
-        // Validate and sanitize DNS hostname parameter
+
         val sanitizedHostname = if (hostname != null) {
             InputValidationUtils.validateAndSanitizeHostname(hostname).also { sanitized ->
                 if (sanitized == null) {
@@ -44,7 +40,7 @@ class NetworkGovernorPlusImpl(private val allowed: java.util.function.BooleanSup
                 }
             }
         } else null
-        
+
         val userId = UserHandleCompat.getUserId(Binder.getCallingUid())
         try {
             val provider = ActivityManagerApis.getContentProviderExternal("settings", userId, null, "com.android.shell")
@@ -78,12 +74,10 @@ class NetworkGovernorPlusImpl(private val allowed: java.util.function.BooleanSup
                 ?: return false
             val uid = ai.uid
 
-            // Policy 1: REJECT_METERED_BACKGROUND
-            // Policy 4: REJECT_ALL (Android 10+)
             val policy = if (restricted) {
                 if (android.os.Build.VERSION.SDK_INT >= 29) 4 else 1
             } else 0
-            
+
             val method = service.javaClass.getMethod("setUidPolicy", Int::class.java, Int::class.java)
             method.invoke(service, uid, policy)
             true
