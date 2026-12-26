@@ -8,9 +8,9 @@
 [![Package](https://img.shields.io/badge/package-com.hiaashuu.shizukaa-0061A4?style=for-the-badge)](https://github.com/Hiaashuu/Shizukaa)
 [![UI](https://img.shields.io/badge/UI-Jetpack%20Compose%20M3E-386A20?style=for-the-badge)](https://developer.android.com/jetpack/compose)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![AGP](https://img.shields.io/badge/AGP-9.5.3-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://developer.android.com)
+[![License](https://img.shields.io/badge/License-Apache%202.0-D97706?style=for-the-badge)](LICENSE)
 
-*Maintained by **HIAASHUU** · Built with Dynamic Material 3 Expressive*
+*Inspired by **ShizukuPlus** & **Shizuku** · Redesigned & Maintained by **HIAASHUU***
 
 </div>
 
@@ -30,13 +30,15 @@
 - [API Compatibility & Bridges](#api-compatibility--bridges)
 - [Privacy & Security Model](#privacy--security-model)
 - [Building from Source](#building-from-source)
+- [Credits & Inspiration](#credits--inspiration)
+- [License](#license)
 - [Links & Support](#links--support)
 
 ---
 
 ## Overview
 
-**Shizukaa** (`com.hiaashuu.shizukaa`) is a full-featured Android system API bridge and device management suite. It enables authorized third-party apps and built-in power tools to invoke privileged Android APIs directly through an elevated Binder server—running either under **ADB (`uid=2000`)** or **Root (`uid=0`)**—without requiring a rooted device for everyday workflows.
+**Shizukaa** (`com.hiaashuu.shizukaa`) is a full-featured Android system API bridge and device management suite inspired by **ShizukuPlus** and the original **Shizuku** architecture. It enables authorized third-party apps and built-in power tools to invoke privileged Android APIs directly through an elevated Binder server—running either under **ADB (`uid=2000`)** or **Root (`uid=0`)**—without requiring a rooted device for everyday workflows.
 
 Every screen in Shizukaa is built around a cohesive **Jetpack Compose + Material 3 Expressive** interface featuring static status-bar-safe toolbars, circular tonal action wells, marquee titles, `24.dp` rounded cards, and dynamic system theming.
 
@@ -133,7 +135,7 @@ Accessible both from the **Home Screen** (directly below the Wireless Debugging 
 The repository is organized as a multi-module Gradle workspace:
 
 ```text
-ShizukaaX/
+Shizukaa/
 ├── manager/                     # Main Android application (com.hiaashuu.shizukaa)
 │   └── src/main/java/af/shizuku/manager/
 │       ├── adb/                 # Wireless ADB pairing, mDNS discovery & AdbPairingScreen
@@ -222,6 +224,20 @@ STORE_FILE=/path/to/your/keystore.jks
 
 ---
 
+## Credits & Inspiration
+
+- **ShizukuPlus**: Inspired by the extended APIs, diagnostics, and power-user ecosystem of ShizukuPlus.
+- **RikkaApps / Shizuku**: Built upon the foundational Shizuku Binder architecture and `rish` shell design.
+- **Hiaashuu**: Redesign, Jetpack Compose Material 3 Expressive overhaul, App Debloater, package rebranding, and ongoing maintenance.
+
+---
+
+## License
+
+This project is licensed under the **Apache License 2.0**. See the [LICENSE](LICENSE) file for the full license text.
+
+---
+
 ## Links & Support
 
 - **Source Repository**: [github.com/Hiaashuu/Shizukaa](https://github.com/Hiaashuu/Shizukaa)
@@ -232,6 +248,6 @@ STORE_FILE=/path/to/your/keystore.jks
 
 <div align="center">
 
-**Shizukaa** · `com.hiaashuu.shizukaa` · Maintained by **Hiaashuu**
+**Shizukaa** · `com.hiaashuu.shizukaa` · Inspired by **ShizukuPlus** · Maintained by **Hiaashuu**
 
 </div>
