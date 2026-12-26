@@ -20,54 +20,12 @@ import androidx.annotation.Nullable;
 import af.shizuku.api.BinderContainer;
 import rikka.sui.Sui;
 
-/**
- * <p>
- * This provider receives binder from Shizuku server. When app process starts,
- * Shizuku server (it runs under adb/root) will send the binder to client apps with this provider.
- * </p>
- * <p>
- * Add the provider to your manifest like this:
- * </p>
- * <pre class="prettyprint">&lt;manifest&gt;
- *    ...
- *    &lt;application&gt;
- *        ...
- *        &lt;provider
- *            android:name="rikka.shizuku.ShizukuProvider"
- *            android:authorities="${applicationId}.shizuku"
- *            android:exported="true"
- *            android:multiprocess="false"
- *            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"
- *        &lt;/provider&gt;
- *        ...
- *    &lt;/application&gt;
- * &lt;/manifest&gt;</pre>
- *
- * <p>
- * There are something needs you attention:
- * </p>
- * <ol>
- * <li><code>android:permission</code> shoule be a permission that granted to Shell (com.android.shell)
- * but not normal apps (e.g., android.permission.INTERACT_ACROSS_USERS_FULL), so that it can only
- * be used by the app itself and Shizuku server.</li>
- * <li><code>android:exported</code> must be <code>true</code> so that the provider can be accessed
- * from Shizuku server runs under adb.</li>
- * <li><code>android:multiprocess</code> must be <code>false</code>
- * since Shizuku server only gets uid when app starts.</li>
- * </ol>
- * <p>
- * If your app runs in multiple processes, this provider also provides the functionality of sharing
- * the binder across processes. See {@link #enableMultiProcessSupport(boolean)}.
- * </p>
- */
 public class ShizukuProvider extends ContentProvider {
 
     private static final String TAG = "ShizukuProvider";
 
-    // For receive Binder from Shizuku
     public static final String METHOD_SEND_BINDER = "sendBinder";
 
-    // For share Binder between processes
     public static final String METHOD_GET_BINDER = "getBinder";
 
     public static final String ACTION_BINDER_RECEIVED = "af.shizuku.api.action.BINDER_RECEIVED";
@@ -88,11 +46,6 @@ public class ShizukuProvider extends ContentProvider {
         ShizukuProvider.isProviderProcess = isProviderProcess;
     }
 
-    /**
-     * Enables built-in multi-process support.
-     * <p>
-     * This method MUST be called as early as possible (e.g., static block in Application).
-     */
     public static void enableMultiProcessSupport(boolean isProviderProcess) {
         Log.d(TAG, "Enable built-in multi-process support (from " + (isProviderProcess ? "provider process" : "non-provider process") + ")");
 
@@ -100,18 +53,10 @@ public class ShizukuProvider extends ContentProvider {
         ShizukuProvider.enableMultiProcess = true;
     }
 
-    /**
-     * Disable automatic Sui initialization.
-     */
     public static void disableAutomaticSuiInitialization() {
         ShizukuProvider.enableSuiInitialization = false;
     }
 
-    /**
-     * Require binder for non-provider process, should have {@link #enableMultiProcessSupport(boolean)} called first.
-     *
-     * @param context Context
-     */
     public static void requestBinderForNonProviderProcess(@NonNull Context context) {
         if (isProviderProcess) {
             return;
@@ -265,8 +210,6 @@ public class ShizukuProvider extends ContentProvider {
             if (enableMultiProcess) {
                 Log.d(TAG, "broadcast binder");
 
-                // Bundle.putBinder is public API (API 18+); Intent.putExtra(String, IBinder)
-                // is hidden — use putExtras(bundle) to carry the raw binder instead.
                 Bundle rawBinder = new Bundle();
                 rawBinder.putBinder("binder", binder);
                 Intent intent = new Intent(ACTION_BINDER_RECEIVED)
@@ -281,7 +224,7 @@ public class ShizukuProvider extends ContentProvider {
     }
 
     private boolean handleGetBinder(@NonNull Bundle reply) {
-        // Other processes in the same app can read the provider without permission
+
         IBinder binder = Shizuku.getBinder();
         if (binder == null || !binder.pingBinder())
             return false;
@@ -294,7 +237,6 @@ public class ShizukuProvider extends ContentProvider {
         return true;
     }
 
-    // no other provider methods
     @Nullable
     @Override
     public final Cursor query(@NonNull Uri uri, @Nullable String[] projection, @Nullable String selection, @Nullable String[] selectionArgs, @Nullable String sortOrder) {
