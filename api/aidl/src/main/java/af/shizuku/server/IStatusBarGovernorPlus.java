@@ -1,79 +1,55 @@
-/*
- * This file is auto-generated.  DO NOT MODIFY.
- * Using: aidl -p/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/framework.aidl -o/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/out_aidl -I/storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl /storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl/af/shizuku/server/IStatusBarGovernorPlus.aidl
- *
- * DO NOT CHECK THIS FILE INTO A CODE TREE (e.g. git, etc..).
- * ALWAYS GENERATE THIS FILE FROM UPDATED AIDL COMPILER
- * AS A BUILD INTERMEDIATE ONLY. THIS IS NOT SOURCE CODE.
- */
 package af.shizuku.server;
 public interface IStatusBarGovernorPlus extends android.os.IInterface
 {
-  /** Default implementation for IStatusBarGovernorPlus. */
+
   public static class Default implements af.shizuku.server.IStatusBarGovernorPlus
   {
-    /** Disable the system notification shade from expanding on swipe-down. */
+
     @Override public boolean disableExpansion() throws android.os.RemoteException
     {
       return false;
     }
-    /** Re-enable the system notification shade expansion. */
+
     @Override public boolean enableExpansion() throws android.os.RemoteException
     {
       return false;
     }
-    /**
-     * Programmatically click a Quick Settings tile by component name.
-     * Works because shell UID passes StatusBarManagerService's enforceStatusBarOrShell check.
-     * Samsung One UI tile names: "internet", "bt", "airplane", "dnd", "flashlight", "rotation", "nfc"
-     */
+
     @Override public boolean clickTile(java.lang.String component) throws android.os.RemoteException
     {
       return false;
     }
-    /** Returns the current sysui_qs_tiles secure setting value (comma-separated tile list). */
+
     @Override public java.lang.String getCurrentTiles() throws android.os.RemoteException
     {
       return null;
     }
-    /** Overwrite the QS tile list. Comma-separated tile names. */
+
     @Override public boolean setTiles(java.lang.String tileList) throws android.os.RemoteException
     {
       return false;
     }
-    /** Collapse the shade (no-op if it's our shade doing the managing, but useful for cleanup). */
+
     @Override public boolean collapse() throws android.os.RemoteException
     {
       return false;
     }
-    /** Expand the settings panel (Quick Settings) — used for delegating to system for unsupported tiles. */
+
     @Override public boolean expandSettings() throws android.os.RemoteException
     {
       return false;
     }
-    /**
-     * Add a tile to the Quick Settings panel (appended after existing tiles).
-     * Spec format: system tiles use short names ("wifi", "bt", "airplane", "dnd", "flashlight",
-     * "rotation", "nfc", "internet"); custom tiles use "custom(com.pkg/.TileService)".
-     * No-op if the tile is already present.
-     */
+
     @Override public boolean addTile(java.lang.String tileSpec) throws android.os.RemoteException
     {
       return false;
     }
-    /**
-     * Remove a tile from the Quick Settings panel.
-     * No-op if the tile is not present.
-     */
+
     @Override public boolean removeTile(java.lang.String tileSpec) throws android.os.RemoteException
     {
       return false;
     }
-    /**
-     * Move an existing tile to a specific zero-based position in the QS panel.
-     * If the tile isn't present it is inserted at that position.
-     * Clamps to valid range automatically.
-     */
+
     @Override public boolean moveTileToPosition(java.lang.String tileSpec, int position) throws android.os.RemoteException
     {
       return false;
@@ -83,19 +59,16 @@ public interface IStatusBarGovernorPlus extends android.os.IInterface
       return null;
     }
   }
-  /** Local-side IPC implementation stub class. */
+
   public static abstract class Stub extends android.os.Binder implements af.shizuku.server.IStatusBarGovernorPlus
   {
-    /** Construct the stub and attach it to the interface. */
+
     @SuppressWarnings("this-escape")
     public Stub()
     {
       this.attachInterface(this, DESCRIPTOR);
     }
-    /**
-     * Cast an IBinder object into an af.shizuku.server.IStatusBarGovernorPlus interface,
-     * generating a proxy if needed.
-     */
+
     public static af.shizuku.server.IStatusBarGovernorPlus asInterface(android.os.IBinder obj)
     {
       if ((obj==null)) {
@@ -227,7 +200,7 @@ public interface IStatusBarGovernorPlus extends android.os.IInterface
       {
         return DESCRIPTOR;
       }
-      /** Disable the system notification shade from expanding on swipe-down. */
+
       @Override public boolean disableExpansion() throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -245,7 +218,7 @@ public interface IStatusBarGovernorPlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Re-enable the system notification shade expansion. */
+
       @Override public boolean enableExpansion() throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -263,11 +236,7 @@ public interface IStatusBarGovernorPlus extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Programmatically click a Quick Settings tile by component name.
-       * Works because shell UID passes StatusBarManagerService's enforceStatusBarOrShell check.
-       * Samsung One UI tile names: "internet", "bt", "airplane", "dnd", "flashlight", "rotation", "nfc"
-       */
+
       @Override public boolean clickTile(java.lang.String component) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -286,7 +255,7 @@ public interface IStatusBarGovernorPlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Returns the current sysui_qs_tiles secure setting value (comma-separated tile list). */
+
       @Override public java.lang.String getCurrentTiles() throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -304,7 +273,7 @@ public interface IStatusBarGovernorPlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Overwrite the QS tile list. Comma-separated tile names. */
+
       @Override public boolean setTiles(java.lang.String tileList) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -323,7 +292,7 @@ public interface IStatusBarGovernorPlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Collapse the shade (no-op if it's our shade doing the managing, but useful for cleanup). */
+
       @Override public boolean collapse() throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -341,7 +310,7 @@ public interface IStatusBarGovernorPlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Expand the settings panel (Quick Settings) — used for delegating to system for unsupported tiles. */
+
       @Override public boolean expandSettings() throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -359,12 +328,7 @@ public interface IStatusBarGovernorPlus extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Add a tile to the Quick Settings panel (appended after existing tiles).
-       * Spec format: system tiles use short names ("wifi", "bt", "airplane", "dnd", "flashlight",
-       * "rotation", "nfc", "internet"); custom tiles use "custom(com.pkg/.TileService)".
-       * No-op if the tile is already present.
-       */
+
       @Override public boolean addTile(java.lang.String tileSpec) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -383,10 +347,7 @@ public interface IStatusBarGovernorPlus extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Remove a tile from the Quick Settings panel.
-       * No-op if the tile is not present.
-       */
+
       @Override public boolean removeTile(java.lang.String tileSpec) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -405,11 +366,7 @@ public interface IStatusBarGovernorPlus extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Move an existing tile to a specific zero-based position in the QS panel.
-       * If the tile isn't present it is inserted at that position.
-       * Clamps to valid range automatically.
-       */
+
       @Override public boolean moveTileToPosition(java.lang.String tileSpec, int position) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -441,42 +398,26 @@ public interface IStatusBarGovernorPlus extends android.os.IInterface
     static final int TRANSACTION_removeTile = (android.os.IBinder.FIRST_CALL_TRANSACTION + 8);
     static final int TRANSACTION_moveTileToPosition = (android.os.IBinder.FIRST_CALL_TRANSACTION + 9);
   }
-  /** @hide */
+
   public static final java.lang.String DESCRIPTOR = "af.shizuku.server.IStatusBarGovernorPlus";
-  /** Disable the system notification shade from expanding on swipe-down. */
+
   public boolean disableExpansion() throws android.os.RemoteException;
-  /** Re-enable the system notification shade expansion. */
+
   public boolean enableExpansion() throws android.os.RemoteException;
-  /**
-   * Programmatically click a Quick Settings tile by component name.
-   * Works because shell UID passes StatusBarManagerService's enforceStatusBarOrShell check.
-   * Samsung One UI tile names: "internet", "bt", "airplane", "dnd", "flashlight", "rotation", "nfc"
-   */
+
   public boolean clickTile(java.lang.String component) throws android.os.RemoteException;
-  /** Returns the current sysui_qs_tiles secure setting value (comma-separated tile list). */
+
   public java.lang.String getCurrentTiles() throws android.os.RemoteException;
-  /** Overwrite the QS tile list. Comma-separated tile names. */
+
   public boolean setTiles(java.lang.String tileList) throws android.os.RemoteException;
-  /** Collapse the shade (no-op if it's our shade doing the managing, but useful for cleanup). */
+
   public boolean collapse() throws android.os.RemoteException;
-  /** Expand the settings panel (Quick Settings) — used for delegating to system for unsupported tiles. */
+
   public boolean expandSettings() throws android.os.RemoteException;
-  /**
-   * Add a tile to the Quick Settings panel (appended after existing tiles).
-   * Spec format: system tiles use short names ("wifi", "bt", "airplane", "dnd", "flashlight",
-   * "rotation", "nfc", "internet"); custom tiles use "custom(com.pkg/.TileService)".
-   * No-op if the tile is already present.
-   */
+
   public boolean addTile(java.lang.String tileSpec) throws android.os.RemoteException;
-  /**
-   * Remove a tile from the Quick Settings panel.
-   * No-op if the tile is not present.
-   */
+
   public boolean removeTile(java.lang.String tileSpec) throws android.os.RemoteException;
-  /**
-   * Move an existing tile to a specific zero-based position in the QS panel.
-   * If the tile isn't present it is inserted at that position.
-   * Clamps to valid range automatically.
-   */
+
   public boolean moveTileToPosition(java.lang.String tileSpec, int position) throws android.os.RemoteException;
 }
