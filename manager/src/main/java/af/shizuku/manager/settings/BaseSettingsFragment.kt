@@ -53,9 +53,6 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
     protected var batteryOptimizationContinuation: CancellableContinuation<Boolean>? = null
     private val activeDialogs = mutableListOf<android.app.Dialog>()
 
-    // Drawables captured from preference XML before any icon styling is applied. Re-applying
-    // from originals (not from already-styled drawables) avoids stacked tints when the user
-    // changes icon style while staying on the settings page.
     private val originalIcons = HashMap<String, android.graphics.drawable.Drawable?>()
 
     override fun onCreatePreferences(
@@ -75,23 +72,22 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         buildPreferences(savedInstanceState, rootKey)
     }
 
-    // Original (pre-edit) titles of rows the layout editor can touch, for the editor's hint text.
     private var layoutOriginalTitles: Map<String, CharSequence?> = emptyMap()
 
     private fun buildPreferences(
         savedInstanceState: Bundle?,
         rootKey: String?,
     ) {
-        // Lets the list animate rows being dragged instead of redrawing everything.
+
         if (ShizukuSettings.isSettingsLayoutEditorEnabled()) {
             preferenceManager.preferenceComparisonCallback = PreferenceManager.SimplePreferenceComparisonCallback()
         }
         onCreateSettingsPreferences(savedInstanceState, rootKey)
 
         preferenceScreen?.let {
-            // Layout edits go in before icons are captured, so a re-icon is styled like any other.
+
             if (ShizukuSettings.isSettingsLayoutEditorEnabled()) {
-                // A bad saved or imported layout must never keep the page from opening.
+
                 layoutOriginalTitles =
                     try {
                         SettingsLayoutEditor.apply(
@@ -118,7 +114,6 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         }
     }
 
-    /** True while the user is editing the settings layout in place. */
     var layoutEditing: Boolean = false
         private set
 
@@ -136,7 +131,6 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
     private var pageBgColor: Int = 0
     private var backdropAnimator: android.animation.ValueAnimator? = null
 
-    /** Tints the page background toward the primary colour while editing so edit mode is obvious. */
     private fun applyEditBackdrop(animate: Boolean) {
         val rv = listView ?: return
         val ctx = rv.context
@@ -169,7 +163,6 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
             }
     }
 
-    /** Rebuilds this page from its XML plus the saved layout, keeping the scroll position. */
     fun rebuildPreferences() {
         val rv = listView
         val state = rv?.layoutManager?.onSaveInstanceState()
@@ -197,11 +190,6 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         }
     }
 
-    /**
-     * Re-applies the current icon style to all preferences from their original (unstyled)
-     * drawables. Safe to call any number of times — always starts from the original, so
-     * repeated calls don't stack tints or wrap LayerDrawables in more LayerDrawables.
-     */
     fun refreshIconStyles() {
         val screen = preferenceScreen ?: return
         val ctx = context ?: return
@@ -243,8 +231,7 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                     originalIcons[key] = copy
                     copy
                 } ?: continue
-            // A fresh copy each time: mutate() on the cached original returns that same object, so
-            // tinting it also changed the copy the previous styled icon still held.
+
             val fresh = original.constantState?.newDrawable(ctx.resources)?.mutate() ?: original.mutate()
             pref.icon = IconStyleHelper.stylize(ctx, fresh, style, colorMode, pref.key)
             count++
@@ -258,23 +245,11 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         )
     }
 
-    /**
-     * `android:summary="%s"` on a ListPreference (used throughout the settings XML to show the
-     * selected entry's label as the summary) logs "Setting a summary with a String formatting
-     * marker is no longer supported" on every bind - AndroidX deprecated the format-string
-     * summary in favor of ListPreference.SimpleSummaryProvider, which renders identically.
-     * Walking the tree here fixes every occurrence at once instead of touching each preference's
-     * binding code individually.
-     */
     private fun fixDeprecatedListPreferenceSummaries(group: androidx.preference.PreferenceGroup) {
         for (i in 0 until group.preferenceCount) {
             when (val pref = group.getPreference(i)) {
                 is androidx.preference.ListPreference -> {
-                    // Guard: some rikka SimpleMenuPreference instances with useSimpleSummaryProvider
-                    // already have SimpleSummaryProvider installed by the time we reach here. Their
-                    // getSummary() can return "%s" in edge cases (e.g. value doesn't match any entry),
-                    // which would trick this check into calling setSummaryProvider() a second time —
-                    // throwing "Preference already has a SummaryProvider set." (#529 crash).
+
                     if (pref.summary == "%s" && pref.summaryProvider == null) {
                         pref.summaryProvider =
                             androidx.preference.ListPreference.SimpleSummaryProvider
@@ -303,8 +278,7 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
     )
 
     override fun onPreferenceTreeClick(preference: androidx.preference.Preference): Boolean {
-        // Switches play their own toggle-on/off haptic (GrayableIconSwitchPreference); a generic
-        // tap on top made every toggle a muddy double buzz.
+
         if (preference !is androidx.preference.TwoStatePreference) HapticUtils.tap(requireView())
         return super.onPreferenceTreeClick(preference)
     }
@@ -338,11 +312,10 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         val highlightKey = arguments?.getString("highlight_key")
         if (!highlightKey.isNullOrEmpty()) {
             listView?.post {
-                // Auto-expand the parent CollapsiblePreferenceCategory if it's collapsed so the
-                // target preference is actually visible in the adapter before we try to scroll.
+
                 val targetPref = findPreference<androidx.preference.Preference>(highlightKey)
                 (targetPref?.parent as? CollapsiblePreferenceCategory)?.expand()
-                // A link to a whole group (category_app_interactions etc.) opens that group too.
+
                 (targetPref as? CollapsiblePreferenceCategory)?.expand()
 
                 val adapter = listView?.adapter
@@ -362,9 +335,7 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                             val holder = listView?.findViewHolderForAdapterPosition(position)
                             holder?.itemView?.let { itemView ->
                                 val defaultBg = itemView.background
-                                // A wash of the primary colour rather than its container: the row's
-                                // text keeps its own colour, and a container can be light in a dark
-                                // theme (high-contrast schemes), which left white text on it (#687).
+
                                 val tint =
                                     com.google.android.material.color.MaterialColors
                                         .getColor(itemView, androidx.appcompat.R.attr.colorPrimary)
@@ -430,17 +401,12 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         super.onViewStateRestored(savedInstanceState)
         val savedScroll = savedInstanceState?.getParcelable<Parcelable>(KEY_RV_SCROLL_STATE) ?: return
         listView?.layoutManager?.onRestoreInstanceState(savedScroll)
-        // Also post to ensure that once adapter population and header padding completes,
-        // the list doesn't get pushed back to position 0.
+
         listView?.post {
             listView?.layoutManager?.onRestoreInstanceState(savedScroll)
         }
     }
 
-    /**
-     * Confirms an action with an M3 snackbar on this page; falls back to a toast if the page is
-     * gone by the time an async result arrives (or isn't showing).
-     */
     protected fun notifyUser(
         message: CharSequence?,
         long: Boolean = false,
@@ -467,9 +433,6 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         long: Boolean = false,
     ) = notifyUser(context?.getString(message), long)
 
-    /**
-     * Helper to show a dialog and track it for proper dismissal.
-     */
     protected fun showDialog(builder: MaterialAlertDialogBuilder) {
         val dialog = builder.show()
         activeDialogs.add(dialog)
@@ -485,8 +448,6 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         val context = recyclerView.context
         val cardMarginPx = context.resources.getDimensionPixelSize(R.dimen.margin_horizontal)
 
-        // Fix: Disable LayoutTransition to prevent IllegalArgumentException
-        // "Providing a LayoutTransition into RecyclerView is not supported"
         recyclerView.layoutTransition = null
         recyclerView.itemAnimator =
             androidx.recyclerview.widget.DefaultItemAnimator().apply {
@@ -687,7 +648,7 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                 position: Int,
             ) {
                 adapter.onBindViewHolder(holder, position)
-                // Ensure no preference titles or summaries cut off with ellipses or truncate
+
                 holder.itemView.findViewById<android.widget.TextView>(android.R.id.title)?.let { tv ->
                     tv.isSingleLine = false
                     tv.maxLines = 4
@@ -700,12 +661,11 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                 }
                 val pref = (adapter as? androidx.preference.PreferenceGroupAdapter)?.getItem(position)
                 if (pref != null && pref !is PlusFeaturePreference) {
-                    // No tooltip: the row's title and summary are already visible (M3 keeps
-                    // tooltips for unlabelled controls) and TalkBack read them twice.
+
                     val hasHelp =
                         af.shizuku.manager.knowledgebase.KnowledgebaseRegistry
                             .topicForPrefKey(pref.key) != null
-                    // Long-press opens help: name the action so TalkBack announces it.
+
                     androidx.core.view.ViewCompat.replaceAccessibilityAction(
                         holder.itemView,
                         androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_LONG_CLICK,
@@ -755,7 +715,7 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         @androidx.annotation.DrawableRes fallback: Int = 0,
     ): Drawable? {
         if (!needsRestart(setting)) {
-            // Never return null for a setting with a static icon: assigning null wipes it.
+
             return if (fallback != 0) {
                 tint(
                     androidx.core.content.ContextCompat
@@ -778,11 +738,6 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         return icon
     }
 
-    /**
-     * Confirms closing the live ADB TCP port, then closes it. [onClosing] fires while the port is
-     * being closed (so the UI can show progress), [onFinished] always fires afterwards, and
-     * [applyChange] only runs when the port actually closed.
-     */
     protected fun promptStopTcp(
         onClosing: () -> Unit,
         onFinished: () -> Unit,
@@ -885,12 +840,6 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         onResult(false)
     }
 
-    /**
-     * M3E segmented list: every row is its own segment separated by a small gap instead of one
-     * big card with hairline dividers. Outer corners of a category use the ExtraLarge token,
-     * inner corners are tight, and a pressed row morphs toward a rounder shape. Each row's outline
-     * is clipped to its current shape so the ripple follows the morph.
-     */
     protected class SettingsItemDecoration(
         context: Context,
     ) : af.shizuku.manager.widget.M3ECardItemDecoration(context) {
@@ -912,7 +861,6 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         private val innerRadius = if (!ShizukuSettings.isRoundedEdgesEnabled()) 0f else minOf(context.resources.getDimension(R.dimen.settings_inner_radius), effectiveCornerRadius)
         private val pressedRadius = if (!ShizukuSettings.isRoundedEdgesEnabled()) 0f else maxOf(context.resources.getDimension(R.dimen.settings_pressed_radius), effectiveCornerRadius)
 
-        // Status banner (pos 0) gets a tinted card so it reads as "status" not "navigation".
         private val statusPaint =
             Paint(Paint.ANTI_ALIAS_FLAG).also {
                 val tv = android.util.TypedValue()
@@ -958,7 +906,7 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
             if (pos == 0) {
                 outRect.top = 0
             } else if (followsSectionLabel(parent, pos)) {
-                // Keep a section's cards tight under its label.
+
                 outRect.top = (4 * density).toInt()
             } else if (isHeader(view) || !shouldDecorate(view) || startsGroup(parent, pos)) {
                 outRect.top = context.resources.getDimensionPixelSize(R.dimen.settings_section_top_offset)
@@ -980,9 +928,6 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                 val pos = parent.getChildAdapterPosition(child)
                 if (pos == RecyclerView.NO_POSITION) continue
 
-                // A group starts at its header - or, for headerless groups (e.g. the first rows of
-                // Feature Hub), at the first visible row after nothing/a non-card view. Hidden (GONE)
-                // rows such as the diagnostics dashboard don't count as neighbours either way.
                 val first = isHeader(child) || startsGroup(parent, pos)
                 val last = endsGroup(parent, adapter.itemCount, pos)
                 val top = if (first) effectiveCornerRadius else innerRadius
@@ -990,10 +935,7 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
 
                 val target = if (child.isPressed) 1f else 0f
                 val current = progress[child] ?: 0f
-                // Eased toward target (not a fixed linear step) so the morph decelerates into
-                // place - reads as a soft, springy squish rather than a mechanical sweep, matching
-                // the M3 Expressive motion language used elsewhere (overshoot on card entrance,
-                // decelerate on the live drag reflow).
+
                 val next =
                     when {
                         current == target -> target
@@ -1030,11 +972,10 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
                     floatArrayOf(radii[0], radii[0], radii[1], radii[1], radii[2], radii[2], radii[3], radii[3]),
                     android.graphics.Path.Direction.CW,
                 )
-                // Position 0 is the status banner — draw it with the secondary container
-                // color so it reads as "live status" rather than a plain navigation card.
+
                 c.drawPath(path, if (pos == 0 && !isHeader(child)) statusPaint else cardPaint)
                 borderPaint?.let { border ->
-                    // Inset by half the stroke so it sits inside the card, on the same shape.
+
                     val h = border.strokeWidth / 2f
                     rect.inset(h, h)
                     path.rewind()
@@ -1081,7 +1022,6 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
             return false
         }
 
-        /** True when no visible card row sits directly above [pos] (unknown/off-screen => mid-group). */
         private fun startsGroup(
             parent: RecyclerView,
             pos: Int,
@@ -1098,7 +1038,6 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
             return true
         }
 
-        /** True when the next visible row is a header/non-card view, or there is none. */
         private fun endsGroup(
             parent: RecyclerView,
             itemCount: Int,
@@ -1117,10 +1056,9 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
         }
 
         private companion object {
-            /** Fraction of the remaining distance to target closed per frame - exponential ease. */
+
             const val EASE_FACTOR = 0.3f
 
-            /** Below this remaining distance, snap to target instead of asymptotically crawling. */
             const val SNAP_EPSILON = 0.01f
         }
     }
@@ -1157,12 +1095,6 @@ abstract class BaseSettingsFragment : PreferenceFragmentCompat() {
     }
 }
 
-/**
- * Safe setter for Preference summary that prevents AndroidX's
- * `IllegalStateException: Preference already has a SummaryProvider set.` (#587).
- * When dynamic code overrides a preference's summary, any pre-existing SummaryProvider
- * (from XML `app:useSimpleSummaryProvider="true"` or programmatic setup) is cleared first.
- */
 fun Preference.setCustomSummary(text: CharSequence?) {
     if (this.summaryProvider != null) {
         this.summaryProvider = null
