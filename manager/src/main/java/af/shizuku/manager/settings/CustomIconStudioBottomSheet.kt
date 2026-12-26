@@ -122,7 +122,7 @@ class CustomIconStudioBottomSheet : BottomSheetDialogFragment() {
 
     override fun onStart() {
         super.onStart()
-        // The studio is a full editor; open it expanded instead of half-collapsed.
+
         (dialog as? BottomSheetDialog)?.behavior?.apply {
             skipCollapsed = true
             state = BottomSheetBehavior.STATE_EXPANDED
@@ -176,7 +176,7 @@ class CustomIconStudioBottomSheet : BottomSheetDialogFragment() {
                         .setLongLabel(finalName)
                         .setIntent(intent)
                         .build()
-                // An already-pinned shortcut with this id is updated in place, not duplicated.
+
                 ShortcutManagerCompat.updateShortcuts(context, listOf(info))
                 ShortcutManagerCompat.requestPinShortcut(context, info, null)
                 Toast.makeText(context, R.string.custom_icon_studio_pinned_success, Toast.LENGTH_SHORT).show()
@@ -204,7 +204,7 @@ class CustomIconStudioBottomSheet : BottomSheetDialogFragment() {
         val fileName = "${safeName}_icon.png"
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                // Scoped storage: MediaStore is the supported way to write into Downloads.
+
                 val resolver = context.contentResolver
                 val values =
                     android.content.ContentValues().apply {
@@ -230,8 +230,7 @@ class CustomIconStudioBottomSheet : BottomSheetDialogFragment() {
                 }
                 Toast.makeText(context, R.string.custom_icon_studio_saved_success, Toast.LENGTH_LONG).show()
             } else {
-                // No storage permission on older releases: keep it in the app's own external
-                // folder (visible over USB / in file managers under Android/data).
+
                 val dir = context.getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: throw java.io.IOException("no external files dir")
                 val file = File(dir, fileName)
                 FileOutputStream(file).use { out ->
@@ -319,7 +318,7 @@ private fun StudioContent(
             if (image == null && state.source == Source.IMAGE) update { copy(source = Source.PRESET) }
         }
     }
-    // Remember the last design (debounced so slider drags don't hammer SharedPreferences).
+
     LaunchedEffect(state) {
         delay(400)
         IconStudioRenderer.save(prefs, state)
@@ -339,8 +338,7 @@ private fun StudioContent(
     val thumbnails by produceState<Map<Glyph, Bitmap>>(emptyMap()) {
         value = withContext(Dispatchers.Default) { Glyph.entries.associateWith { IconStudioRenderer.glyphBitmap(context, it, 128) } }
     }
-    // Render off the main thread; a new state cancels the stale render. The previous bitmap stays
-    // on screen meanwhile, so dragging a slider never flashes a spinner.
+
     var rendered by remember { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(state, palette, presetBitmap, image) {
         val bmp =
@@ -496,7 +494,7 @@ private fun PreviewCard(
                 }
             }
             Spacer(Modifier.height(18.dp))
-            // A home-screen row so the icon is judged at real size, next to neighbours.
+
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
@@ -523,7 +521,7 @@ private fun PreviewCard(
                 }
             }
         }
-        // Wallpaper tone toggle
+
         Row(
             modifier =
                 Modifier
@@ -564,7 +562,7 @@ private fun NameField(
     )
     Spacer(Modifier.height(8.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Brand names: intentionally not translated.
+
         listOf("Shizukaa", "Shizuku", "S+").forEach { s ->
             SuggestionChip(onClick = { onChange(s) }, label = { Text(s) })
         }
@@ -818,7 +816,7 @@ private fun AdjustPage(
         update { copy(glyphScale = it) }
     }
     LabeledSlider(R.string.custom_icon_studio_rotation, state.rotation, -180f..180f, "${state.rotation.toInt()}°") {
-        // Snap to upright so "back to 0" is easy to hit with a finger.
+
         update { copy(rotation = if (kotlin.math.abs(it) < 4f) 0f else it) }
     }
     LabeledSlider(R.string.custom_icon_studio_nudge_x, state.offsetX, -25f..25f, "${state.offsetX.toInt()}") {
@@ -839,8 +837,6 @@ private fun AdjustPage(
         AppSwitch(checked = state.shadow, onCheckedChange = { v -> update { copy(shadow = v) } })
     }
 }
-
-// ----- Building blocks -----
 
 @Composable
 private fun SectionLabel(res: Int) {
@@ -896,7 +892,7 @@ private fun ColorDot(
                     if (color != null) {
                         Modifier.background(Color(color))
                     } else {
-                        // "No background": checkerboard-ish diagonal so it reads as transparent.
+
                         Modifier.background(
                             Brush.linearGradient(
                                 0f to Color.LightGray,
@@ -972,7 +968,6 @@ private fun LabeledSlider(
     Slider(value = value.coerceIn(range), onValueChange = onChange, valueRange = range)
 }
 
-/** The shared M3E connected button group (it already ticks the haptic on change). */
 @Composable
 private fun Segmented(
     options: List<Int>,
