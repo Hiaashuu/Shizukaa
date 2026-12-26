@@ -37,7 +37,6 @@
             android:duplicateParentState="true"
             android:text="@string/home_learn_more_description" />
 
-        <!-- Shown only when Sentry quota is reached -->
         <LinearLayout
             android:id="@+id/sentry_offline_section"
             android:layout_width="match_parent"
