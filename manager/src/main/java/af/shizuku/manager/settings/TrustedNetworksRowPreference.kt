@@ -8,10 +8,6 @@ import android.content.SharedPreferences
 import android.util.AttributeSet
 import androidx.preference.Preference
 
-/**
- * The App connection firewall's trusted networks as a settings row: shows the names, and opens
- * [TrustedNetworksSheet] to pick them instead of typing a comma-separated list.
- */
 class TrustedNetworksRowPreference
     @JvmOverloads
     constructor(
