@@ -60,10 +60,6 @@ import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentManager
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 
-/**
- * Bottom sheet allowing users to customize and reorder navigation bar destinations (2 to 5 items),
- * with real-time live preview, position swap controls, and quick presets (e.g. Home in the Center).
- */
 class NavCustomizerSheet : BottomSheetDialogFragment() {
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -166,7 +162,6 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                 subtitle = stringResource(R.string.nav_customizer_subtitle),
             )
 
-            // Preset Chips Row
             Row(
                 modifier =
                     Modifier
@@ -205,7 +200,6 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
             Spacer(Modifier.height(8.dp))
             SheetSectionLabel(stringResource(R.string.settings_floating_nav_style_title))
 
-            // Bar Style Chips Row
             Row(
                 modifier =
                     Modifier
@@ -238,12 +232,10 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
 
             Spacer(Modifier.height(8.dp))
 
-            // Live Preview Card
             LiveBarPreview(keys = activeKeys.toList(), style = currentStyle)
 
             Spacer(Modifier.height(12.dp))
 
-            // Active Tabs Section
             SheetSectionLabel(stringResource(R.string.nav_customizer_active_tabs, activeKeys.size))
 
             Column(
@@ -268,7 +260,7 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                         canMoveDown = index < activeKeys.size - 1,
                         onMoveUp = { moveUp(index) },
                         onMoveDown = { moveDown(index) },
-                        // While dragging, rows swap locally; the bar is rebuilt once on release.
+
                         onDragMoveUp = { moveUp(index, save = false) },
                         onDragMoveDown = { moveDown(index, save = false) },
                         onDragEnd = { persist() },
@@ -277,7 +269,6 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                 }
             }
 
-            // Available Tabs Section
             if (availableTabs.isNotEmpty()) {
                 Spacer(Modifier.height(12.dp))
                 SheetSectionLabel(stringResource(R.string.nav_customizer_available_tabs))
@@ -477,7 +468,7 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
     ) {
         val view = LocalView.current
         var accumulatedDragY by remember { mutableFloatStateOf(0f) }
-        // The drag block is keyed on the tab, so it must read the live index and callbacks.
+
         val liveIndex by rememberUpdatedState(index)
         val liveTotal by rememberUpdatedState(totalCount)
         val liveMoveUp by rememberUpdatedState(onDragMoveUp)
@@ -506,7 +497,7 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                // Drag handle for smooth vertical drag-to-reorder
+
                 Box(
                     modifier =
                         Modifier
@@ -551,7 +542,6 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                     )
                 }
 
-                // Index or Center badge
                 Box(
                     modifier =
                         Modifier
@@ -576,7 +566,6 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                     )
                 }
 
-                // Tab Icon container
                 Box(
                     modifier =
                         Modifier
@@ -593,7 +582,6 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                     )
                 }
 
-                // Title & Description
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -627,7 +615,6 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                     )
                 }
 
-                // Move Up
                 IconButton(
                     onClick = onMoveUp,
                     enabled = canMoveUp,
@@ -641,7 +628,6 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                     )
                 }
 
-                // Move Down
                 IconButton(
                     onClick = onMoveDown,
                     enabled = canMoveDown,
@@ -655,7 +641,6 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                     )
                 }
 
-                // Remove Tab
                 IconButton(
                     onClick = onRemove,
                     enabled = canRemove,
@@ -691,7 +676,7 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                // Tab Icon container
+
                 Box(
                     modifier =
                         Modifier
@@ -708,7 +693,6 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                     )
                 }
 
-                // Title & Description
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(tab.titleRes),
@@ -725,7 +709,6 @@ class NavCustomizerSheet : BottomSheetDialogFragment() {
                     )
                 }
 
-                // Add button
                 IconButton(
                     onClick = onAdd,
                     enabled = canAdd,
