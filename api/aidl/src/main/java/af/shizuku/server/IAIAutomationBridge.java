@@ -1,15 +1,7 @@
-/*
- * This file is auto-generated.  DO NOT MODIFY.
- * Using: aidl -p/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/framework.aidl -o/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/out_aidl -I/storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl /storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl/af/shizuku/server/IAIAutomationBridge.aidl
- *
- * DO NOT CHECK THIS FILE INTO A CODE TREE (e.g. git, etc..).
- * ALWAYS GENERATE THIS FILE FROM UPDATED AIDL COMPILER
- * AS A BUILD INTERMEDIATE ONLY. THIS IS NOT SOURCE CODE.
- */
 package af.shizuku.server;
 public interface IAIAutomationBridge extends android.os.IInterface
 {
-  /** Default implementation for IAIAutomationBridge. */
+
   public static class Default implements af.shizuku.server.IAIAutomationBridge
   {
     @Override public java.lang.String getWindowHierarchy() throws android.os.RemoteException
@@ -41,19 +33,16 @@ public interface IAIAutomationBridge extends android.os.IInterface
       return null;
     }
   }
-  /** Local-side IPC implementation stub class. */
+
   public static abstract class Stub extends android.os.Binder implements af.shizuku.server.IAIAutomationBridge
   {
-    /** Construct the stub and attach it to the interface. */
+
     @SuppressWarnings("this-escape")
     public Stub()
     {
       this.attachInterface(this, DESCRIPTOR);
     }
-    /**
-     * Cast an IBinder object into an af.shizuku.server.IAIAutomationBridge interface,
-     * generating a proxy if needed.
-     */
+
     public static af.shizuku.server.IAIAutomationBridge asInterface(android.os.IBinder obj)
     {
       if ((obj==null)) {
@@ -288,7 +277,7 @@ public interface IAIAutomationBridge extends android.os.IInterface
     static final int TRANSACTION_getPixelColor = (android.os.IBinder.FIRST_CALL_TRANSACTION + 4);
     static final int TRANSACTION_captureLayer = (android.os.IBinder.FIRST_CALL_TRANSACTION + 5);
   }
-  /** @hide */
+
   public static final java.lang.String DESCRIPTOR = "af.shizuku.server.IAIAutomationBridge";
   public java.lang.String getWindowHierarchy() throws android.os.RemoteException;
   public boolean simulateTouch(float x, float y) throws android.os.RemoteException;
@@ -296,7 +285,7 @@ public interface IAIAutomationBridge extends android.os.IInterface
   public boolean simulateText(java.lang.String text) throws android.os.RemoteException;
   public int getPixelColor(int x, int y) throws android.os.RemoteException;
   public android.graphics.Bitmap captureLayer(int layerId) throws android.os.RemoteException;
-  /** @hide */
+
   static class _Parcel {
     static private <T> T readTypedObject(
         android.os.Parcel parcel,
