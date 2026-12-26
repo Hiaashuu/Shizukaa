@@ -58,8 +58,7 @@ class ShizukuTileService : TileService() {
                 else -> Tile.STATE_INACTIVE
             }
         tile.label = getString(R.string.app_name)
-        // subtitle shows in Samsung OneUI 8.5 wide tile text area and standard Android tile secondary text
-        // (API 29+; older releases have no setSubtitle, SHIZUKUPLUS-AQ).
+
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
             tile.subtitle =
                 when (state) {
@@ -113,7 +112,7 @@ class ShizukuTileService : TileService() {
     internal fun startShizuku() {
         watchdog?.cancel()
         val hasWriteSecure = checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        // Root execution and port probes are blocking I/O — run off the main thread
+
         CoroutineScope(Dispatchers.IO).launch {
             if (Shell.isAppGrantedRoot() == true || EnvironmentUtils.isRooted()) {
                 withContext(Dispatchers.Main) {
@@ -164,7 +163,7 @@ class ShizukuTileService : TileService() {
 
     internal fun stopShizuku() {
         watchdog?.cancel()
-        // A deliberate stop: Watchdog and reconnect leave it stopped.
+
         af.shizuku.manager.utils.UserStopFlag
             .mark()
         ShizukuStateMachine.set(ShizukuStateMachine.State.STOPPING)
@@ -232,26 +231,11 @@ class ShizukuTileService : TileService() {
     }
 
     companion object {
-        // Process-wide and touched only on the main thread. A new start or a stop cancels it, so a
-        // watchdog left over from an earlier attempt can never settle a later one.
+
         private var watchdog: Job? = null
 
-        // Covers the gap between enqueue() and the worker starting, during which nothing counts
-        // as in flight yet.
         private const val WATCHDOG_GRACE_MS = 25_000L
 
-        /**
-         * Keeps the tile from staying frozen on STARTING when nothing will ever settle it — the
-         * worker is held back by its Wi-Fi constraint, or enqueue() was skipped. Every start that
-         * is actually running settles the state itself (RUNNING via the binder listener, STOPPED
-         * from its failure paths) and counts as in flight in [AdbAuthWait.starts] until it has: a
-         * start worker for its whole run, an interactive start through its binder wait, any
-         * AdbStarter call or authorisation wait. Supervision follows those as events, so a start
-         * that begins and ends at any moment restarts the grace; only [WATCHDOG_GRACE_MS] after
-         * the last of them ends, still STARTING, does it settle the state from what the server
-         * reports. That decision and the transition are one step against a start beginning:
-         * a start that begins after the grace ran out either stops the settling or comes after it.
-         */
         internal fun superviseStart() {
             watchdog?.cancel()
             watchdog =
@@ -259,7 +243,7 @@ class ShizukuTileService : TileService() {
                     val starting = ShizukuStateMachine.asFlow().map { it == ShizukuStateMachine.State.STARTING }
                     AdbAuthWait.starts.settleWhenStalled(starting, WATCHDOG_GRACE_MS) {
                         if (ShizukuStateMachine.get() != ShizukuStateMachine.State.STARTING) return@settleWhenStalled
-                        // State listeners (the tile's included) pick up the transition.
+
                         if (runCatching { Shizuku.pingBinder() }.getOrDefault(false)) {
                             ShizukuStateMachine.update()
                         } else {
