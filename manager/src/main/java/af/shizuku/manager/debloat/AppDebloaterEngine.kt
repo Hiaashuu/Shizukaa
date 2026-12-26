@@ -109,7 +109,6 @@ object AppDebloaterEngine {
         val pm = context.packageManager
         val selfPkg = context.packageName
 
-        // Detect active default launcher so we never allow uninstalling it
         val launcherPkg = runCatching {
             val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
             pm.resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
@@ -255,8 +254,6 @@ object AppDebloaterEngine {
             return CommandResult(true, "Uninstalled ${app.label} for user 0")
         }
 
-        // Android 15+/16+ blocks ADB shell (uid 2000) from uninstalling certain system apps
-        // ("only root can delete system app for a particular user"). Fall back to disabling it.
         if (app.isSystemApp && out != null && out.contains("only root", ignoreCase = true)) {
             val disableOut = runShellOutput("pm disable-user --user 0 ${app.packageName}")
             val disabled = disableOut != null && (disableOut.contains("disabled", ignoreCase = true) || disableOut.isBlank())
