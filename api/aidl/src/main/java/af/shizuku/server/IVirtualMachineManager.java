@@ -1,43 +1,35 @@
-/*
- * This file is auto-generated.  DO NOT MODIFY.
- * Using: aidl -p/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/framework.aidl -o/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/out_aidl -I/storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl /storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl/af/shizuku/server/IVirtualMachineManager.aidl
- *
- * DO NOT CHECK THIS FILE INTO A CODE TREE (e.g. git, etc..).
- * ALWAYS GENERATE THIS FILE FROM UPDATED AIDL COMPILER
- * AS A BUILD INTERMEDIATE ONLY. THIS IS NOT SOURCE CODE.
- */
 package af.shizuku.server;
 public interface IVirtualMachineManager extends android.os.IInterface
 {
-  /** Default implementation for IVirtualMachineManager. */
+
   public static class Default implements af.shizuku.server.IVirtualMachineManager
   {
-    /** Create a new Virtual Machine. */
+
     @Override public boolean create(java.lang.String name, android.os.Bundle config) throws android.os.RemoteException
     {
       return false;
     }
-    /** Start a Virtual Machine. */
+
     @Override public boolean start(java.lang.String name) throws android.os.RemoteException
     {
       return false;
     }
-    /** Stop a Virtual Machine. */
+
     @Override public boolean stop(java.lang.String name) throws android.os.RemoteException
     {
       return false;
     }
-    /** Delete a Virtual Machine. */
+
     @Override public boolean delete(java.lang.String name) throws android.os.RemoteException
     {
       return false;
     }
-    /** Get the status of a Virtual Machine. */
+
     @Override public java.lang.String getStatus(java.lang.String name) throws android.os.RemoteException
     {
       return null;
     }
-    /** List all Virtual Machines managed by Shizuku+. */
+
     @Override public java.util.List<java.lang.String> list() throws android.os.RemoteException
     {
       return null;
@@ -47,19 +39,16 @@ public interface IVirtualMachineManager extends android.os.IInterface
       return null;
     }
   }
-  /** Local-side IPC implementation stub class. */
+
   public static abstract class Stub extends android.os.Binder implements af.shizuku.server.IVirtualMachineManager
   {
-    /** Construct the stub and attach it to the interface. */
+
     @SuppressWarnings("this-escape")
     public Stub()
     {
       this.attachInterface(this, DESCRIPTOR);
     }
-    /**
-     * Cast an IBinder object into an af.shizuku.server.IVirtualMachineManager interface,
-     * generating a proxy if needed.
-     */
+
     public static af.shizuku.server.IVirtualMachineManager asInterface(android.os.IBinder obj)
     {
       if ((obj==null)) {
@@ -163,7 +152,7 @@ public interface IVirtualMachineManager extends android.os.IInterface
       {
         return DESCRIPTOR;
       }
-      /** Create a new Virtual Machine. */
+
       @Override public boolean create(java.lang.String name, android.os.Bundle config) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -183,7 +172,7 @@ public interface IVirtualMachineManager extends android.os.IInterface
         }
         return _result;
       }
-      /** Start a Virtual Machine. */
+
       @Override public boolean start(java.lang.String name) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -202,7 +191,7 @@ public interface IVirtualMachineManager extends android.os.IInterface
         }
         return _result;
       }
-      /** Stop a Virtual Machine. */
+
       @Override public boolean stop(java.lang.String name) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -221,7 +210,7 @@ public interface IVirtualMachineManager extends android.os.IInterface
         }
         return _result;
       }
-      /** Delete a Virtual Machine. */
+
       @Override public boolean delete(java.lang.String name) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -240,7 +229,7 @@ public interface IVirtualMachineManager extends android.os.IInterface
         }
         return _result;
       }
-      /** Get the status of a Virtual Machine. */
+
       @Override public java.lang.String getStatus(java.lang.String name) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -259,7 +248,7 @@ public interface IVirtualMachineManager extends android.os.IInterface
         }
         return _result;
       }
-      /** List all Virtual Machines managed by Shizuku+. */
+
       @Override public java.util.List<java.lang.String> list() throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -285,21 +274,21 @@ public interface IVirtualMachineManager extends android.os.IInterface
     static final int TRANSACTION_getStatus = (android.os.IBinder.FIRST_CALL_TRANSACTION + 4);
     static final int TRANSACTION_list = (android.os.IBinder.FIRST_CALL_TRANSACTION + 5);
   }
-  /** @hide */
+
   public static final java.lang.String DESCRIPTOR = "af.shizuku.server.IVirtualMachineManager";
-  /** Create a new Virtual Machine. */
+
   public boolean create(java.lang.String name, android.os.Bundle config) throws android.os.RemoteException;
-  /** Start a Virtual Machine. */
+
   public boolean start(java.lang.String name) throws android.os.RemoteException;
-  /** Stop a Virtual Machine. */
+
   public boolean stop(java.lang.String name) throws android.os.RemoteException;
-  /** Delete a Virtual Machine. */
+
   public boolean delete(java.lang.String name) throws android.os.RemoteException;
-  /** Get the status of a Virtual Machine. */
+
   public java.lang.String getStatus(java.lang.String name) throws android.os.RemoteException;
-  /** List all Virtual Machines managed by Shizuku+. */
+
   public java.util.List<java.lang.String> list() throws android.os.RemoteException;
-  /** @hide */
+
   static class _Parcel {
     static private <T> T readTypedObject(
         android.os.Parcel parcel,
