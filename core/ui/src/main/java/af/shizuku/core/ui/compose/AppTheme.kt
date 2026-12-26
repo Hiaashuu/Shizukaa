@@ -22,22 +22,11 @@ import com.google.android.material.shape.CutCornerTreatment
 import com.google.android.material.shape.ShapeAppearanceModel
 import com.google.android.material.R as MaterialR
 
-/**
- * Reads the ColorScheme from the hosting Activity's own theme instead of having Compose decide
- * dynamic-color/custom-accent/default independently. By the time this runs, AppActivity's
- * onApplyUserThemeResource (see ThemeDelegateImpl) has already applied the correct ThemeOverlay -
- * system dynamic color, a custom accent, the default blue, or black night theme - to the hosting
- * Activity's theme. Reading those resolved attributes keeps Compose screens visually identical to
- * the rest of the (XML-themed) app instead of falling back to Compose's own generic baseline
- * scheme whenever dynamic color isn't available or a custom accent is set.
- */
 private fun androidColorScheme(context: Context, darkTheme: Boolean): ColorScheme {
     val fallback = if (darkTheme) darkColorScheme() else lightColorScheme()
     fun color(attr: Int, fallbackColor: Color) =
         Color(MaterialColors.getColor(context, attr, fallbackColor.toArgb()))
 
-    // colorPrimary and colorError are declared by appcompat, not material - with non-transitive
-    // R classes they only exist in appcompat's R.
     val primary = color(androidx.appcompat.R.attr.colorPrimary, fallback.primary)
     val onPrimary = color(MaterialR.attr.colorOnPrimary, fallback.onPrimary)
     val primaryContainer = color(MaterialR.attr.colorPrimaryContainer, fallback.primaryContainer)
@@ -74,9 +63,6 @@ private fun androidColorScheme(context: Context, darkTheme: Boolean): ColorSchem
     val inverseSurface = color(MaterialR.attr.colorSurfaceInverse, fallback.inverseSurface)
     val inverseOnSurface = color(MaterialR.attr.colorOnSurfaceInverse, fallback.inverseOnSurface)
 
-    // darkColorScheme()/lightColorScheme() are plain functions (not a shared type with a common
-    // named-argument call), so a stored function reference can't be invoked with named args here -
-    // hence the duplicated call rather than picking one reference to invoke once.
     val scheme =
         if (darkTheme) {
             darkColorScheme(
@@ -151,12 +137,6 @@ private fun androidColorScheme(context: Context, darkTheme: Boolean): ColorSchem
     )
 }
 
-/**
- * Reads the corner scale from the hosting Activity's theme, like [androidColorScheme] does for
- * colour. ThemeDelegateImpl has already applied the Shape Style, One UI, corner rounding and
- * Rounded edges overlays, so XML and Compose components get the same corners. A token that
- * doesn't resolve, or isn't an absolute size, keeps the Compose default for that slot.
- */
 private fun androidShapes(context: Context): Shapes {
     val defaults = Shapes()
     val rect = android.graphics.RectF()
@@ -183,10 +163,6 @@ private fun androidShapes(context: Context): Shapes {
     )
 }
 
-/**
- * "Bold typography": display, headline, title and label roles take their M3 Expressive Emphasized
- * style (heavier weight, same size); body stays regular. Mirrors ThemeOverlay.Typography.Bold.
- */
 private val BoldTypography =
     Typography().run {
         Typography(
@@ -205,10 +181,6 @@ private val BoldTypography =
         )
     }
 
-/**
- * Mirrors TextAppearance.OneUI.{HeadlineLarge,TitleLarge,TitleMedium} in themes_overlay.xml on
- * top of [base] (default or bold), like ThemeOverlay.OneUI over ThemeOverlay.Typography.Bold.
- */
 private fun oneUiTypography(base: Typography) =
     base.copy(
         headlineLarge =
@@ -247,10 +219,6 @@ fun AppTheme(
     val context = LocalContext.current
     var colorScheme = remember(context, darkTheme, themeVersion) { androidColorScheme(context, darkTheme) }
 
-    // Belt-and-suspenders alongside ThemeOverlay.Black / ThemeOverlay.Black.Plus applied via
-    // onApplyUserThemeResource. AMOLED mode forces background + base surfaces to black with
-    // subtle near-black elevated containers. AMOLED+ additionally collapses all containers to
-    // pure black so cards blend completely with the panel.
     val isNight = darkTheme || ((context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES)
     if (isNight && (isBlackNightTheme || isAmoledPlus)) {
         colorScheme = colorScheme.copy(
@@ -273,8 +241,6 @@ fun AppTheme(
     val baseTypography = if (isBoldTypography) BoldTypography else Typography()
     val typography = if (isOneUi) oneUiTypography(baseTypography) else baseTypography
 
-    // M3 Expressive motion: springy, physics-based specs for every M3 component (switch thumbs,
-    // sliders, tabs, segmented buttons, sheets). Standard scheme when the user turned it off.
     @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
     MaterialTheme(
         colorScheme = colorScheme,
@@ -290,14 +256,8 @@ fun AppTheme(
     )
 }
 
-/**
- * Container for unselected controls (segments, shape tiles). On a pure-black (AMOLED) surface the
- * whole surface-container ramp is black or near it, so those controls vanish; the tonal secondary
- * container stays visible there.
- */
 val ColorScheme.controlContainer: Color
     get() = if (surface == Color.Black) secondaryContainer else surfaceContainerHighest
 
-/** Content colour for [controlContainer]. */
 val ColorScheme.onControlContainer: Color
     get() = if (surface == Color.Black) onSecondaryContainer else onSurface
