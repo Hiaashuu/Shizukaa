@@ -37,9 +37,6 @@ class PlusFeaturePreference(
         a.recycle()
     }
 
-    // Every Plus row pushes the flags to the server once its new value is saved, so screens don't
-    // keep their own key lists. The sync is queued and runs after the write; a no-op change (the
-    // first bind re-persisting a saved value) doesn't trigger it.
     override fun persistBoolean(value: Boolean): Boolean {
         val changed = shouldPersist() && getPersistedBoolean(!value) != value
         val persisted = super.persistBoolean(value)
@@ -75,18 +72,16 @@ class PlusFeaturePreference(
 
         holder.itemView.requestLayout()
 
-        // Long-press opens help (or the integration): name the action for TalkBack instead of a
-        // tooltip that repeated the visible title/summary.
         androidx.core.view.ViewCompat.replaceAccessibilityAction(
             holder.itemView,
             androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_LONG_CLICK,
-            // Long-press opens the integration app when there is one, otherwise the help topic.
+
             if (integrationPackage != null) null else context.getString(R.string.settings_help),
             null,
         )
 
         holder.itemView.setOnLongClickListener {
-            // While the layout editor is on, a long-press starts a drag instead.
+
             if ((context as? SettingsActivity)?.layoutEditing == true) return@setOnLongClickListener false
             if (integrationPackage != null) launchIntegration() else showHelp()
             true
@@ -140,11 +135,9 @@ class PlusFeaturePreference(
 
     private fun severityBadgeStyleFor(type: Int): Triple<String, Int, Int>? =
         when (type) {
-            // No M3 "warning" role exists: RISKY is a custom amber, harmonized with the theme's
-            // primary (M3's guidance for custom colours) so it sits with any accent.
+
             1 -> Triple("RISKY", harmonized(0xFFFFE0B2.toInt()), harmonized(0xFF7A4A00.toInt()))
-            // Solid colorError (not the softer colorErrorContainer ROOT uses) so DANGEROUS reads as
-            // a step up in severity even when both badges appear on the same item.
+
             2 ->
                 Triple(
                     "DANGEROUS",
@@ -162,9 +155,7 @@ class PlusFeaturePreference(
         for ((badgeLabel, bgColor, fgColor) in badges) {
             spannable.append("  ")
             val start = spannable.length
-            // Single placeholder char; InlineBadgeSpan draws the full pill itself so the
-            // background is always tight around the text (BackgroundColorSpan+RelativeSizeSpan
-            // caused the top-heavy padding seen in issue #442).
+
             spannable.append(" ")
             val end = spannable.length
             spannable.setSpan(
@@ -173,7 +164,7 @@ class PlusFeaturePreference(
                     bgColor,
                     fgColor,
                     density,
-                    // labelSmall's 11sp floor, in sp so it follows the system font size
+
                     android.util.TypedValue.applyDimension(
                         android.util.TypedValue.COMPLEX_UNIT_SP,
                         11f,
@@ -186,13 +177,10 @@ class PlusFeaturePreference(
             )
         }
         titleView.text = spannable
-        // The pills are drawn over a placeholder, so TalkBack wouldn't hear them: say them.
+
         titleView.contentDescription = "$title, " + badges.joinToString(", ") { it.first }
     }
 
-    /** Draws a pill-shaped badge inline with the preference title. Replaces the stacked
-     *  BackgroundColorSpan+RelativeSizeSpan approach that caused asymmetric top/bottom padding
-     *  because BackgroundColorSpan draws at the full line's ascent/descent, not the scaled text's. */
     private class InlineBadgeSpan(
         private val label: String,
         private val bgColor: Int,
@@ -221,7 +209,7 @@ class PlusFeaturePreference(
             val p = styledPaint(paint)
             if (fm != null) {
                 val pfm = p.fontMetricsInt
-                // Adjust font metrics so the line height accommodates the badge height
+
                 val halfHeight = ((textSizePx + paddingV * 2) / 2).toInt()
                 fm.ascent = minOf(fm.ascent, -halfHeight)
                 fm.descent = maxOf(fm.descent, halfHeight)
@@ -252,7 +240,7 @@ class PlusFeaturePreference(
             canvas.drawRoundRect(rect, cornerRadius, cornerRadius, p)
             p.color = fgColor
             p.style = Paint.Style.FILL
-            // Baseline: center text vertically inside the pill
+
             val textBaseline = rect.top + paddingV + textSizePx - p.fontMetrics.descent / 2
             canvas.drawText(label, x + paddingH, textBaseline, p)
         }
@@ -304,7 +292,6 @@ class PlusFeaturePreference(
                 com.google.android.material.bottomsheet
                     .BottomSheetDialog(context)
 
-            // Outer container
             val container =
                 android.widget.LinearLayout(context).apply {
                     orientation = android.widget.LinearLayout.VERTICAL
@@ -316,7 +303,6 @@ class PlusFeaturePreference(
                     )
                 }
 
-            // M3 Expressive drag handle
             val dragHandle =
                 com.google.android.material.bottomsheet.BottomSheetDragHandleView(context).apply {
                     layoutParams =
@@ -330,7 +316,6 @@ class PlusFeaturePreference(
                 }
             container.addView(dragHandle)
 
-            // Title
             val titleTextView =
                 TextView(context).apply {
                     val customTitle = if (infoTitle != 0) context.getString(infoTitle) else title?.toString()
@@ -341,7 +326,6 @@ class PlusFeaturePreference(
                 }
             container.addView(titleTextView)
 
-            // Detail Card (M3 Expressive tonal surface)
             val cardView =
                 com.google.android.material.card.MaterialCardView(context).apply {
                     radius = (24 * context.resources.displayMetrics.density)
@@ -380,7 +364,6 @@ class PlusFeaturePreference(
             cardView.addView(detailTextView)
             container.addView(cardView)
 
-            // Interactive Switch Card
             val switchCard =
                 com.google.android.material.card.MaterialCardView(context).apply {
                     radius = (16 * context.resources.displayMetrics.density)
@@ -424,8 +407,7 @@ class PlusFeaturePreference(
             val mSwitch =
                 com.google.android.material.materialswitch.MaterialSwitch(context).apply {
                     isChecked = this@PlusFeaturePreference.isChecked
-                    // Standalone switch with no adjacent Preference row for TalkBack to borrow a
-                    // label from - without this it announces only "Switch, on/off" with no context.
+
                     contentDescription = enableFeatureLabel
                     setOnCheckedChangeListener { view, isCheckedVal ->
                         if (isCheckedVal) {
@@ -446,7 +428,6 @@ class PlusFeaturePreference(
             switchCard.addView(switchLayout)
             container.addView(switchCard)
 
-            // Dismiss Button
             val closeButton =
                 com.google.android.material.button.MaterialButton(context).apply {
                     text = context.getString(R.string.settings_plus_feature_help_close)
