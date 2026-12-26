@@ -85,12 +85,6 @@ fun Context.themeColor(
     return tv.data
 }
 
-/**
- * Resolves a `?attr/shapeAppearanceCorner*` theme attribute to its absolute corner size in
- * pixels, so Canvas-drawn (non-MaterialCardView) shapes can follow the Shape Style setting too.
- * Assumes the referenced ShapeAppearance uses an absolute cornerSize (true for every
- * ThemeOverlay.Shape.* variant in this app) — a percentage-based corner would need real bounds.
- */
 fun Context.themeCornerSizePx(
     @AttrRes attr: Int,
 ): Float {
@@ -113,7 +107,6 @@ val Context.application: ShizukuApplication
         return applicationContext as ShizukuApplication
     }
 
-/** The activity of type [T] behind this context; view and preference contexts are often wrappers. */
 inline fun <reified T : Activity> Context.findActivity(): T? {
     var c: Context? = this
     while (c is ContextWrapper) {
