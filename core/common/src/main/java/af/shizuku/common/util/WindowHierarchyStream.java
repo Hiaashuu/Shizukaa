@@ -9,12 +9,8 @@ import android.os.RemoteException;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
-/**
- * Optional streaming transaction shared by the AICore and accessibility bridge binders.
- * Kept outside the API submodule so existing AIDL method numbers and String clients stay intact.
- */
 public final class WindowHierarchyStream {
-    // An application transaction well outside the existing AIDL method range (ASCII "HIE").
+
     public static final int TRANSACTION_OPEN = 0x00484945;
     public static final String DESCRIPTOR = "af.shizuku.common.IWindowHierarchyStream";
 
@@ -24,7 +20,6 @@ public final class WindowHierarchyStream {
         ParcelFileDescriptor open() throws IOException, RemoteException;
     }
 
-    /** Returns false for unrelated transactions; permissions must be checked by source.open(). */
     public static boolean onTransact(int code, Parcel data, Parcel reply, Source source)
             throws RemoteException {
         if (code != TRANSACTION_OPEN) return false;
@@ -40,7 +35,6 @@ public final class WindowHierarchyStream {
         return true;
     }
 
-    /** Null means the peer predates streaming. An empty stream means unavailable/disabled. */
     public static ParcelFileDescriptor open(IBinder binder) throws RemoteException {
         Parcel data = Parcel.obtain();
         Parcel reply = Parcel.obtain();
@@ -55,13 +49,11 @@ public final class WindowHierarchyStream {
         }
     }
 
-    /** The writer must run after returning the read end: XML can exceed pipe capacity too. */
     public static ParcelFileDescriptor pipe(String xml) throws IOException {
         byte[] bytes = xml != null ? xml.getBytes(StandardCharsets.UTF_8) : new byte[0];
         ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createReliablePipe();
         Thread writer = new Thread(() -> {
-            // Do not use try-with-resources: closing AutoCloseOutputStream before catch runs
-            // closes pipe[1] cleanly first, so closeWithError() fails and write errors are lost.
+
             ParcelFileDescriptor.AutoCloseOutputStream output =
                     new ParcelFileDescriptor.AutoCloseOutputStream(pipe[1]);
             try {
