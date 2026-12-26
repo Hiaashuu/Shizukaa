@@ -145,7 +145,6 @@ fun AppBackupScreen(
                         }
                     }
 
-                    // Pill Search Bar
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = onSearchChange,
@@ -181,7 +180,6 @@ fun AppBackupScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    // Shifting 4-Tab Pill Switcher
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
