@@ -4,10 +4,7 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        // AGP 9 built-in Kotlin ships KGP 2.2.10, whose compiler cannot read Kotlin 2.4 metadata
-        // (kotlinx-serialization 1.12 / coil 3.6 are built against kotlin-stdlib 2.4.10).
-        // Putting a newer KGP on the root classpath is the supported way to upgrade the compiler.
-        // Keep in sync with the compose/serialization plugin versions in settings.gradle.
+
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21"
     }
     configurations.all {
