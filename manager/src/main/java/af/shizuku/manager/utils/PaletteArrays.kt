@@ -2,7 +2,6 @@ package af.shizuku.manager.utils
 
 import af.shizuku.manager.R
 
-/** Generated palette array lookup (themes_palettes.xml); direct R refs so resource shrinking keeps the styles. */
 internal val PALETTE_ARRAYS: Map<String, Int> =
     mapOf(
         "theme_overlay_palette_content_amber" to R.array.theme_overlay_palette_content_amber,
