@@ -65,7 +65,6 @@ open class ApplicationManagementActivity :
     private lateinit var recyclerView: RecyclerView
     private val regroupRunnable = Runnable { viewModel.regroup() }
 
-    /** Set when search and filters live in the bottom dock (Personalization). */
     private var bottomDock: AppsBottomDock? = null
     private var dockSettingAtCreate = false
     private var dockStyleAtCreate = ""
@@ -87,9 +86,6 @@ open class ApplicationManagementActivity :
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Close immediately only when Shizuku is definitively stopped/crashed; allow the
-        // activity to open during STARTING so it can display a "waiting" state and load the
-        // list as soon as the binder arrives (fixes #471 — tap during startup transition).
         if (ShizukuStateMachine.isDead()) {
             finish()
             return
@@ -98,12 +94,9 @@ open class ApplicationManagementActivity :
         val binding = AppsActivityBinding.inflate(layoutInflater, rootView, false)
         setContentView(binding.root)
 
-        // Assign before observe() — LiveData delivers synchronously on config change
-        // and the observer references recyclerView, so it must be ready first.
         recyclerView = binding.list
         recyclerView.isVerticalScrollBarEnabled = false
 
-        // Always show back button with circular tonal well
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         toolbar?.navigationIcon = wrapInCircularWell(
             androidx.core.content.ContextCompat.getDrawable(this, R.drawable.ic_arrow_back_24),
@@ -111,28 +104,24 @@ open class ApplicationManagementActivity :
         toolbar?.overflowIcon = wrapInCircularWell(toolbar?.overflowIcon)
         toolbar?.setTitleTextAppearance(this, R.style.TextAppearance_OneUI_TitleLarge)
 
-        // Empty state view — also used as "waiting for Shizuku" placeholder while STARTING.
         val emptyStateView = binding.emptyStateView
         emptyStateView.setIcon(R.drawable.ic_empty_search_24)
         emptyStateView.setTitle(R.string.empty_state_title_no_results)
         emptyStateView.setDescription(R.string.empty_state_description_no_results)
         emptyStateView.hideActionButton()
 
-        // If the binder isn't up yet (STARTING state), show a "waiting" placeholder and let
-        // the stateListener trigger the real load once RUNNING is reached.
         if (!ShizukuStateMachine.isRunning()) {
             emptyStateView.setTitle(R.string.empty_state_title_service_starting)
             emptyStateView.setDescription(R.string.empty_state_description_service_starting)
             emptyStateView.visibility = View.VISIBLE
         }
 
-        // Predictive back support for selection mode
         backCallback =
             object : androidx.activity.OnBackPressedCallback(false) {
-                // Predictive back preview: the list eases back like Home's edit mode does.
+
                 override fun handleOnBackProgressed(backEvent: androidx.activity.BackEventCompat) {
                     if (!ShizukuSettings.isExpressiveAnimationsEnabled()) return
-                    // NaN on some OEM builds.
+
                     val p = backEvent.progress.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: return
                     val scale = 1f - 0.08f * p * p
                     recyclerView.scaleX = scale
@@ -175,7 +164,6 @@ open class ApplicationManagementActivity :
             }
         }
 
-        // One UI & One-Handed mode: spacious header with live authorized app count
         val isOneUi = ShizukuSettings.isOneUiThemeEnabled()
         val isOneHanded = ShizukuSettings.isOneHandedModeEnabled()
         val oneUiHeader = rootView.findViewById<View>(R.id.oneui_header_container)
@@ -190,14 +178,12 @@ open class ApplicationManagementActivity :
             toolbar?.title = ""
 
             viewModel.grantedCount.observe(this) { res ->
-                // Unknown until the first count (null data while loading): keep the subtitle as is
-                // rather than flash "0 authorized apps".
+
                 val count = res?.data ?: return@observe
                 oneUiSubtitle?.text = resources.getQuantityString(R.plurals.home_app_management_authorized_apps_count, count, count)
             }
         }
 
-        // Search bar: M3 Expressive shape morphing (28dp capsule pill -> 16dp active squircle)
         val searchLayout = rootView.findViewById<TextInputLayout>(R.id.search_layout)
         val searchEditText = rootView.findViewById<EditText>(R.id.search_edit_text)
         val pillRadius = 28f * resources.displayMetrics.density
@@ -273,12 +259,9 @@ open class ApplicationManagementActivity :
                     val data = it.data ?: emptyList()
                     adapter.updateData(data)
 
-                    // Reset empty state to "no results" variant in case it was showing the
-                    // "waiting for Shizuku" placeholder while the service was STARTING.
                     emptyStateView.setTitle(R.string.empty_state_title_no_results)
                     emptyStateView.setDescription(R.string.empty_state_description_no_results)
 
-                    // Show empty state when filtered results are empty
                     val hasData = data.isNotEmpty()
                     emptyStateView.visibility = if (hasData) View.GONE else View.VISIBLE
                     recyclerView.visibility = if (hasData) View.VISIBLE else View.GONE
@@ -300,8 +283,7 @@ open class ApplicationManagementActivity :
                 Status.LOADING -> {}
             }
         }
-        // Only trigger an initial load if Shizuku is actually running; otherwise the
-        // stateListener will fire viewModel.load() once the binder arrives.
+
         if (ShizukuStateMachine.isRunning()) viewModel.load()
 
         recyclerView.adapter = adapter
@@ -340,7 +322,6 @@ open class ApplicationManagementActivity :
             insets
         }
 
-        // M3E 2026 Layout Animation for fluid motion on entry
         recyclerView.layoutAnimation =
             AnimationUtils.loadLayoutAnimation(
                 this,
@@ -361,8 +342,7 @@ open class ApplicationManagementActivity :
                     payload: Any?,
                 ) {
                     viewModel.load(true)
-                    // A grant changed: move the app to its new group a moment later, not under the
-                    // finger that just flipped it. Repeated changes push the move back.
+
                     recyclerView.removeCallbacks(regroupRunnable)
                     recyclerView.postDelayed(regroupRunnable, REGROUP_DELAY_MS)
                 }
@@ -421,8 +401,6 @@ open class ApplicationManagementActivity :
         }
     }
 
-    // ----- Sort chip -----
-
     private val sortLabels =
         linkedMapOf(
             SortOrder.NAME_ASC to R.string.app_management_sort_a_to_z,
@@ -431,13 +409,8 @@ open class ApplicationManagementActivity :
             SortOrder.GRANTED_FIRST to R.string.app_management_sort_granted_first,
         )
 
-    // The chip's arrow; level 0 points down (the order's natural direction), 10000 up (reversed).
     private var sortArrow: android.graphics.drawable.RotateDrawable? = null
 
-    /**
-     * Sort sits in the filter row instead of three levels into the overflow menu. Tapping it lists
-     * the orders; picking the current one again reverses it, and the arrow turns to show which way.
-     */
     private fun setUpSortChip(chip: com.google.android.material.chip.Chip) {
         sortArrow =
             android.graphics.drawable.RotateDrawable().apply {
@@ -515,8 +488,6 @@ open class ApplicationManagementActivity :
         }
     }
 
-    // ----- Options menu -----
-
     private fun resetListPreview() {
         recyclerView.scaleX = 1f
         recyclerView.scaleY = 1f
@@ -575,7 +546,6 @@ open class ApplicationManagementActivity :
         }
     }
 
-    /** Grant/revoke every selected app. Authorization calls are Shizuku binder IPC: off main. */
     private fun bulkSetAuthorized(grant: Boolean) {
         val targets =
             adapter.selectedPackages.toList().mapNotNull { pkg ->
@@ -589,7 +559,7 @@ open class ApplicationManagementActivity :
         adapter.isSelectionMode = false
         lifecycleScope.launch(Dispatchers.IO) {
             var failed = 0
-            // Apps this call actually changed, so Undo puts back only those.
+
             val changed = mutableListOf<Pair<String, Int>>()
             for ((pkg, uid) in targets) {
                 runCatching {
@@ -640,10 +610,9 @@ open class ApplicationManagementActivity :
         }
     }
 
-    /** A selection action, from the toolbar menu or the bottom dock (ids match the menu). */
     private fun performSelectionAction(id: Int) {
         when (id) {
-            10 -> { // Select all (through the adapter so the toolbar count updates)
+            10 -> {
                 viewModel.packages.value
                     ?.data
                     ?.map { it.packageName }
@@ -651,12 +620,12 @@ open class ApplicationManagementActivity :
             }
             11 -> bulkSetAuthorized(grant = true)
             12 -> bulkSetAuthorized(grant = false)
-            13 -> { // Hide all
+            13 -> {
                 adapter.selectedPackages.toList().forEach { viewModel.hidePackage(it) }
                 adapter.isSelectionMode = false
                 viewModel.load()
             }
-            14 -> { // Unhide all
+            14 -> {
                 adapter.selectedPackages.toList().forEach { viewModel.unhidePackage(it) }
                 adapter.isSelectionMode = false
                 viewModel.load()
@@ -700,8 +669,6 @@ open class ApplicationManagementActivity :
         }
     }
 
-    // ----- Hide callback -----
-
     override fun onHideApp(packageName: String) {
         if (viewModel.filterState == FilterState.HIDDEN) {
             viewModel.unhidePackage(packageName)
@@ -728,12 +695,9 @@ open class ApplicationManagementActivity :
         }
     }
 
-    // ----- Swipe gestures -----
-
     private val swipePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val swipeBadgePaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
-    // labelLarge (14sp, medium), the same label the Swipe actions preview draws.
     private val swipeTextPaint =
         TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -741,7 +705,6 @@ open class ApplicationManagementActivity :
     private val swipeRect = RectF()
     private val swipeBadgeRect = RectF()
 
-    /** Colors, tinted icon and label for one swipe action, resolved once instead of every frame. */
     private class SwipeVisual(
         val bgColor: Int,
         val onColor: Int,
@@ -766,7 +729,6 @@ open class ApplicationManagementActivity :
             )
         }
 
-    // Springs the badge up when the swipe passes the threshold and back down when it doesn't.
     private val swipeBadgePop = androidx.dynamicanimation.animation.FloatValueHolder(1f)
     private var swipeBadgeSpring: androidx.dynamicanimation.animation.SpringAnimation? = null
 
@@ -785,8 +747,7 @@ open class ApplicationManagementActivity :
             swipeBadgeSpring ?: androidx.dynamicanimation.animation
                 .SpringAnimation(swipeBadgePop)
                 .setSpring(androidx.dynamicanimation.animation.SpringForce())
-                // A plain value defaults to a one-pixel threshold, which would end a 1.0..1.15
-                // pop before it shows.
+
                 .setMinimumVisibleChange(androidx.dynamicanimation.animation.DynamicAnimation.MIN_VISIBLE_CHANGE_SCALE)
                 .addUpdateListener { _, _, _ -> rv.invalidate() }
                 .also { swipeBadgeSpring = it }
@@ -837,11 +798,11 @@ open class ApplicationManagementActivity :
                     direction: Int,
                 ) {
                     thresholdActivated = false
-                    // No drop haptic here: the action itself confirms (or rejects) the swipe.
+
                     val pos = vh.adapterPosition
                     val items = adapter.getItems<Any>()
                     val item = items.getOrNull(pos) as? PackageInfo
-                    adapter.notifyItemChanged(pos) // snap back
+                    adapter.notifyItemChanged(pos)
                     item ?: return
 
                     val action = if (direction == ItemTouchHelper.RIGHT) swipeRightAction else swipeLeftAction
@@ -859,7 +820,7 @@ open class ApplicationManagementActivity :
                 ) {
                     val v = vh.itemView
                     val action = if (dX > 0) swipeRightAction else swipeLeftAction
-                    // The row slides inside its group card: clip to the card's edges so it never spills onto the page.
+
                     val cardInset = 16f * rv.resources.displayMetrics.density
                     val saveCount = c.save()
                     c.clipRect(
@@ -897,9 +858,6 @@ open class ApplicationManagementActivity :
         ItemTouchHelper(cb).attachToRecyclerView(rv)
     }
 
-    // internal (not private): also invoked from AppViewHolder for the TalkBack-accessible
-    // equivalent of the swipe gestures (#41) - swiping to trigger an action has no screen-reader
-    // affordance, so AppViewHolder exposes the same actions via custom accessibility actions.
     internal fun handleSwipeAction(
         item: PackageInfo,
         action: String,
@@ -916,7 +874,6 @@ open class ApplicationManagementActivity :
         val appLabel = item.applicationInfo?.loadLabel(packageManager)?.toString() ?: item.packageName
         ActivityLogManager.log(appLabel, item.packageName, "Swipe: $action")
 
-        // Toggling permission confirms once the change has actually gone through.
         when (action) {
             "none" -> HapticUtils.error(itemView)
             "toggle_permission" -> Unit
@@ -943,11 +900,7 @@ open class ApplicationManagementActivity :
                 )
             "toggle_permission" -> {
                 val uid = item.applicationInfo?.uid ?: return
-                // Binder IPC (granted + grant/revoke) must not block the main thread — an ANR
-                // risk that showed up on slow devices during rapid swipe gestures.
-                // After the toggle, post a targeted payload-rebind so the switch reflects the
-                // new state: the snap-back notifyItemChanged(pos) from onSwiped may have started
-                // a grantedLoadJob that raced against this IO work and read the pre-toggle state.
+
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
                         if (AuthorizationManager.granted(item.packageName, uid)) {
@@ -963,7 +916,7 @@ open class ApplicationManagementActivity :
                                     it is PackageInfo && it.packageName == item.packageName
                                 }
                             if (pos >= 0) adapter.notifyItemChanged(pos, Any())
-                            adapter.notifyItemChanged(0) // update toggle-all header
+                            adapter.notifyItemChanged(0)
                         }
                     } catch (_: SecurityException) {
                         withContext(Dispatchers.Main) {
@@ -999,7 +952,6 @@ open class ApplicationManagementActivity :
         val threshold = SwipeActionStyle.THRESHOLD * v.width
         val progress = (absDx / threshold).coerceIn(0f, 1f)
 
-        // Rounded container background
         val cornerRadius =
             af.shizuku.manager.utils.CornerScale
                 .scaled(16f) * density
@@ -1011,7 +963,6 @@ open class ApplicationManagementActivity :
         }
         c.drawRoundRect(swipeRect, cornerRadius, cornerRadius, swipePaint)
 
-        // Grows with the drag, then pops on a spring once the swipe will trigger.
         val scale = (0.75f + 0.25f * progress) * swipeBadgePop.value
         val badgeSize = 44f * density * scale
         val iconSize = 24f * density * scale
@@ -1091,8 +1042,6 @@ open class ApplicationManagementActivity :
         }
     }
 
-    // ----- First-run swipe hint -----
-
     private var swipeHintOverlay: View? = null
 
     private fun maybeShowSwipeHint() {
@@ -1110,7 +1059,6 @@ open class ApplicationManagementActivity :
         swipeHintOverlay = hint
         (rootView as ViewGroup).addView(hint)
 
-        // Bind dynamic swipe actions based on current configuration
         val rightConfig = SwipeActionStyle.of(swipeRightAction)
         val leftConfig = SwipeActionStyle.of(swipeLeftAction)
 
@@ -1165,7 +1113,6 @@ open class ApplicationManagementActivity :
                 }.start()
         }
 
-        // Handle system back navigation to dismiss overlay if open
         hintBackCallback =
             object : androidx.activity.OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
@@ -1191,7 +1138,6 @@ open class ApplicationManagementActivity :
                 .setInterpolator(af.shizuku.manager.utils.MotionUtils.EMPHASIZED_DECELERATE)
                 .start()
 
-            // Choreographed gesture hint bounce on the right icon
             val iconRight = hintBinding.hintIconRight
             iconRight.postDelayed({
                 if (swipeHintOverlay == null) return@postDelayed
@@ -1210,7 +1156,6 @@ open class ApplicationManagementActivity :
                     }.start()
             }, 450)
 
-            // Choreographed gesture hint bounce on the left icon
             val iconLeft = hintBinding.hintIconLeft
             iconLeft.postDelayed({
                 if (swipeHintOverlay == null) return@postDelayed
@@ -1231,7 +1176,7 @@ open class ApplicationManagementActivity :
         }
 
         hintBinding.hintScrim.setOnClickListener { dismissHint() }
-        hintBinding.hintCard.setOnClickListener { /* Consume click inside card */ }
+        hintBinding.hintCard.setOnClickListener {  }
         hintBinding.hintButtonClose.setOnClickListener { dismissHint() }
         hintBinding.hintButtonGotIt.setOnClickListener { dismissHint() }
         hintBinding.hintButtonSettings.setOnClickListener {
@@ -1246,8 +1191,6 @@ open class ApplicationManagementActivity :
 
     private fun dpToPx(dp: Float) = dp * resources.displayMetrics.density
 
-    // ----- Lifecycle -----
-
     override fun onDestroy() {
         if (::recyclerView.isInitialized) recyclerView.removeCallbacks(regroupRunnable)
         ShizukuStateMachine.removeListener(stateListener)
@@ -1256,26 +1199,21 @@ open class ApplicationManagementActivity :
 
     override fun onResume() {
         super.onResume()
-        // The dock setting changed in Personalization while this screen was in the back stack.
+
         if (ShizukuSettings.isAppsControlsAtBottom() != dockSettingAtCreate ||
             (dockSettingAtCreate && ShizukuSettings.getAppsDockStyle() != dockStyleAtCreate)
         ) {
             recreate()
             return
         }
-        // Skip the very first resume (right after onCreate) — onCreate already called
-        // viewModel.load() when Shizuku was running, so a second load here is redundant.
-        // Subsequent resumes (returning from Settings, app-info, etc.) still refresh so a
-        // permission change made outside the activity is reflected immediately.
+
         if (isFirstResume) {
             isFirstResume = false
         } else {
             viewModel.refresh()
             adapter.notifyDataSetChanged()
         }
-        // Re-read swipe settings: setupSwipe()'s callback closes over these fields, so a
-        // change made in Settings while this activity was backgrounded takes effect here
-        // without needing to rebuild the ItemTouchHelper.
+
         swipeRightAction = ShizukuSettings.getSwipeRightAction()
         swipeLeftAction = ShizukuSettings.getSwipeLeftAction()
         androidx.core.view.ViewCompat
@@ -1286,17 +1224,13 @@ open class ApplicationManagementActivity :
 class AppListItemDecoration(
     context: Context,
 ) : af.shizuku.manager.widget.M3ECardItemDecoration(context) {
-    // 16dp matches @dimen/margin_horizontal (item paddingStart/End) so the card rect
-    // aligns exactly with the visible content bounds.
+
     override val cardMargin: Float = 16f * density
 
-    // 16dp (item paddingStart) + 48dp (icon) + 16dp (@dimen/m3e_spacing_medium, icon-to-text gap)
-    // = 80dp from child.left — aligns the divider with the text start.
     private val dividerInset = 80f * density
 
     override fun shouldDecorate(view: View): Boolean {
-        // The toggle-all header is a standalone MaterialCardView with its own floating margins and
-        // background, and the Allowed / Not allowed labels sit between the cards.
+
         return view !is com.google.android.material.card.MaterialCardView &&
             view.id != af.shizuku.manager.R.id.app_list_section_header
     }
@@ -1316,15 +1250,11 @@ class AppListItemDecoration(
 
     override fun getDividerInset(view: View): Float = dividerInset
 
-    // Mirror the card's right edge (16dp from child.right).
     override fun getDividerEndInset(view: View): Float = 16f * density
 }
 
-/** Delay before an app whose grant changed moves to its new group. */
 private const val REGROUP_DELAY_MS = 1200L
 
-/** How far the swipe badge grows once the swipe will trigger. */
 private const val BADGE_POP = 1.15f
 
-/** Menu id of the sort popup's "Reverse order" item; the orders use their index. */
 private const val REVERSE_ITEM = 100
