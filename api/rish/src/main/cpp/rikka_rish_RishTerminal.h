@@ -5,4 +5,4 @@
 
 int rikka_rish_RishTerminal_registerNatives(JNIEnv *env);
 
-#endif //RIKKA_RISH_RISH_H
+#endif
