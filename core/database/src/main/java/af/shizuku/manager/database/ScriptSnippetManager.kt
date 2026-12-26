@@ -6,21 +6,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
-/** Result of running a saved snippet through the privileged shell channel. */
 data class ScriptRunResult(val exitCode: Int, val stdout: String, val stderr: String)
 
-/**
- * Manager for saved script snippets (Scripting & Snippets, #11) — persistence plus running a
- * snippet through the same privileged shell channel the rest of the app uses, via the shared
- * [ShizukuProcessUtils.runPrivilegedCapture].
- */
 object ScriptSnippetManager {
 
     @Volatile
     private var dao: ScriptSnippetDao? = null
 
-    // The app-level RUNNING collector and the state machine's RUNNING handler both call
-    // runAutoRunSnippets for the same transition, on different IO threads: claim the slot atomically.
     private val lastAutoRunAtMs = java.util.concurrent.atomic.AtomicLong(0L)
     private const val AUTO_RUN_DEBOUNCE_MS = 3_000L
 
@@ -84,10 +76,6 @@ object ScriptSnippetManager {
         requireNotNull(dao) { "ScriptSnippetManager not initialized" }.delete(snippet)
     }
 
-    /**
-     * Runs [script] via `sh -c` through Shizuku's privileged process API and captures stdout,
-     * stderr, and the exit code, via the shared [ShizukuProcessUtils.runPrivilegedCapture].
-     */
     suspend fun run(script: String): ScriptRunResult = withContext(Dispatchers.IO) {
         val result = ShizukuProcessUtils.runPrivilegedCapture(arrayOf("sh", "-c", script), joinTimeoutMs = 5000)
         ScriptRunResult(result.exitCode, result.stdout, result.stderr)
