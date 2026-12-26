@@ -7,11 +7,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 
-/**
- * com.twofortyfouram.locale.intent.action.QUERY_CONDITION handler. Must answer synchronously via
- * setResultCode() on this ordered broadcast - Tasker blocks waiting for the result code, so no
- * async work belongs here.
- */
 class LocaleConditionQueryReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
