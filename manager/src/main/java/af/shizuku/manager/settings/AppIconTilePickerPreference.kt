@@ -57,10 +57,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
 
-/**
- * Material 3 Expressive visual app icon & camouflage alias picker.
- * Replaces plain text popup dialogs with an interactive, spring-animated icon swatch strip.
- */
 class AppIconTilePickerPreference
     @JvmOverloads
     constructor(
@@ -155,7 +151,7 @@ private fun AppIconPickerContent(
         tonalElevation = 1.dp,
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            // Header
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -195,7 +191,6 @@ private fun AppIconPickerContent(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Horizontal Swatch Strip
             val scrollState = rememberScrollState()
             val aliasEntries = stringArrayResource(R.array.app_icon_alias_entries)
             Row(
