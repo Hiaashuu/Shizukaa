@@ -16,7 +16,7 @@ class DhizukuProvider : ContentProvider() {
         override fun getVersion(): Int = 1
 
         override fun getBinder(): IBinder? {
-            // Dhizuku runs on Device Owner, so it doesn't need the Shizuku service (#680).
+
             if (!ShizukuSettings.isDhizukuModeEnabled()) return null
 
             val callingUid = Binder.getCallingUid()
@@ -66,8 +66,6 @@ class DhizukuProvider : ContentProvider() {
     private inner class DhizukuV2Binder : Binder() {
         override fun getInterfaceDescriptor(): String = "com.rosan.dhizuku.aidl.IDhizuku"
 
-        // Mirrors DhizukuV1Binder's authorization gate above - the caller must either be
-        // this app itself or a package the user has explicitly granted via AuthorizationManager.
         private fun isCallerAuthorized(): Boolean {
             val callingUid = Binder.getCallingUid()
             if (callingUid == android.os.Process.myUid()) return true
@@ -77,7 +75,7 @@ class DhizukuProvider : ContentProvider() {
         }
 
         private fun isRelayTargetAllowed(target: android.os.IBinder): Boolean {
-            // A binder object living in this process (a local Binder) is one of ours.
+
             if (target is Binder) return false
             val descriptor =
                 try {
@@ -111,22 +109,15 @@ class DhizukuProvider : ContentProvider() {
         ): Boolean {
             if (!ShizukuSettings.isDhizukuModeEnabled()) return false
 
-            if (code == FIRST_CALL_TRANSACTION + 10) { // TRANSACT_CODE_REMOTE_BINDER
-                // Security gate first — only authorized callers may relay transactions.
+            if (code == FIRST_CALL_TRANSACTION + 10) {
+
                 if (!isCallerAuthorized()) return false
 
-                // Dhizuku.remoteTransact() writes the token with writeInterfaceToken(), which puts
-                // header ints before the "com.rosan.dhizuku.server" string, so it has to be read
-                // back with enforceInterface(). A plain readString() skip (84edaf5f) landed on the
-                // header instead, so readStrongBinder() got nothing and every relayed call failed
-                // (MDPC/OwnDroid route all their DevicePolicyManager calls through here, #670).
                 if (!enforceAnyInterface(data, "com.rosan.dhizuku.server", "com.rosan.dhizuku.aidl.IDhizuku")) {
                     return false
                 }
                 val targetBinder = data.readStrongBinder() ?: return false
-                // The target sees this app's uid, so it must never be Shizuku+'s own: the server
-                // would take the call as coming from its manager and skip per-app scopes and
-                // manager-only checks. Dhizuku clients relay system services.
+
                 if (!isRelayTargetAllowed(targetBinder)) {
                     timber.log.Timber.w("Dhizuku relay to a Shizukaa binder refused")
                     return false
@@ -160,12 +151,12 @@ class DhizukuProvider : ContentProvider() {
                     }
                 }
                 when (code) {
-                    FIRST_CALL_TRANSACTION + 0 -> { // getVersionCode (v2) / getVersion (v1)
+                    FIRST_CALL_TRANSACTION + 0 -> {
                         reply?.writeNoException()
                         reply?.writeInt(if (isV2) 5 else 1)
                         return true
                     }
-                    FIRST_CALL_TRANSACTION + 1 -> { // getVersionName (v2) / getBinder (v1)
+                    FIRST_CALL_TRANSACTION + 1 -> {
                         reply?.writeNoException()
                         if (isV2) {
                             reply?.writeString("5.0")
@@ -184,12 +175,12 @@ class DhizukuProvider : ContentProvider() {
                         }
                         return true
                     }
-                    FIRST_CALL_TRANSACTION + 2 -> { // isPermissionGranted
+                    FIRST_CALL_TRANSACTION + 2 -> {
                         reply?.writeNoException()
                         reply?.writeInt(if (isCallerAuthorized()) 1 else 0)
                         return true
                     }
-                    FIRST_CALL_TRANSACTION + 3 -> { // transact
+                    FIRST_CALL_TRANSACTION + 3 -> {
                         reply?.writeNoException()
                         val adminComponent =
                             android.content.ComponentName(
@@ -203,7 +194,7 @@ class DhizukuProvider : ContentProvider() {
                         reply?.writeBundle(bundle)
                         return true
                     }
-                    FIRST_CALL_TRANSACTION + 4 -> { // getOwnerComponent
+                    FIRST_CALL_TRANSACTION + 4 -> {
                         reply?.writeNoException()
                         val adminComponent =
                             android.content.ComponentName(
@@ -211,7 +202,7 @@ class DhizukuProvider : ContentProvider() {
                                 af.shizuku.manager.admin.DhizukuAdminReceiver::class.java.name,
                             )
                         if (reply != null) {
-                            reply.writeInt(1) // non-null Parcelable
+                            reply.writeInt(1)
                             adminComponent.writeToParcel(reply, 0)
                         }
                         return true
@@ -219,10 +210,6 @@ class DhizukuProvider : ContentProvider() {
                 }
             }
 
-            // getDelegatedScopes (15) / setDelegatedScopes (16) from the v2 IDhizuku AIDL. Amarok
-            // calls both right after it gets permission (#670). Like Dhizuku's own server, the
-            // calls run as us (the device owner); unlike it, a client may only touch its own
-            // package's scopes.
             if (code == FIRST_CALL_TRANSACTION + 15 || code == FIRST_CALL_TRANSACTION + 16) {
                 try {
                     data.enforceInterface("com.rosan.dhizuku.aidl.IDhizuku")
@@ -326,12 +313,6 @@ class DhizukuProvider : ContentProvider() {
         return bundle
     }
 
-    // Every client calls Dhizuku.init() (this provider) before requestPermission(), and only
-    // here does Android tell us who is really calling. The permission activity is exported and
-    // has nothing but the uid the request claims, so it only answers uids seen here: another app
-    // can't raise an "Allow X?" prompt for an app that never asked. In memory is enough: clients
-    // (Amarok, MDPC) call init() right before asking, and init() calls here again whenever this
-    // process has died since.
     private fun rememberClient(extras: Bundle?) {
         val uid = Binder.getCallingUid()
         if (uid == android.os.Process.myUid()) return
@@ -343,9 +324,7 @@ class DhizukuProvider : ContentProvider() {
                 android.content.pm.PackageManager.SIGNATURE_MATCH
         if (isCompatAddOn) {
             val forwarded = runCatching { extras?.getInt(EXTRA_FORWARDED_CLIENT_UID, -1) }.getOrNull() ?: -1
-            // The add-on from r3270/r3272 doesn't forward the uid. Its users would otherwise be
-            // denied without a word, so while one is in use the check is skipped (the old
-            // behavior) until they update it.
+
             if (forwarded >= 0) connectedUids.add(forwarded) else oldCompatAddOnSeen = true
             return
         }
@@ -355,11 +334,8 @@ class DhizukuProvider : ContentProvider() {
     companion object {
         private const val COMPAT_PACKAGE = "af.shizuku.plus.dhizuku"
 
-        // Interface descriptors of the Shizuku+ server and its sub-binders (server, remote
-        // process, Plus services, rish).
         private val OWN_DESCRIPTOR_PREFIXES = listOf("moe.shizuku.", "af.shizuku.", "rikka.shizuku.", "rikka.rish.")
 
-        // Set by the Dhizuku Compat add-on (DhizukuProviderProxy); keep the two in sync.
         private const val EXTRA_FORWARDED_CLIENT_UID = "af.shizuku.plus.dhizuku.client_uid"
 
         private val connectedUids: MutableSet<Int> =
@@ -368,7 +344,6 @@ class DhizukuProvider : ContentProvider() {
 
         @Volatile private var oldCompatAddOnSeen = false
 
-        /** Whether [uid] has connected to this provider since the app process started. */
         fun hasConnected(uid: Int): Boolean = oldCompatAddOnSeen || uid in connectedUids
     }
 }
