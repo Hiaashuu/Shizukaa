@@ -35,11 +35,6 @@ import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentManager
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 
-/**
- * Picker for one swipe direction (a radio list with a still preview of the choice), or the
- * on/off list for the long-press menu. Writes straight to preferences; the rows that show the
- * current choice listen for the change.
- */
 class SwipeActionPickerSheet : BottomSheetDialogFragment() {
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -169,7 +164,6 @@ class SwipeActionPickerSheet : BottomSheetDialogFragment() {
         private const val ARG_MODE = "mode"
         private const val TAG = "swipe_action_picker"
 
-        /** Mirrors the defaults of the `ShizukuSettings.isLp*` getters the app list reads. */
         val LONG_PRESS_ITEMS =
             listOf(
                 LongPressItem(ShizukuSettings.Keys.KEY_LP_OPEN_APP, R.string.settings_lp_open_app, R.drawable.ic_outline_play_arrow_24, true),
