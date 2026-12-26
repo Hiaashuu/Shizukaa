@@ -21,8 +21,8 @@ import java.util.Map;
 import java.util.Objects;
 
 public class ProcessManager extends IProcessManager.Stub {
-    // transact sub service binder before destroy
-    public static int TRANSACT_ON_DESTROY_CODE = 0x00FF0000; // 16711680
+
+    public static int TRANSACT_ON_DESTROY_CODE = 0x00FF0000;
 
     private final List<Process> mServiceProcesses = new ArrayList<>();
 
@@ -128,7 +128,6 @@ public class ProcessManager extends IProcessManager.Stub {
             throw new IllegalStateException(e);
         }
     }
-
 
     @Override
     public void linkDeathTo(@Nullable ParcelableBinder pBinder) throws RemoteException {
