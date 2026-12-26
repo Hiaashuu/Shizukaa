@@ -14,10 +14,6 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
-// Extends AppActivity (not plain AppCompatActivity) so onApplyUserThemeResource/
-// computeUserThemeKey actually run - without it, the manifest's Theme.App.DialogHost
-// (declared with a hardcoded Dark parent, same as GrantPermissions/RequestPermissionActivity)
-// renders literally dark instead of being rebased to the user's actual theme preference.
 class AdbPairingDialogActivity : AppActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -85,8 +81,7 @@ class AdbPairingDialogActivity : AppActivity() {
                 .setNegativeButton(android.R.string.cancel) { _, _ -> finish() }
                 .setOnCancelListener { finish() }
                 .create()
-        // OK checks the input first and keeps the dialog open on a mistake; it used to close
-        // either way, so a typo just made the dialog vanish with nothing sent.
+
         dialog.setOnShowListener {
             dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val targetPort =
