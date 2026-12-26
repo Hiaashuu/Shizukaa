@@ -1,15 +1,7 @@
-/*
- * This file is auto-generated.  DO NOT MODIFY.
- * Using: aidl -p/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/framework.aidl -o/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/out_manager -I/storage/emulated/0/AndroidCSProjects/ShizukaaX/manager/src/main/aidl /storage/emulated/0/AndroidCSProjects/ShizukaaX/manager/src/main/aidl/com/rosan/dhizuku/IDhizuku.aidl
- *
- * DO NOT CHECK THIS FILE INTO A CODE TREE (e.g. git, etc..).
- * ALWAYS GENERATE THIS FILE FROM UPDATED AIDL COMPILER
- * AS A BUILD INTERMEDIATE ONLY. THIS IS NOT SOURCE CODE.
- */
 package com.rosan.dhizuku;
 public interface IDhizuku extends android.os.IInterface
 {
-  /** Default implementation for IDhizuku. */
+
   public static class Default implements com.rosan.dhizuku.IDhizuku
   {
     @Override public int getVersion() throws android.os.RemoteException
@@ -33,19 +25,16 @@ public interface IDhizuku extends android.os.IInterface
       return null;
     }
   }
-  /** Local-side IPC implementation stub class. */
+
   public static abstract class Stub extends android.os.Binder implements com.rosan.dhizuku.IDhizuku
   {
-    /** Construct the stub and attach it to the interface. */
+
     @SuppressWarnings("this-escape")
     public Stub()
     {
       this.attachInterface(this, DESCRIPTOR);
     }
-    /**
-     * Cast an IBinder object into an com.rosan.dhizuku.IDhizuku interface,
-     * generating a proxy if needed.
-     */
+
     public static com.rosan.dhizuku.IDhizuku asInterface(android.os.IBinder obj)
     {
       if ((obj==null)) {
@@ -203,13 +192,13 @@ public interface IDhizuku extends android.os.IInterface
     static final int TRANSACTION_isPermissionGranted = (android.os.IBinder.FIRST_CALL_TRANSACTION + 3);
     static final int TRANSACTION_transact = (android.os.IBinder.FIRST_CALL_TRANSACTION + 4);
   }
-  /** @hide */
+
   public static final java.lang.String DESCRIPTOR = "com.rosan.dhizuku.IDhizuku";
   public int getVersion() throws android.os.RemoteException;
   public android.os.IBinder getBinder() throws android.os.RemoteException;
   public boolean isPermissionGranted() throws android.os.RemoteException;
   public android.os.Bundle transact(int code, android.os.Bundle data) throws android.os.RemoteException;
-  /** @hide */
+
   static class _Parcel {
     static private <T> T readTypedObject(
         android.os.Parcel parcel,
