@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The one home for features still being built. The first categories are open to everyone; the
-     last ("Developer previews", key kept from the old Developer options category) holds the riskier
-     ones and is only shown, and searchable, once Developer options are unlocked. -->
+
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
@@ -113,7 +111,6 @@
             android:defaultValue="false"
             app:badgeType="experimental" />
 
-        <!-- Fluid motion: springier slides, layered neighbours, tilt. Titles only: cards shrink to their title in edit mode / while moving. -->
         <ListPreference
             android:key="home_drag_style"
             app:useSimpleSummaryProvider="true"
@@ -123,7 +120,6 @@
             android:defaultValue="fluid"
             android:icon="@drawable/ic_drag_handle" />
 
-        <!-- Switch rows only (GrayableIconSwitchPreference); Compose switches keep the standard look. -->
         <ListPreference
             android:key="switch_row_design"
             android:title="@string/settings_switch_row_design_title"
@@ -132,7 +128,6 @@
             android:defaultValue="standard"
             android:icon="@drawable/ic_animation_24" />
 
-        <!-- Mix looks per surface: "Follow theme" keeps today's behaviour (Blur UI and AMOLED+). -->
         <ListPreference
             android:key="style_status_buttons"
             app:useSimpleSummaryProvider="true"
@@ -151,7 +146,6 @@
             android:defaultValue="auto"
             android:icon="@drawable/ic_palette_24" />
 
-        <!-- "Follow" keeps the global Corner rounding. -->
         <ListPreference
             android:key="corners_nav_bar"
             app:useSimpleSummaryProvider="true"
