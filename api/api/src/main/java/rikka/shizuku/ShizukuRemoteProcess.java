@@ -27,9 +27,7 @@ public class ShizukuRemoteProcess extends Process implements Parcelable {
     private InputStream is;
 
     ShizukuRemoteProcess(IRemoteProcess remote) {
-        // The service returns null when the privileged process could not be started (e.g. the
-        // command failed to spawn, or a stale server rejected the call). Fail with a clear,
-        // catchable exception instead of an NPE on remote.asBinder() (SHIZUKUPLUS-85).
+
         if (remote == null) {
             throw new IllegalStateException(
                     "Shizuku returned a null remote process for newProcess() — the privileged service could not start the command");
@@ -46,7 +44,6 @@ public class ShizukuRemoteProcess extends Process implements Parcelable {
             Log.e(TAG, "linkToDeath", e);
         }
 
-        // The reference to the binder object must be hold
         CACHE.add(this);
     }
 
@@ -103,8 +100,7 @@ public class ShizukuRemoteProcess extends Process implements Parcelable {
 
     @Override
     public void destroy() {
-        // Like Process.destroy(), never throws: a dead binder means the process (or the whole
-        // server) is already gone, which is what the caller wanted. Callers do this in finally.
+
         try {
             remote.destroy();
         } catch (RemoteException e) {
