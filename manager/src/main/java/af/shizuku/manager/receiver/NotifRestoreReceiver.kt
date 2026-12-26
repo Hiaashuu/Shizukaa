@@ -9,8 +9,7 @@ class NotifRestoreReceiver : BroadcastReceiver() {
         context: Context,
         intent: Intent,
     ) {
-        // Renders again from WorkManager's state, so work that is still queued gets its controls
-        // back even in a process started just for this broadcast. A swiped notice stays dismissed.
+
         val pending = goAsync()
         ShizukuReceiverStarter.restoreNotification(
             context,
