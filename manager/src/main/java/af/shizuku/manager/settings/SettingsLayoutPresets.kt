@@ -1,6 +1,5 @@
 package af.shizuku.manager.settings
 
-/** Layouts that ship with the app. They only change defaults, so a user's own edits still win. */
 object SettingsLayoutPresets {
     private val allSections =
         listOf(
