@@ -1,18 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- To translators: you can leave your here -->
-    <!-- UI Settings - Expressive -->
-    <!-- UI Settings - Display -->
-    <!-- UI Settings - One UI Theme -->
-    <!-- UI Settings - Typography & Layout -->
-    <!-- UI Settings - Corner Rounding -->
-    <!-- Home - Status -->
+
     <string name="home_status_service_is_running">%1$s rulează</string>
     <string name="home_status_service_not_running">%1$s nu rulează</string>
-    <!-- %2$s is the Shizuku service API version (e.g. 13.6), not the app version. -->
+
     <string name="home_status_service_version">Versiune %2$s, %1$s</string>
     <string name="home_status_service_version_update"><![CDATA[Versiune %2$s, %1$s<br>Pornește din nou pentru a actualiza la versiunea %3$s]]></string>
-    <!-- Home - Adb -->
+
     <string name="home_adb_title"><![CDATA[Începe prin a te conecta la un computer]]></string>
     <string name="home_adb_description"><![CDATA[Pentru dispozitivele fără root, trebuie să utilizezi adb pentru a porni Shizukaa (necesită conexiune la computer). Acest proces trebuie repetat de fiecare dată când dispozitivul este repornit. <b><a href="%1$s">Citește ajutorul</a></b>.]]></string>
     <string name="home_adb_button_view_help">Citește ajutorul</string>
@@ -20,12 +14,12 @@
     <string name="home_adb_dialog_view_command_message"><![CDATA[<font face=monospace>%1$s</font><br><br>* Există și alte considerații, mai întâi confirmă că ai citit ajutorul.]]></string>
     <string name="home_adb_dialog_view_command_copy_button">Copiere</string>
     <string name="home_adb_dialog_view_command_button_send">Trimitere</string>
-    <!-- Home - Wireless Adb -->
+
     <string name="home_wireless_adb_title"><![CDATA[Pornește prin depanare fără fir]]></string>
     <string name="home_wireless_adb_description"><![CDATA[Pe Android 11 sau o versiune ulterioară, poți activa depanarea wireless și poți porni Shizukaa direct de pe dispozitiv, fără a te conecta la un computer.<p>Mai întâi consultă ghidul pas cu pas.]]></string>
     <string name="home_wireless_adb_description_pre_11"><![CDATA[Înainte de Android 11, este necesară conectarea la un computer pentru a activa depanarea fără fir.]]></string>
     <string name="home_wireless_adb_view_guide_button">Ghidul pas cu pas</string>
-    <!-- Adb -->
+
     <string name="dialog_adb_discovery">Se caută serviciul de depanare fără fir</string>
     <string name="dialog_adb_discovery_message">Activează „Depanare wireless” în „Opțiuni
         dezvoltator”. „Depanarea wireless” se dezactivează automat când se schimbă rețeaua.
@@ -52,11 +46,7 @@
         pași:\n- Navigați la „Opțiuni pentru dezvoltatori”\n- Activați „Depanare USB” și „Depanare
         wireless”\n- Atingeți partea stângă a opțiunii „Depanare wireless”\n- Atingeți „Asocieți
         dispozitivul cu cod de asociere”\n- Introduceți codul de asociere în notificare</string>
-    <!-- Service Doctor -->
-    <!-- Root Compatibility -->
-    <!-- Shell Tutorial -->
-    <!-- Adb Pairing Dialog -->
-    <!-- App Management -->
+
     <string name="dialog_adb_pairing_accessibility_enable">Vă rugăm să activați serviciul de
         accesibilitate pentru a începe procesul de asociere. Acest lucru permite dispozitivului
         Shizuku să detecteze codul de asociere.\n\nServiciul de accesibilitate va fi dezactivat când
@@ -98,12 +88,12 @@
         ar fi MIUI) interpermit accesul aplicațiilor la rețea atunci când nu sunt vizibile, chiar
         dacă aplicația folosește un serviciu de prim-plan. Vă rugăm să dezactivați funcțiile de
         optimizare a bateriei pentru Shizuku pe astfel de sisteme.</string>
-    <!-- Home - Root -->
+
     <string name="home_root_title"><![CDATA[Pornire (pentru dispozitive root-ate)]]></string>
     <string name="home_root_description"><![CDATA[Dacă folosești Magisk, poți încerca %1$s. Pentru utilizatorii root, acesta va înlocui în cele din urmă Shizukaa. Reține că aplicațiile existente trebuie să se modifice puțin pentru a utiliza %2$s.]]></string>
     <string name="home_root_button_start">Pornire</string>
     <string name="home_root_button_restart">Repornire</string>
-    <!-- Home - Application management -->
+
     <string name="home_app_management_title">Gestionare aplicație</string>
     <plurals name="home_app_management_authorized_apps_count">
         <item quantity="one"><![CDATA[%d aplicație autorizată]]></item>
@@ -113,15 +103,15 @@
     <string name="home_app_management_view_authorized_apps"><![CDATA[Atinge pentru a gestiona aplicațiile autorizate]]></string>
     <string name="home_app_management_empty">Aplicațiile care au solicitat sau au declarat
         permisiunea Shizuku vor fi afișate aici.</string>
-    <!-- Home - Automation -->
+
     <string name="home_automation_title">Controlează Shizukaa cu aplicații de automatizare</string>
     <string name="home_automation_description">Aplicații precum Tasker și MacroDroid pot trimite
         intenții de pornire/oprire automată a Shizuku.</string>
     <string name="home_automation_button_view_intents">Vizualizați intențiile</string>
-    <!-- Home - Learn more -->
+
     <string name="home_learn_more_title">Ghid pentru dezvoltatori</string>
     <string name="home_learn_more_description">Află cum să dezvolți cu Shizukaa</string>
-    <!-- Home - Adb permissions limited -->
+
     <string name="home_adb_is_limited_title">Trebuie să faci un pas suplimentar</string>
     <string name="home_adb_is_limited_description">Producătorul dispozitivului are permisiuni adb
         limitate, iar aplicațiile care folosesc Shizuku nu vor funcționa corect.
@@ -130,14 +120,12 @@
         pentru dezvoltatori”. Citește ajutorul pentru detalii despre cum să faci acest lucru.
         \n
         \nPoate fi necesar să repornești Shizuku pentru ca operațiunea să intre în vigoare.</string>
-    <!-- Application management - context menu -->
-    <!-- Application management - search / filter / sort -->
-    <!-- Application management -->
+
     <string name="app_management_dialog_adb_is_limited_title">Permisiunea adb este limitată</string>
     <string name="app_management_dialog_adb_is_limited_message"><![CDATA[Este foarte posibil ca producătorul dispozitivului să limiteze permisiunea adb.<p>Este posibil să existe o soluție pentru acest sistem în <b><a href="%1$s">acest document</a></b>.]]></string>
     <string name="app_management_item_summary_requires_root">* necesită Shizukaa să rulează cu root</string>
     <string name="app_management_toggle_all">Comutare toate</string>
-    <!-- Terminal -->
+
     <string name="home_terminal_title">Utilizează Shizukaa în aplicații terminale</string>
     <string name="home_terminal_description">Executați comenzi shell în aplicațiile terminale prin
         Shizuku</string>
@@ -157,12 +145,7 @@
         fișierul de configurare %3$s al aplicației terminale.</string>
     <string name="terminal_tutorial_3">Deschideți un shell cu următoarea comandă:</string>
     <string name="rish_description"><![CDATA[Cu %1$s, puteți rula comenzi shell în orice aplicație terminal.<p>Atingeți pentru a afla mai multe despre cum să o utilizați.]]></string>
-    <!-- Settings — swipe customisation -->
-    <!-- Settings — long-press customisation -->
-    <!-- Onboarding -->
-    <!-- Swipe hint overlay -->
-    <!-- App Name & Icon Customization / Camouflage (Issue #615) -->
-    <!-- Settings -->
+
     <string name="settings_title">Setări</string>
     <string name="settings_start_on_boot">Pornire la pornire</string>
     <string name="settings_start_on_boot_summary">Necesită Android 11+ sau root</string>
@@ -188,16 +171,7 @@
     <string name="settings_legacy_pairing">Împerechere moștenită</string>
     <string name="settings_legacy_pairing_summary">Introduceți codul de asociere într-o casetă de
         dialog în loc de o notificare</string>
-    <!-- Shizukaa Features -->
-    <!-- Plus feature short titles (used in settings preference titles) -->
-    <!-- Dhizuku admin tools -->
-    <!-- Backup / Restore settings -->
-    <!-- Experimental Plus settings (developer section) -->
-    <!-- Detailed Help Strings -->
-    <!-- Plus settings category titles -->
-    <!-- Root Integration (renamed from Legacy Compatibility) -->
-    <!-- Sentry Offline Notice -->
-    <!-- Bug Report Dialog -->
+
     <string name="bug_report_dialog_before_reporting">Mai întâi, vă rugăm să faceți următoarele:</string>
     <string name="bug_report_dialog_update">Verifică dacă folosești ^1.</string>
     <string name="bug_report_dialog_link_update">ultima versiune</string>
@@ -210,33 +184,25 @@
         cont.</string>
     <string name="bug_report_dialog_method_2">În caz contrar, poți trimite un e-mail.</string>
     <string name="bug_report_dialog_button_email">Email</string>
-    <!-- Service Doctor -->
-    <!--
-      Three recovery outcomes — shown after the 1-tap wallet fix runs.
-      ROOT:        Shizuku uid=0 — verdict files deleted, immediate recovery expected.
-      ADB_MODE:    Shizuku uid=2000 — can\'t touch GMS data dir; best-effort steps taken.
-      NO_SHIZUKU:  Shizuku wasn\'t running; only unprivileged Wallet stop was possible.
-    -->
-    <!-- Snackbar -->
+
     <string name="snackbar_invalid_port">Portul trebuie să fie între 1 și 65535</string>
     <string name="snackbar_battery_optimization_home">Optimizarea bateriei trebuie dezactivată
         pentru ca pornirea la pornire/funcția de supraveghere să funcționeze corect.</string>
     <string name="snackbar_battery_optimization_settings">Dezactivați optimizarea bateriei pentru a
         utiliza această funcție.</string>
     <string name="snackbar_action_fix">Reparare</string>
-    <!-- Toast -->
+
     <string name="toast_no_email_app">Nu a fost găsită nicio aplicație de e-mail</string>
     <string name="toast_shizuku_already_starting">Shizukaa începe deja în fundal</string>
     <string name="toast_accessibility_tv_only">Acest serviciu este suportat doar pe dispozitive TV.</string>
-    <!-- Dark Mode Setting Override -->
+
     <string name="dark_theme">Temă</string>
     <string name="dark_theme_off">Întotdeauna lumină</string>
     <string name="dark_theme_on">Întotdeauna întuneric</string>
-    <!-- About -->
-    <!-- Start/Stop -->
+
     <string name="action_stop">Oprire Shizukaa</string>
     <string name="dialog_stop_message">Serviciul Shizukaa va fi oprit.</string>
-    <!-- Notification -->
+
     <string name="notification_channel_adb_pairing">Asociere prin depanare fără fir</string>
     <string name="notification_adb_pairing_input_paring_code">Introdu codul de asociere</string>
     <string name="notification_adb_pairing_searching_for_service_title">Se caută serviciul de
@@ -248,17 +214,17 @@
     <string name="notification_adb_pairing_succeed_text">Poți porni serviciul Shizukaa acum.</string>
     <string name="notification_adb_pairing_failed_title">Asocierea eșuată</string>
     <string name="notification_adb_pairing_retry">Încearcă din nou</string>
-    <!-- Permission related, appears in system permission UI -->
+
     <string name="permission_label">accesare Shizukaa</string>
     <string name="permission_description">Permite aplicației să folosească Shizukaa.</string>
     <string name="permission_warning_template"><![CDATA[Permiți <b>%1$s</b> să %2$s\?]]></string>
     <string name="grant_dialog_button_allow_always">Permite tot timpul</string>
     <string name="grant_dialog_button_deny">"Refuz"</string>
-    <!-- Starter -->
+
     <string name="starter">Începător</string>
     <string name="start_with_root_failed">Nu se poate porni serviciul deoarece permisiunea root nu
         este acordată sau acest dispozitiv nu este root-at.</string>
-    <!-- WADB Starter -->
+
     <string name="wadb_notification_title">Pornirea lui Shizukaa…</string>
     <string name="wadb_notification_wifi_required">Se așteaptă conexiunea Wi-Fi înainte de a
         continua</string>
@@ -267,94 +233,27 @@
     <string name="wadb_permission_error_notification_title">Eroare de permisiune</string>
     <string name="wadb_permission_error_notification_content">Shizuku are nevoie de
         WRITE_SECURE_SETTINGS pentru a porni la pornire. Atingeți pentru a afla cum să îl acordați.</string>
-    <!-- Watchdog -->
+
     <string name="watchdog_running">Watchdog-ul rulează</string>
     <string name="watchdog_turn_off">Opreşte</string>
     <string name="watchdog_shizuku_crashed_title">Shizukaa s-a prăbușit recent</string>
     <string name="watchdog_shizuku_crashed_text">Watchdog a repornit serviciul. Apasă pentru a afla
         despre posibile soluții pentru a preveni viitoare blocări.</string>
-    <!-- Misc -->
+
     <string name="dialog_cannot_open_browser_title">Nu se poate porni browser-ul</string>
     <string name="toast_copied_to_clipboard">Copiat în clipboard</string>
     <string name="accessibility_service_description">Oferă asistență pentru asocierea dispozitivelor
         (de exemplu, televizoare cu Android 14+) unde nu se pot utiliza notificările sau ecranul
         divizat.\n\nPermite Shizuku să extragă codul de asociere din ecranul de asociere pentru
         depanarea wireless. Se va dezactiva automat odată ce codul de asociere este găsit.</string>
-    <!-- Messages for legacy -->
+
     <string name="dialog_legacy_not_support_title">%1$s nu suportă Shizukaa modern</string>
     <string name="dialog_legacy_not_support_message"><![CDATA[Vechea versiune Shizukaa a fost retrasă din martie 2019. De asemenea, vechea versiune Shizukaa nu funcționează pe sisteme Android mai noi.<p>Cere dezvoltatorului <b>%1$s</b> să actualizeze.]]></string>
     <string name="dialog_requesting_legacy_title">%1$s solicită Shizukaa vechi</string>
     <string name="dialog_requesting_legacy_message"><![CDATA[<b>%1$s</b> are suport Shizukaa modern, dar solicită Shizukaa vechi. Acest lucru se poate datora faptului că Shizukaa nu rulează, verifică în aplicația Shizukaa.<p>Versiunea veche a Shizukaa a fost retrasă din martie 2019.]]></string>
     <string name="dialog_requesting_legacy_button_open_shizuku">Deschide Shizukaa</string>
     <string name="wadb_notification_attempt_now">Încearcă acum</string>
-    <!-- Settings navigation summaries -->
-    <!-- Accessibility - Content Descriptions -->
-    <!-- Empty State Views -->
-    <!-- Settings diagnostics preference (settings_advanced.xml) -->
-    <!-- Verified install preferences (settings_app_management.xml) -->
-    <!-- Custom accent color preference (settings_personalization.xml) -->
-    <!-- Update Settings -->
-    <!-- SU Bridge configuration -->
-    <!-- Root modules — Rootless Bridges -->
-    <!-- Root modules — Mocking &amp; Simulation -->
-    <!-- Bootloader Integration settings -->
-    <!-- Developer Options -->
-    <!-- Update Notifications -->
-    <!-- Migration Dialog -->
-    <!-- Update Dialogs -->
-    <!-- Settings backup/restore -->
-    <!-- Common action labels -->
-    <!-- Service Doctor auto-fix -->
-    <!-- ADB Pairing -->
-    <!-- Update dialog -->
-    <!-- Accessibility service status -->
-    <!-- Dhizuku Device Owner Setup -->
-    <!-- Clear Device Owner (Issue #237) -->
-    <!-- Pairing fallback (Issue #204) -->
-    <!-- Remote App DB Sync -->
-    <!-- Binder Enhancements (Issue #199) -->
-    <!-- Automation Engine (Issue #435) -->
-    <!-- Companion Mode -->
-    <!-- App picker dialog -->
-    <!-- Root Compatibility Hub -->
-    <!-- Home Automation dialog labels -->
-    <!-- Misc -->
+
     <string name="settings_help">Ajutor</string>
-    <!-- APK verification API key strings -->
-    <!-- Scripting & Snippets (#11) -->
-    <!-- Tasker/Locale automation plugin (#6) -->
-    <!-- Network Firewall automation trusted networks -->
-    <!-- Biometric lock -->
-    <!-- Stealth mode -->
-    <!-- OTA flash danger dialog -->
-    <!-- SU path preset picker dialog -->
-    <!-- Device Owner (Dhizuku) toasts -->
-    <!-- Backup/restore picker dialog -->
-    <!-- Peer Settings Sharing / Drop-In Sync -->
-    <!-- Samsung ADB dialog -->
-    <!-- Tile service: state subtitles (shown in Samsung OneUI wide tile text area and standard subtitle) -->
-    <!-- Tile service: mode labels -->
-    <!-- Tile service: action labels (tap dialog and long-press options activity) -->
-    <!-- Tile service error -->
-    <!-- App Profiles automation activity -->
-    <!-- App Backup feature -->
-    <!-- Mode-contextual settings (#433) -->
-    <!-- Hide backup settings (#461) -->
-    <!-- Launcher icon &amp; stealth -->
-    <!-- AI Bridge -->
-    <!-- Package identity / MDM bypass UI (#469) -->
-    <!-- Device Control card &amp; screen -->
-    <!-- Stealth Mode -->
-    <!-- Per-section corner style options (shared by home card and settings card shape prefs) -->
-    <!-- Feature Hub experimental category label -->
-    <!-- Permission Manager card &amp; screen -->
-    <!-- Home layout simulator accessibility labels (decorative preview widget — a11y toggles) -->
-    <!-- Keep-alive and stability tips for unexpected deactivations -->
-    <!-- Activity log entries. The log stores the English text (it is parsed for the event type and
-         exported in bug reports); ActivityLogText maps it to these when it is shown. -->
-    <!-- Adaptive settings & tiered complexity -->
-    <!-- In-App Knowledgebase & Consumer-friendly settings -->
-    <!-- Adaptive Recommendations & Startup Scripts -->
-    <!-- App Reachability & Filtering -->
-    <!-- Settings standardization: standard rows replacing the compound grids -->
+
 </resources>
