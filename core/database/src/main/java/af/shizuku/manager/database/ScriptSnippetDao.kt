@@ -8,9 +8,6 @@ import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
-/**
- * Data Access Object for saved script snippets.
- */
 @Dao
 interface ScriptSnippetDao {
 
