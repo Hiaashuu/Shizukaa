@@ -5,7 +5,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 
-/** The shared problem notification was swiped away; see [ShizukuIssues.onSharedDismissed]. */
 class IssueDismissReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
