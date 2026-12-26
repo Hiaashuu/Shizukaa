@@ -9,7 +9,6 @@ import android.view.ViewGroup
 import rikka.recyclerview.BaseViewHolder
 import rikka.recyclerview.BaseViewHolder.Creator
 
-/** Shown under the status card when every other card is hidden; its data restores them. */
 class AllCardsHiddenViewHolder(
     private val binding: HomeAllHiddenBinding,
     root: View,
