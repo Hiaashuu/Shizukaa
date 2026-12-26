@@ -6,7 +6,6 @@ import android.widget.EditText
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 
-/** The "Layouts" dialogs: save, switch, update and delete layouts, and apply built-in presets. */
 object SettingsLayoutProfilesUi {
     fun show(
         context: Context,
@@ -62,7 +61,7 @@ object SettingsLayoutProfilesUi {
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.settings_layout_save) { _, _ ->
                 val name = input.text.toString()
-                // Re-saving a name that already exists overwrites that layout rather than piling up copies.
+
                 val same = SettingsLayoutStore.profiles().firstOrNull { it.name.equals(name.trim(), true) }
                 if (SettingsLayoutStore.saveProfile(name, overwrite?.id ?: same?.id) == null) {
                     Toast.makeText(context, R.string.settings_layout_limit, Toast.LENGTH_SHORT).show()
@@ -129,13 +128,12 @@ object SettingsLayoutProfilesUi {
                     SettingsLayoutStore.applyPreset(preset, keepMyEdits = i == 1)
                     onChanged()
                 }
-                // Keeping your edits loses nothing, so only a full replace needs the save-first prompt.
+
                 if (i == 1) apply() else guardUnsaved(context, preset, apply)
             }.show()
             .dismissWithOwner()
     }
 
-    /** Before a layout is replaced, offers to save it if it was never saved or changed since it was. */
     fun guardUnsaved(
         context: Context,
         incoming: LayoutProfile,
