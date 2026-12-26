@@ -15,7 +15,6 @@ import timber.log.Timber
 
 abstract class AppBarActivity : AppActivity() {
 
-    /** Axis for window enter/exit transitions. Z = forward/back (root→detail). X = lateral (sibling screens). */
     protected open val transitionAxis: Int = MaterialSharedAxis.Z
 
     protected val rootView: ViewGroup by unsafeLazy {
@@ -27,10 +26,7 @@ abstract class AppBarActivity : AppActivity() {
     protected var toolbar: Toolbar? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Same recreate()-vs-content-transition hazard as AppActivity's Explode() transitions
-        // (see its companion object comment) - must honor the same suppression flag or a
-        // recreateWithoutTransition() call from any AppBarActivity subclass gets a black
-        // screen stuck behind these MaterialSharedAxis transitions instead.
+
         if (!suppressTransitionOnCreate) {
             val axis = transitionAxis
             window.enterTransition = MaterialSharedAxis(axis, true)
@@ -68,13 +64,10 @@ abstract class AppBarActivity : AppActivity() {
                     insets
                 }
 
-                // When blur is enabled the window already has setBackgroundBlurRadius applied
-                // (AppActivity.onCreate). The AppBar's opaque colorBackground blocks it. On API
-                // 31+ make it semi-transparent so the frosted-glass effect is visible (#449).
                 val prefs = createDeviceProtectedStorageContext()
                     .getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
                 if (prefs.getBoolean("blur_ui_enabled", false) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    container.background?.mutate()?.alpha = 230 // ~90% opacity
+                    container.background?.mutate()?.alpha = 230
                 }
             } else {
                 Timber.tag("AppBarActivity").w("Toolbar or container not found in layout.")
