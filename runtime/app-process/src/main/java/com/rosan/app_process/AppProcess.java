@@ -124,9 +124,6 @@ public abstract class AppProcess implements Closeable {
         return initialized();
     }
 
-    /*
-     * 启动一个新的Process，并返回一个Android的IBinder，方便进行远程进程管理
-     * */
     protected @Nullable IProcessManager newManager() {
         IBinder binder = isolatedServiceBinder(new ComponentName(mContext.getPackageName(), ProcessManager.class.getName()));
         if (binder == null) return null;
@@ -150,13 +147,9 @@ public abstract class AppProcess implements Closeable {
             throw rethrown;
         } catch (Exception ignored) {
         }
-        // 无需在此处设置为null，因为已经在Binder::linkToDeath中实现了此操作，当ProcessManager::exit时，会调用到此方法
-//        mManager = null;
+
     }
 
-    /*
-     * 根据传来的进程参数启动一个Process
-     * */
     protected @NonNull Process newProcess(@NonNull ProcessParams params) throws IOException {
         List<String> cmdList = params.getCmdList();
         Map<String, String> env = params.getEnv();
@@ -252,9 +245,6 @@ public abstract class AppProcess implements Closeable {
     public static class Default extends AppProcess {
     }
 
-    /*
-     * 不在新进程启动，而是直接在当前进程中进行
-     * */
     public static class None extends AppProcess {
         @Nullable
         @Override
