@@ -365,7 +365,7 @@ class AdbKey(
                 keyGenerator.init(parameterSpec)
                 keyGenerator.generateKey()
             } catch (e: Exception) {
-                // Samsung Knox or Auto Blocker can throw ProviderException or generic Exception here
+
                 Timber.tag(TAG).w("Failed to generate encryption key in KeyStore. Device might have restricted KeyStore access: ${e.message}")
                 null
             }
@@ -511,19 +511,7 @@ class AdbKey(
         get() =
             @RequiresApi(Build.VERSION_CODES.R)
             object : X509ExtendedTrustManager() {
-                /**
-                 * Validates the certificate chain for ADB TLS connection.
-                 *
-                 * ADB uses self-signed certificates for peer-to-peer connections.
-                 * This implementation follows the Trust-on-First-Use (TOFU) model:
-                 * - Validates certificate format and validity dates
-                 * - Accepts self-signed certificates (expected for ADB)
-                 * - Logs certificate information for audit purposes
-                 *
-                 * @param chain The certificate chain presented by the peer
-                 * @param authType The key exchange algorithm used
-                 * @throws CertificateException if validation fails
-                 */
+
                 @Throws(CertificateException::class)
                 override fun checkClientTrusted(
                     chain: Array<out X509Certificate>?,
@@ -578,40 +566,20 @@ class AdbKey(
 
                 override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
 
-                /**
-                 * Performs comprehensive validation of the certificate chain.
-                 *
-                 * Validation steps:
-                 * 1. Check chain is not null and not empty
-                 * 2. Verify certificate validity dates (not expired, not not-yet-valid)
-                 * 3. Verify certificate can be used for the intended purpose
-                 * 4. Log certificate details for audit trail
-                 *
-                 * Note: ADB uses self-signed certificates, so we don't verify the chain
-                 * against trusted CAs. Instead, we validate the certificate format and
-                 * rely on the ADB pairing protocol (SPAKE2+) for authentication.
-                 *
-                 * @param chain The certificate chain to validate
-                 * @param authType The authentication type
-                 * @param role The role (client or server) for logging
-                 * @throws CertificateException if validation fails
-                 */
                 @Throws(CertificateException::class)
                 private fun validateCertificateChain(
                     chain: Array<out X509Certificate>?,
                     authType: String?,
                     role: String,
                 ) {
-                    // Step 1: Validate chain is not null or empty
+
                     if (chain == null || chain.isEmpty()) {
                         Timber.tag(TAG).e("Certificate chain is null or empty for $role")
                         throw CertificateException("Certificate chain is null or empty")
                     }
 
-                    // Step 2: Validate the peer certificate (first in chain)
                     val peerCert = chain[0]
 
-                    // Check certificate validity dates
                     try {
                         peerCert.checkValidity()
                     } catch (e: Exception) {
@@ -619,7 +587,6 @@ class AdbKey(
                         throw CertificateException("Certificate validity check failed: ${e.message}", e)
                     }
 
-                    // Step 3: Log certificate details for audit purposes
                     Timber.tag(TAG).d("Validated $role certificate:")
                     Timber.tag(TAG).d("  Subject: ${peerCert.subjectDN}")
                     Timber.tag(TAG).d("  Issuer: ${peerCert.issuerDN}")
@@ -630,35 +597,27 @@ class AdbKey(
                     Timber.tag(TAG).d("  SHA-256 Fingerprint: ${peerCert.sha256Fingerprint}")
                     Timber.tag(TAG).d("  Auth Type: $authType")
 
-                    // Step 4: Verify certificate key usage if present
-                    // ADB certificates should support digitalSignature and/or keyEncipherment
                     val keyUsage = peerCert.keyUsage
                     if (keyUsage != null) {
-                        // Bit 0: digitalSignature, Bit 1: nonRepudiation, Bit 2: keyEncipherment
+
                         val hasDigitalSignature = keyUsage.size > 0 && keyUsage[0]
                         val hasKeyEncipherment = keyUsage.size > 2 && keyUsage[2]
 
                         if (!hasDigitalSignature && !hasKeyEncipherment) {
                             Timber.tag(TAG).w("Certificate lacks required key usage flags for $role")
-                            // Note: We don't throw here as some valid ADB implementations
-                            // may not set key usage extensions
+
                         }
                     }
 
-                    // Step 5: Verify certificate version (should be v3 for modern implementations)
                     if (peerCert.version < 3) {
                         Timber.tag(TAG).w("Certificate version is less than 3 for $role")
-                        // Note: We don't throw here to maintain compatibility
+
                     }
 
                     Timber.tag(TAG).d("$role certificate validation succeeded")
                 }
             }
 
-    /**
-     * Computes the SHA-256 fingerprint of an X509Certificate.
-     * Used for logging and audit purposes.
-     */
     private val X509Certificate.sha256Fingerprint: String
         get() {
             return try {
@@ -710,7 +669,6 @@ const val ANDROID_PUBKEY_MODULUS_SIZE_WORDS = ANDROID_PUBKEY_MODULUS_SIZE / 4
 const val RSAPublicKey_Size = 524
 
 private fun BigInteger.toAdbEncoded(): IntArray {
-    // little-endian integer with padding zeros in the end
 
     val endcoded = IntArray(ANDROID_PUBKEY_MODULUS_SIZE_WORDS)
     val r32 = BigInteger.ZERO.setBit(32)
@@ -725,17 +683,6 @@ private fun BigInteger.toAdbEncoded(): IntArray {
 }
 
 private fun RSAPublicKey.adbEncoded(name: String): ByteArray {
-    // https://cs.android.com/android/platform/superproject/+/android-10.0.0_r30:system/core/libcrypto_utils/android_pubkey.c
-
-    /*
-    typedef struct RSAPublicKey {
-        uint32_t modulus_size_words; // ANDROID_PUBKEY_MODULUS_SIZE
-        uint32_t n0inv; // n0inv = -1 / N[0] mod 2^32
-        uint8_t modulus[ANDROID_PUBKEY_MODULUS_SIZE];
-        uint8_t rr[ANDROID_PUBKEY_MODULUS_SIZE]; // rr = (2^(rsa_size)) ^ 2 mod N
-        uint32_t exponent;
-    } RSAPublicKey;
-     */
 
     val r32 = BigInteger.ZERO.setBit(32)
     val n0inv = modulus.remainder(r32).modInverse(r32).negate()
