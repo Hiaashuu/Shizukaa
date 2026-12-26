@@ -8,10 +8,6 @@ import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/**
- * Google Wallet and Messages (RCS) refuse to work when they see root traces. This finds the ones
- * Shizuku+ can cause and lets the user pick which to undo, then refreshes what those apps cached.
- */
 object WalletRepair {
     enum class Step(
         val labelRes: Int,
@@ -26,7 +22,6 @@ object WalletRepair {
         CLEAR_WALLET(R.string.wallet_step_clear_wallet),
     }
 
-    /** Steps that don't depend on a finding; the user's last choice for them is remembered. */
     private val ACTIONS = listOf(Step.REFRESH_INTEGRITY, Step.RESTART_RCS, Step.CLEAR_WALLET)
     private const val KEY_CHOSEN_ACTIONS = "wallet_repair_actions"
 
@@ -37,7 +32,7 @@ object WalletRepair {
         val spoof: Boolean,
         val rootCompat: Boolean,
     ) {
-        /** SU Bridge alone is the user's choice: worth showing, not a fault. */
+
         val hasFault get() = (suFiles && !suBridge) || mocking || spoof || rootCompat
         val any get() = hasFault || suBridge
     }
@@ -53,7 +48,6 @@ object WalletRepair {
         val rcsRestarted: Boolean?,
     )
 
-    /** Asks Shizuku too: the app itself often can't see into /data/local. */
     suspend fun scan() =
         Findings(
             suFiles = RootCompatHelper.isBridgePresentInTmp(),
@@ -66,7 +60,6 @@ object WalletRepair {
                     ShizukuSettings.isRootFileInterceptorEnabled(),
         )
 
-    /** Found traces are pre-checked, except SU Bridge, which the user turned on on purpose. */
     fun options(f: Findings): List<Option> {
         val chosen = ShizukuSettings.getPreferences()?.getStringSet(KEY_CHOSEN_ACTIONS, null)
 
@@ -75,7 +68,7 @@ object WalletRepair {
             default: Boolean,
         ) = chosen?.contains(step.name) ?: default
         return buildList {
-            // Always offered, for certainty: unchecked when nothing was found.
+
             if (!f.suBridge) add(Option(Step.REMOVE_SU_FILES, f.suFiles))
             if (f.suBridge) add(Option(Step.SU_BRIDGE_OFF, false))
             if (f.mocking) add(Option(Step.MOCKING_OFF, true))
@@ -83,15 +76,11 @@ object WalletRepair {
             if (f.rootCompat) add(Option(Step.ROOT_COMPAT_OFF, true))
             add(Option(Step.REFRESH_INTEGRITY, remembered(Step.REFRESH_INTEGRITY, true)))
             add(Option(Step.RESTART_RCS, remembered(Step.RESTART_RCS, true)))
-            // Signs the user out of Wallet, so never on unless they picked it before.
+
             add(Option(Step.CLEAR_WALLET, remembered(Step.CLEAR_WALLET, false)))
         }
     }
 
-    /**
-     * What "Fix all" runs unasked: undo the found faults only. Restarting other apps, SU Bridge and
-     * Wallet's data are left to the dialog, where the user picks them.
-     */
     fun defaultSteps(f: Findings) =
         options(f)
             .filter { it.checked && it.step !in ACTIONS && it.step != Step.SU_BRIDGE_OFF }
@@ -128,7 +117,6 @@ object WalletRepair {
                 }?.commit()
             ShizukuSettings.syncAllPlusFeaturesToServer()
 
-            // Turning SU Bridge off without removing its file would leave the trace in place.
             val removeFiles = Step.REMOVE_SU_FILES in steps || Step.SU_BRIDGE_OFF in steps
             val removed = if (removeFiles) RootCompatHelper.removeSuResidue(bridgeTools = Step.SU_BRIDGE_OFF in steps) else null
             val integrity =
