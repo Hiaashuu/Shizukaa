@@ -26,7 +26,6 @@ private const val STREAM_RING = 2
 private const val STREAM_MUSIC = 3
 private const val STREAM_ALARM = 4
 
-// Most Android devices top out at index 15; used as slider ceiling when no max API is present.
 private const val VOLUME_MAX = 15
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -35,49 +34,42 @@ fun DeviceControlScreen(onBackClick: () -> Unit) {
     val scope = rememberCoroutineScope()
     var isLoading by remember { mutableStateOf(true) }
 
-    // ── Connectivity state ────────────────────────────────────────────────────
     var airplane by remember { mutableStateOf(false) }
     var wifi by remember { mutableStateOf(false) }
     var bluetooth by remember { mutableStateOf(false) }
     var mobileData by remember { mutableStateOf(false) }
     var nfc by remember { mutableStateOf(false) }
-    // private_dns_mode: "off" | "opportunistic" | "hostname"
+
     var dnsMode by remember { mutableStateOf("opportunistic") }
     var dnsHostname by remember { mutableStateOf("") }
 
-    // ── Display state ─────────────────────────────────────────────────────────
     var autoBrightness by remember { mutableStateOf(true) }
     var brightness by remember { mutableIntStateOf(128) }
     var autoRotate by remember { mutableStateOf(false) }
-    // screen_off_timeout in ms; -1 = index 0 (Never) in TIMEOUT_OPTIONS
+
     var screenTimeoutMs by remember { mutableIntStateOf(60000) }
 
-    // ── Audio state ───────────────────────────────────────────────────────────
     var volumeMedia by remember { mutableIntStateOf(8) }
     var volumeRing by remember { mutableIntStateOf(8) }
     var volumeAlarm by remember { mutableIntStateOf(8) }
 
-    // ── System appearance state ───────────────────────────────────────────────
     var animations by remember { mutableStateOf(true) }
     var fontScale by remember { mutableFloatStateOf(1.0f) }
 
-    // ── Power confirmation dialogs ─────────────────────────────────────────────
     var showRebootDialog by remember { mutableStateOf(false) }
     var showShutdownDialog by remember { mutableStateOf(false) }
 
-    // Load initial state from device. Reads happen on IO; the Compose state is applied
-    // back on the main thread (matching the other screens) to avoid off-main mutation.
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
             try {
                 val airplaneV = ShizukuPlusAPI.DeviceControl.getSetting("global", "airplane_mode_on") == "1"
-                // wifi_on: 0=off, 1=on (Settings.Global)
+
                 val wifiV = ShizukuPlusAPI.DeviceControl.getSetting("global", "wifi_on") == "1"
-                // bluetooth_on: 0=off, 1=on
+
                 val bluetoothV = ShizukuPlusAPI.DeviceControl.getSetting("global", "bluetooth_on") == "1"
-                // mobile_data: 0=off, 1=on
+
                 val mobileDataV = ShizukuPlusAPI.DeviceControl.getSetting("global", "mobile_data") == "1"
-                // nfc_on is in secure namespace on most Android versions
+
                 val nfcV = ShizukuPlusAPI.DeviceControl.getSetting("secure", "nfc_on") == "1"
                 val dnsModeV = ShizukuPlusAPI.DeviceControl.getSetting("global", "private_dns_mode") ?: "opportunistic"
                 val dnsHostnameV = ShizukuPlusAPI.DeviceControl.getSetting("global", "private_dns_specifier") ?: ""
@@ -169,7 +161,6 @@ fun DeviceControlScreen(onBackClick: () -> Unit) {
         )
     }
 
-    // M3 app-bar contract: a flexible medium bar that compresses on scroll, title wraps.
     val appBarScroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     appBarScroll.GuardHeightOffset()
     Scaffold(
@@ -211,7 +202,7 @@ fun DeviceControlScreen(onBackClick: () -> Unit) {
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            // ── Connectivity ──────────────────────────────────────────────────
+
             item { SectionHeader(stringResource(R.string.device_control_section_connectivity)) }
 
             item {
@@ -288,7 +279,6 @@ fun DeviceControlScreen(onBackClick: () -> Unit) {
                 )
             }
 
-            // ── Display ───────────────────────────────────────────────────────
             item { Spacer(Modifier.height(8.dp)) }
             item { SectionHeader(stringResource(R.string.device_control_section_display)) }
 
@@ -345,7 +335,6 @@ fun DeviceControlScreen(onBackClick: () -> Unit) {
                 )
             }
 
-            // ── Audio ──────────────────────────────────────────────────────────
             item { Spacer(Modifier.height(8.dp)) }
             item { SectionHeader(stringResource(R.string.device_control_section_audio)) }
 
@@ -392,7 +381,6 @@ fun DeviceControlScreen(onBackClick: () -> Unit) {
                 )
             }
 
-            // ── System Appearance ─────────────────────────────────────────────
             item { Spacer(Modifier.height(8.dp)) }
             item { SectionHeader(stringResource(R.string.device_control_section_system)) }
 
@@ -423,7 +411,6 @@ fun DeviceControlScreen(onBackClick: () -> Unit) {
                 )
             }
 
-            // ── Power ─────────────────────────────────────────────────────────
             item { Spacer(Modifier.height(8.dp)) }
             item { SectionHeader(stringResource(R.string.device_control_section_power)) }
 
