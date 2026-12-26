@@ -5,7 +5,6 @@ import af.shizuku.manager.plugin.PlusFeatureModule
 import android.content.Context
 import android.content.Intent
 
-/** Proof-of-concept [PlusFeatureModule] registration for the Scripting & Snippets feature (#11). */
 object ScriptingFeatureModule : PlusFeatureModule {
     override val id: String = "scripting"
     override val titleRes: Int = R.string.scripting_title
