@@ -15,10 +15,6 @@ import androidx.core.content.ContextCompat
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.color.MaterialColors
 
-/**
- * Material 3 Expressive action menu shown as a bottom sheet: a header (icon, title, subtitle) and one row per
- * action with an icon pill. Destructive actions use the error container. Replaces plain list dialogs.
- */
 object ActionSheet {
     class Action(
         val label: String,
@@ -42,7 +38,6 @@ object ActionSheet {
                 setPadding(dp(16), dp(8), dp(16), dp(24))
             }
 
-        // Header
         root.addView(
             LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
