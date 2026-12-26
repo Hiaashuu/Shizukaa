@@ -44,7 +44,7 @@ class ThemeDelegateImpl : ThemeDelegate {
             val accent = ShizukuSettings.getPreferences().getString("custom_accent", "DEFAULT")
             val dark = context.resources.configuration.isNight()
             if (applyPalette(context, theme, accent, dark)) {
-                // palette style (themes_palettes.xml) handled it
+
             } else if (ShizukuSettings.isExperimentalColorSchemesEnabled()) {
                 applyGeneratedAccent(context, theme, accent, dark)
             } else {
@@ -52,41 +52,32 @@ class ThemeDelegateImpl : ThemeDelegate {
             }
         }
 
-        // Rounded edges off: no shape style here - ThemeOverlay.Shape.Sharp is applied last,
-        // after One UI and the corner rounding override, since both set corner tokens too.
         val roundedEdges = ShizukuSettings.isRoundedEdgesEnabled()
         if (roundedEdges && !ShizukuSettings.isExpressiveShapesEnabled()) {
-            // shape_style's preference entry is UI-disabled while expressive_shapes is off, so
-            // it doesn't apply here regardless of its stored value - flatten to plain Material3.
+
             theme.applyStyle(R.style.ThemeOverlay_Shapes_Standard, true)
         } else if (roundedEdges) {
             val shapeStyleRes =
                 when (ShizukuSettings.getShapeStyle()) {
-                    "zen" -> 0 // "zen": keep the base Material3Expressive corner scale
+                    "zen" -> 0
                     "classic" -> R.style.ThemeOverlay_Shape_Classic
                     "squircle" -> R.style.ThemeOverlay_Shape_Squircle
                     "cut" -> R.style.ThemeOverlay_Shape_Cut
-                    else -> R.style.ThemeOverlay_Shape_Modern // "modern" (default)
+                    else -> R.style.ThemeOverlay_Shape_Modern
                 }
             if (shapeStyleRes != 0) {
                 theme.applyStyle(shapeStyleRes, true)
             }
         }
 
-        // Bold typography overlay applied before One UI so One UI's values win when both are on.
         if (ShizukuSettings.isBoldTypographyEnabled()) {
             theme.applyStyle(R.style.ThemeOverlay_Typography_Bold, true)
         }
 
-        // One UI theme overlay is structure-only (shapes/typography, see themes_overlay.xml) -
-        // no color attrs, so it composes with whichever color source (dynamic/custom accent/
-        // default) was applied above instead of competing with it, and needs no day/night variant.
         if (ShizukuSettings.isOneUiThemeEnabled()) {
             theme.applyStyle(R.style.ThemeOverlay_OneUI, true)
         }
 
-        // Corner rounding overlay applied last so it wins over both shape_style and One UI corners.
-        // "default" = Modern's 32dp ExtraLarge (already set by shape overlay); "system" = no overlay.
         val cornerOverlayRes =
             when (ShizukuSettings.getCornerRoundingOverride()) {
                 "compact" -> R.style.ThemeOverlay_CornerRounding_Compact
@@ -108,8 +99,6 @@ class ThemeDelegateImpl : ThemeDelegate {
             theme.applyStyle(R.style.ThemeOverlay_Shape_Sharp, true)
         }
 
-        // Outline-only High contrast: system colours always (they have no generated scheme), and
-        // every colour source while Full colour schemes is off.
         if (ShizukuSettings.isHighContrastEnabled() &&
             (ThemeHelper.isUsingSystemColor() || (!ShizukuSettings.isExperimentalColorSchemesEnabled() && !usesPalette()))
         ) {
@@ -117,8 +106,6 @@ class ThemeDelegateImpl : ThemeDelegate {
             theme.applyStyle(if (dark) R.style.ThemeOverlay_HighContrast_Dark else R.style.ThemeOverlay_HighContrast, true)
         }
 
-        // View progress indicators: the overlay swaps in MDC's Wavy styles (waveAmplitude,
-        // wavelength, waveSpeed, indicatorTrackGapSize), so no per-layout code is needed.
         if (ShizukuSettings.isWavyProgressEnabled()) {
             theme.applyStyle(R.style.ThemeOverlay_Expressive_Progress, true)
         }
@@ -133,8 +120,7 @@ class ThemeDelegateImpl : ThemeDelegate {
 
         val blackStyle = ThemeHelper.getThemeStyleRes(context)
         theme.applyStyle(blackStyle, true)
-        // AMOLED's dim outlines only at standard contrast; with High contrast or a raised level the
-        // stronger outlines stay (applied after them, Black's used to silently replace them).
+
         if (!ShizukuSettings.isHighContrastEnabled() && contrastLevel(context) == 0) {
             when (blackStyle) {
                 R.style.ThemeOverlay_Black -> theme.applyStyle(R.style.ThemeOverlay_Black_Outlines, true)
@@ -143,7 +129,6 @@ class ThemeDelegateImpl : ThemeDelegate {
         }
     }
 
-    /** Palette styles other than the classic accent engine; "shizuku" is Content on the icon seed. */
     private fun usesPalette(): Boolean = ShizukuSettings.getPaletteStyle() != "classic"
 
     private fun applyPalette(
@@ -164,14 +149,13 @@ class ThemeDelegateImpl : ThemeDelegate {
         return true
     }
 
-    /** Generated schemes (themes_accents.xml): light Standard/Medium/High, then dark. */
     private fun applyGeneratedAccent(
         context: Context,
         theme: Theme,
         accent: String?,
         dark: Boolean,
     ) {
-        // Default's standard entry is @null - the base theme already is that scheme.
+
         val array =
             when (accent) {
                 "VIOLET" -> R.array.theme_overlay_accent_violet
@@ -188,7 +172,6 @@ class ThemeDelegateImpl : ThemeDelegate {
         applyFromArray(context, theme, array, (if (dark) 3 else 0) + contrastLevel(context))
     }
 
-    /** The released hand-made accents (themes_accents_classic.xml): light, dark. */
     private fun applyClassicAccent(
         context: Context,
         theme: Theme,
@@ -223,10 +206,6 @@ class ThemeDelegateImpl : ThemeDelegate {
         if (styleRes != 0) theme.applyStyle(styleRes, true)
     }
 
-    /**
-     * 0 standard, 1 medium, 2 high (always 0 while Full colour schemes is off). The in-app High contrast switch wins; otherwise Android 14+'s
-     * contrast setting (-1..1), with MDC's thresholds: 1/3 and up is medium, 2/3 and up is high.
-     */
     private fun contrastLevel(context: Context): Int {
         if (!ShizukuSettings.isExperimentalColorSchemesEnabled() && !usesPalette()) return 0
         if (ShizukuSettings.isHighContrastEnabled()) return 2
