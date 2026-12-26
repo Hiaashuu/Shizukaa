@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The released, hand-made accent overlays (12 roles each). Used while Experimental features >
-     "Full colour schemes" is off; with it on, the generated schemes in themes_accents.xml are used.
-     Hand-written: gen-accent-palettes.sh does not touch this file. -->
+
 <resources>
-    <!-- Violet Accent Overlay -->
+
     <style name="ThemeOverlay.AccentClassic.Violet" parent="">
         <item name="colorPrimary">#7B1FA2</item>
         <item name="colorOnPrimary">#FFFFFF</item>
@@ -33,7 +31,6 @@
         <item name="colorOnTertiaryContainer">#FCDAF6</item>
     </style>
 
-    <!-- Green Accent Overlay -->
     <style name="ThemeOverlay.AccentClassic.Green" parent="">
         <item name="colorPrimary">#00796B</item>
         <item name="colorOnPrimary">#FFFFFF</item>
@@ -63,7 +60,6 @@
         <item name="colorOnTertiaryContainer">#C8E4F9</item>
     </style>
 
-    <!-- Crimson Accent Overlay -->
     <style name="ThemeOverlay.AccentClassic.Crimson" parent="">
         <item name="colorPrimary">#C2185B</item>
         <item name="colorOnPrimary">#FFFFFF</item>
@@ -93,7 +89,6 @@
         <item name="colorOnTertiaryContainer">#FAE474</item>
     </style>
 
-    <!-- Ocean Accent Overlay -->
     <style name="ThemeOverlay.AccentClassic.Ocean" parent="">
         <item name="colorPrimary">#0288D1</item>
         <item name="colorOnPrimary">#FFFFFF</item>
@@ -123,7 +118,6 @@
         <item name="colorOnTertiaryContainer">#E2DEFF</item>
     </style>
 
-    <!-- Amber Accent Overlay — warm golden-orange -->
     <style name="ThemeOverlay.AccentClassic.Amber" parent="">
         <item name="colorPrimary">#8B4000</item>
         <item name="colorOnPrimary">#FFFFFF</item>
@@ -153,7 +147,6 @@
         <item name="colorOnTertiaryContainer">#F2E4AB</item>
     </style>
 
-    <!-- Rose Accent Overlay — vibrant warm pink, distinct from Crimson's cooler red -->
     <style name="ThemeOverlay.AccentClassic.Rose" parent="">
         <item name="colorPrimary">#9D2C3D</item>
         <item name="colorOnPrimary">#FFFFFF</item>
@@ -183,7 +176,6 @@
         <item name="colorOnTertiaryContainer">#FFD9BB</item>
     </style>
 
-    <!-- Midnight Slate Overlay — deep cool indigo-slate -->
     <style name="ThemeOverlay.AccentClassic.Slate" parent="">
         <item name="colorPrimary">#3B4CB8</item>
         <item name="colorOnPrimary">#FFFFFF</item>
@@ -213,7 +205,6 @@
         <item name="colorOnTertiaryContainer">#ECDCFF</item>
     </style>
 
-    <!-- Cyber Neon Cyan Overlay — electric modern cyan -->
     <style name="ThemeOverlay.AccentClassic.Cyan" parent="">
         <item name="colorPrimary">#00838F</item>
         <item name="colorOnPrimary">#FFFFFF</item>
@@ -243,7 +234,6 @@
         <item name="colorOnTertiaryContainer">#E1F5FE</item>
     </style>
 
-    <!-- Synthwave Neon Violet Overlay — vivid purple & hot pink -->
     <style name="ThemeOverlay.AccentClassic.Neon" parent="">
         <item name="colorPrimary">#7C4DFF</item>
         <item name="colorOnPrimary">#FFFFFF</item>
@@ -273,7 +263,6 @@
         <item name="colorOnTertiaryContainer">#FCE4EC</item>
     </style>
 
-    <!-- Light, dark - indexed by ThemeDelegateImpl. -->
     <array name="theme_overlay_accent_classic_violet">
         <item>@style/ThemeOverlay.AccentClassic.Violet</item>
         <item>@style/ThemeOverlay.AccentClassic.Violet.Dark</item>
