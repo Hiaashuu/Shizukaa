@@ -46,8 +46,7 @@ class StartStockShizukuViewHolder(
         val activity = v.context.asActivity<android.app.Activity>() ?: return
         start.isEnabled = false
         scope.launch(Dispatchers.IO) {
-            // Checking for root can wait on the su prompt, so it stays off the main thread. A
-            // live Shizuku binder is used first: it isn't root, so it mustn't go through su.
+
             val hasShizuku = runCatching { rikka.shizuku.Shizuku.pingBinder() }.getOrDefault(false)
             val hasRoot =
                 !hasShizuku &&
@@ -86,7 +85,7 @@ class StartStockShizukuViewHolder(
                         android.widget.Toast
                             .makeText(activity, if (hasShizuku) R.string.stock_shizuku_restarting else R.string.stock_shizuku_restarting_via_root, android.widget.Toast.LENGTH_SHORT)
                             .show()
-                    // No privileged shell, or it failed: only a reboot clears the stock server.
+
                     else ->
                         com.google.android.material.dialog
                             .MaterialAlertDialogBuilder(activity)
@@ -106,9 +105,6 @@ class StartStockShizukuViewHolder(
         binding.text1.setText(R.string.stock_shizuku_conflict_description)
         binding.icon.setImageResource(R.drawable.ic_warning_24)
 
-        // Proper Material error-container two-tone instead of a hardcoded Color.RED tint on the
-        // default secondary/tertiary-container pill, so this warning reads correctly in both
-        // light/dark themes and shares the same shape as every other Two-Tone icon in the app.
         val context = binding.icon.context
         val errorContainer = context.themeColor(com.google.android.material.R.attr.colorErrorContainer)
         val onErrorContainer = context.themeColor(com.google.android.material.R.attr.colorOnErrorContainer)
