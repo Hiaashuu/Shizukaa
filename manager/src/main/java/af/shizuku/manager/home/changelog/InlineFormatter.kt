@@ -12,7 +12,6 @@ import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
 import android.view.View
 
-/** Renders the only inline formatting a single change carries: `code`, **bold** and [links](url). */
 object InlineFormatter {
     private val INLINE = Regex("""`([^`]+)`|\*\*(.+?)\*\*|\[([^]]+)]\(([^)\s]+)\)""")
 
@@ -56,7 +55,6 @@ object InlineFormatter {
         return out
     }
 
-    /** Draws a rounded tonal chip behind inline code, with a little horizontal breathing room. */
     private class CodeChipSpan(
         private val color: Int,
         density: Float,
