@@ -3,11 +3,6 @@ package af.shizuku.manager.utils
 import af.shizuku.manager.ShizukuSettings
 import android.content.SharedPreferences
 
-/**
- * How much Service Doctor helps on its own. A preset over switches that already exist, so every
- * call site keeps reading its own key and nothing needs migrating. [CUSTOM] is only ever read,
- * never applied: it means the switches have been set one by one.
- */
 enum class AssistantLevel(
     val value: String,
     private val notifications: String,
@@ -16,16 +11,13 @@ enum class AssistantLevel(
     private val autoHeal: Boolean,
     private val diagnostics: Boolean,
 ) {
-    /** Only the security warnings that can't be turned off. */
+
     OFF("off", "off", false, false, false, false),
 
-    /** Tells you when something needs you; never acts or suggests by itself. */
     QUIET("quiet", "stopped", true, false, false, true),
 
-    /** The behaviour before this setting existed, so updating changes nothing. */
     BALANCED("balanced", "stopped", true, true, true, true),
 
-    /** Also notifies for every problem. */
     ACTIVE("active", "all", true, true, true, true),
 
     CUSTOM("custom", "", false, false, false, false),
@@ -51,7 +43,7 @@ enum class AssistantLevel(
             prefs.getBoolean("diagnostics_enabled", true) == diagnostics
 
     companion object {
-        /** The level whose switches match what is set now, else [CUSTOM]. Unset keys read as the old defaults, i.e. [BALANCED]. */
+
         fun current(prefs: SharedPreferences): AssistantLevel = entries.firstOrNull { it != CUSTOM && it.matches(prefs) } ?: CUSTOM
 
         fun of(value: String?): AssistantLevel = entries.firstOrNull { it.value == value } ?: BALANCED
