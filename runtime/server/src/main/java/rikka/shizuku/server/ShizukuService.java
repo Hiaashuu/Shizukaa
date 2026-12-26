@@ -85,17 +85,9 @@ import rikka.shizuku.server.ClientRecord;
 
 public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuClientManager, ShizukuConfigManager> {
 
-    // Held for the life of the process; the kernel releases the abstract socket name on exit.
     @SuppressWarnings("unused")
     private static android.net.LocalServerSocket instanceLock;
 
-    /**
-     * One server at a time. Two starters running close together (the manager's auto-restart
-     * reacting to a restart started from adb, a PC or automation) each kill the old server
-     * before either new one exists, and both new servers then ran, each sending its binder to
-     * every client. The second one now waits briefly (the old server may still be dying after
-     * the starter's kill) and exits if another live server keeps the name.
-     */
     private static boolean acquireInstanceLock() {
         long deadline = android.os.SystemClock.uptimeMillis() + 3_000;
         while (true) {
@@ -103,8 +95,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 instanceLock = new android.net.LocalServerSocket("shizuku_plus_server.instance");
                 return true;
             } catch (java.io.IOException e) {
-                // Only a name already in use means another server. Any other failure (an SELinux
-                // denial on some ROMs) would otherwise stop the server from ever starting.
+
                 String msg = String.valueOf(e.getMessage());
                 boolean inUse = msg.contains("in use") || msg.contains("EADDRINUSE")
                         || (e.getCause() instanceof android.system.ErrnoException
@@ -148,10 +139,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         }
     }
 
-    // Signers of the manager APK this server was started from (its java.class.path), pinned on
-    // first lookup. The manager is otherwise chosen by package name, so any app installed under
-    // the other flavor's id (or a same-name replacement signed with another key) would become the
-    // manager. Null when the pin couldn't be worked out; then the old name-only lookup applies.
     private static volatile java.util.Set<Signature> pinnedManagerSigners;
     private static volatile boolean managerPinResolved;
 
@@ -181,19 +168,18 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             }
             if (signers == null || signers.length == 0) break;
             pinnedManagerSigners = new java.util.HashSet<>(java.util.Arrays.asList(signers));
-            // The flavor that actually started this server is the manager, whatever else is installed.
+
             MANAGER_APPLICATION_ID = id;
             LOGGER.i("Manager pinned to %s (started from its APK)", id);
             break;
         }
-        // A lookup that found no package at all may have raced the package manager; try again later.
+
         if (lookedUp) managerPinResolved = true;
         if (lookedUp && pinnedManagerSigners == null) {
             LOGGER.w("Manager signers not pinned: %s is not an installed manager APK", classPath);
         }
     }
 
-    /** False only when [packageName]'s signers are known and share nothing with the pinned ones. */
     private static boolean matchesPinnedSigners(String packageName) {
         java.util.Set<Signature> pin = pinnedManagerSigners;
         if (pin == null) return true;
@@ -204,7 +190,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             return true;
         }
         if (actual == null || actual.length == 0) return true;
-        // Overlap, not equality: a key rotation adds to the signing history.
+
         return !java.util.Collections.disjoint(pin, java.util.Arrays.asList(actual));
     }
 
@@ -217,11 +203,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             LOGGER.w("%s is not signed like the APK this server started from; not trusting it", manager);
         }
 
-        // MANAGER_APPLICATION_ID defaults to the Plus flavor's id. On a Drop-In-only install that
-        // lookup finds nothing, so fall back to the Drop-In id and, if found, correct the constant
-        // so every other usage in this class (binder sending, permission grants, isManager checks,
-        // the request-permission broadcast, ...) resolves to whichever flavor is actually running.
-        // With pinned signers either flavor may take over, as long as it is signed the same.
         String other = ServerConstants.DROPIN_APPLICATION_ID.equals(manager)
                 ? ServerConstants.PLUS_APPLICATION_ID : ServerConstants.DROPIN_APPLICATION_ID;
         if (pinnedManagerSigners == null && !ServerConstants.DROPIN_APPLICATION_ID.equals(other)) return null;
@@ -235,40 +216,29 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
     @SuppressWarnings({"FieldCanBeLocal"})
     private final Handler mainHandler = rikka.shizuku.server.ktx.HandlerKt.getMainHandler();
-    //private final Context systemContext = HiddenApiBridge.getSystemContext();
+
     private final ShizukuClientManager clientManager;
     private static final List<String> serverLogs = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
     private static final int MAX_SERVER_LOGS = 100;
     private final ShizukuConfigManager configManager;
     private volatile int managerAppId;
-    // uid of the OTHER manager flavor (Plus vs Drop-In), if it's also installed; -1 if not. See
-    // isManagerAppId() - both flavors are the same signed codebase, so trusting either is safe.
+
     private volatile int secondaryManagerAppId;
-    // uptimeMillis of the last on-demand manager-appId re-resolve (throttle; see checkCallerManagerPermission).
+
     private volatile long lastManagerAppIdRefresh;
-    // Created on first use: none of these is needed to start serving, and loading all fifteen
-    // implementation classes up front sat on the server's cold-start path.
-    // Developer options that bring back the riskier third-party APIs; both default off.
-    // "App data": other apps' private files (Storage Bridge, temp-debug, BackupRestorePlus).
-    // "Personal data": SMS, contacts, location, clipboard, screenshots, input, logcat, reboot.
+
     private static final String FEATURE_UNRESTRICTED_APP_DATA = "unrestricted_app_data";
     private static final String FEATURE_UNRESTRICTED_PERSONAL_DATA = "unrestricted_personal_data";
 
-    /**
-     * What one sub-binder's getter checks before handing the binder out. The same rule is checked
-     * again on every call (RiskyBinderGate in each implementation's onTransact), because a client
-     * keeps the binder it was given: without the per-call check, removing an app's API scope or
-     * turning the feature off only stopped apps that had not fetched the binder yet.
-     */
     static final class SubBinderRule {
         final String name;
-        /** Per-app API scopes the binder falls under; each one turned off refuses it. */
+
         final String[] scopes;
-        /** Feature flag or developer option that must be on, or null. */
+
         final String feature;
-        /** Whether the manager gets the binder while {@link #feature} or {@link #consent} is off. */
+
         final boolean managerAlways;
-        /** A second developer option that must also be on (for example personal data), or null. */
+
         final String consent;
 
         SubBinderRule(String name, String scope, String feature, boolean managerAlways) {
@@ -286,10 +256,10 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
     static final SubBinderRule RULE_VIRTUAL_MACHINE_MANAGER = new SubBinderRule("VirtualMachineManager", null, "avf_manager", false);
     static final SubBinderRule RULE_STORAGE_PROXY = new SubBinderRule("StorageProxy", null, "storage_proxy", false);
-    // The manager always gets AICore+ (System Hub reads getServerStats() through it).
+
     static final SubBinderRule RULE_AI_CORE = new SubBinderRule("AICorePlus", null, "ai_core_plus", true);
     static final SubBinderRule RULE_WINDOW_MANAGER = new SubBinderRule("WindowManagerPlus", null, "window_manager_plus", false);
-    // Sends app data to other devices, so it also needs the personal-data option and scope.
+
     static final SubBinderRule RULE_CONTINUITY_BRIDGE = new SubBinderRule("ContinuityBridge",
             new String[] {"personal_data"}, "continuity_bridge", false, FEATURE_UNRESTRICTED_PERSONAL_DATA);
     static final SubBinderRule RULE_OVERLAY_MANAGER = new SubBinderRule("OverlayManagerPlus", null, "overlay_manager_plus", false);
@@ -300,8 +270,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     static final SubBinderRule RULE_PACKAGE_GOVERNOR = new SubBinderRule("PackageGovernorPlus", "package_manager", "package_governor_plus", false);
     static final SubBinderRule RULE_DISPLAY_TUNER = new SubBinderRule("DisplayTunerPlus", "system_settings", "display_tuner_plus", false);
     static final SubBinderRule RULE_APK_PATCHER = new SubBinderRule("ApkPatcher", "package_manager", null, false);
-    // The risky ones: the manager always gets them (its own backup screen uses BackupRestorePlus);
-    // third-party apps only while the user has turned on the matching developer option.
+
     static final SubBinderRule RULE_APP_INSPECTOR = new SubBinderRule("AppInspector",
             new String[] {"activity_manager", "personal_data"}, FEATURE_UNRESTRICTED_PERSONAL_DATA, true, null);
     static final SubBinderRule RULE_PRIVILEGED_DATA_SOURCE = new SubBinderRule("PrivilegedDataSource",
@@ -333,15 +302,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             () -> isFeatureEnabled(FEATURE_UNRESTRICTED_APP_DATA)));
     private final Lazy<DeviceControlPlusImpl> deviceControlPlus = new Lazy<>(() -> new DeviceControlPlusImpl(() -> isSubBinderAllowed(RULE_DEVICE_CONTROL)));
 
-    // One-time backfill: re-grants the OS-level runtime permission for every already-authorized app.
-    // Prior to the 741df2f4 fix (2026-07-19), grantRuntimePermission silently failed because no
-    // installed package defined moe.shizuku.manager.permission.API_V23 — apps authorized before
-    // that date have a ConfigManager entry but no OS grant.
-    //
-    // This runs exactly once (gated by ShizukuConfig.permGrantMigrationDone). Re-running on every
-    // startup would silently override manual pm-revoke calls the user made outside ShizukuPlus
-    // (#568). After the first pass all pre-existing apps are backfilled; new grants are issued at
-    // connect time in attachApplication, so the migration is no longer needed.
     private void migratePermissionGrants() {
         if (configManager.isPermGrantMigrationDone()) {
             LOGGER.i("migratePermissionGrants: already done, skipping");
@@ -392,18 +352,14 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             };
             for (String pkg : managerIds) {
                 if (pkg == null) continue;
-                // WRITE_SECURE_SETTINGS and DUMP only go to the manager and a same-signed flavor.
+
                 if (!isSignedLikeManager(pkg)) continue;
                 try {
                     Android17Compat.grantRuntimePermission(pkg, WRITE_SECURE_SETTINGS, userId);
                     Android17Compat.grantRuntimePermission(pkg, "android.permission.DUMP", userId);
                     ApplicationInfo ai = Android17Compat.getApplicationInfo(pkg, 0, userId);
                     if (ai != null) {
-                        // Only the ops manager features use: usage stats (automation profiles,
-                        // standby-bucket check) and exact alarms (Watchdog). Doze / background
-                        // exemption belongs to the visible "Device hardening & keepalive" switch.
-                        // This used to set 11 ops by raw number (overlay, all-files access,
-                        // install packages...), numbers that differ between Android versions.
+
                         setAppOpsAllowedByName(pkg, ai.uid, MANAGER_APP_OPS);
                     }
                 } catch (Throwable ignored) {
@@ -415,13 +371,10 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     }
 
     private void disablePhantomProcessKiller() {
-        if (Build.VERSION.SDK_INT < 31) return; // Only needed on Android 12+
+        if (Build.VERSION.SDK_INT < 31) return;
         try {
             int userId = UserHandleCompat.getUserId(android.os.Process.myUid());
 
-            // 1. Disable phantom-process monitor (Android 13+) via settings ContentProvider.
-            //    This replaces `settings put global settings_enable_monitor_phantom_procs false`
-            //    which exec()s a shell and fails silently on Samsung SELinux.
             IContentProvider settingsProvider = ActivityManagerApis.getContentProviderExternal(
                     "settings", userId, null, "com.android.shell");
             if (settingsProvider != null) {
@@ -436,14 +389,11 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 }
             }
 
-            // 2. Disable device_config sync so phantom-process limit can't be reset by DeviceConfig push.
-            //    Replaces `device_config set_sync_disabled_for_tests persistent`.
-            //    SYNC_DISABLED_MODE_PERSISTENT = 2 in android.provider.DeviceConfig
             try {
                 if (Build.VERSION.SDK_INT >= 33) {
                     java.lang.reflect.Method method = android.provider.DeviceConfig.class
                             .getMethod("setGlobalSyncDisabledForTests", int.class);
-                    int mode = 2; // DeviceConfig.SYNC_DISABLED_MODE_PERSISTENT
+                    int mode = 2;
                     try {
                         mode = android.provider.DeviceConfig.class
                                 .getField("SYNC_DISABLED_MODE_PERSISTENT").getInt(null);
@@ -454,10 +404,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 LOGGER.w("phantom killer: DeviceConfig sync disable failed", e);
             }
 
-            // 3. Raise max_phantom_processes to INT_MAX.
-            //    Replaces `device_config put activity_manager max_phantom_processes 2147483647`.
-            //    Uses reflection (no direct class reference) so ART on API < 29 does not throw
-            //    NoClassDefFoundError during class verification (#527).
             try {
                 Class<?> dc = Class.forName("android.provider.DeviceConfig");
                 java.lang.reflect.Method setProperty = dc.getMethod("setProperty",
@@ -474,11 +420,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         }
     }
 
-    /**
-     * Applies the user's ADB authorization time limit ("system" leaves Android's own value alone,
-     * "never" writes 0, otherwise a number of hours). Only an ADB-started server (uid 2000) depends
-     * on that authorization, so a root server never touches it. Returns true when a value was written.
-     */
     private boolean applyAdbAuthTimeout(String setting) {
         if (android.os.Process.myUid() != 2000 || setting == null || "system".equals(setting)) return false;
         String millis;
@@ -506,8 +447,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         try {
             Bundle extras = new Bundle();
             extras.putString("value", millis);
-            // A null calling package made SettingsProvider.isChangeAllowed() throw an NPE inside
-            // system_server on Android 16, so the write used to silently never happen.
+
             IContentProviderUtils.callCompat(settingsProvider, "com.android.shell", "settings",
                     "PUT_global", "adb_allowed_connection_time", extras);
             LOGGER.i("ADB authorization time limit set to %s", setting);
@@ -529,15 +469,10 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             int uid = android.os.Process.myUid();
             int userId = UserHandleCompat.getUserId(uid);
 
-            // 1. The ADB authorization time limit is user-controlled ("adb_auth_timeout"); the manager
-            // syncs it after connecting (see setPlusSetting), so nothing is written here.
-
-            // 2. Only ensure active TCP port if persistent TCP mode is configured/enabled by the user
             if (uid == 2000 || uid == 0) {
                 String persistPort = android.os.SystemProperties.get("persist.adb.tcp.port", "");
                 String currentPort = android.os.SystemProperties.get("service.adb.tcp.port", "");
-                // adbd only runs while USB or wireless debugging is on. Restarting it when stopped would
-                // switch debugging back on behind the user's back.
+
                 boolean adbdRunning = "running".equals(android.os.SystemProperties.get("init.svc.adbd", ""));
                 if (adbdRunning && !persistPort.isEmpty() && !"-1".equals(persistPort) && !"0".equals(persistPort)) {
                     if (currentPort.isEmpty() || "-1".equals(currentPort) || "0".equals(currentPort)) {
@@ -555,8 +490,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     public ShizukuService() {
         super();
 
-        // First, before anything can hand this binder to a client: the per-app scopes, the
-        // firewall and the unrestricted options as the manager last set them.
         loadSecurityState(getConfigManager());
 
         Thread.setDefaultUncaughtExceptionHandler(this::onUncaughtException);
@@ -570,8 +503,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         waitSystemService(Context.USER_SERVICE);
         waitSystemService(Context.APP_OPS_SERVICE);
 
-        // Disable Phantom Process Killer on Android 12+ — must run after waitSystemService so the
-        // ContentProvider path for the settings write has a live activity-manager binder.
         disablePhantomProcessKiller();
         ensureAdbTcpPersistence();
 
@@ -583,12 +514,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         assert ai != null;
         managerAppId = ai.uid;
 
-        // Plus and Drop-In are the same manager codebase under two applicationIds, and a user can
-        // legitimately have both installed side by side (#316). getManagerApplicationInfo() only
-        // ever picks ONE as MANAGER_APPLICATION_ID, so if the other flavor is also installed, its
-        // clients would otherwise fail every checkCallerManagerPermission() check with "is not
-        // manager" (SHIZUKUPLUS-7C) even though it's the developer's own signed app, not a third
-        // party. Track its uid too so isManagerAppId() can trust either.
         String otherApplicationId = ServerConstants.DROPIN_APPLICATION_ID.equals(ServerConstants.MANAGER_APPLICATION_ID)
                 ? ServerConstants.PLUS_APPLICATION_ID : ServerConstants.DROPIN_APPLICATION_ID;
         ApplicationInfo secondaryAi = Android17Compat.getApplicationInfo(otherApplicationId, 0, 0);
@@ -613,10 +538,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                     try {
                         JSONObject json = new JSONObject();
                         json.put("priority", priority);
-                        // The manager reads a "level" string (see ShizukuApplication's
-                        // addSentryEventListener) to set the Sentry event's severity; without
-                        // this every forwarded event silently fell back to "error" regardless
-                        // of whether it was actually just a warning.
+
                         json.put("level", priority >= Log.ASSERT ? "FATAL" : priority >= Log.ERROR ? "ERROR" : "WARN");
                         json.put("tag", tag);
                         json.put("message", message);
@@ -633,24 +555,13 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         mainHandler.post(() -> {
             grantManagerEssentialPermissions();
             migratePermissionGrants();
-            // The manager first: the client pass makes a burst of provider calls, and one slow or
-            // frozen app in it would otherwise hold up the manager's connection behind it.
+
             sendBinderToManager();
             sendBinderToClient();
         });
 
-        // No proactive auto-grant: granting every shell-grantable permission (WRITE_SECURE_SETTINGS,
-        // INSTALL_PACKAGES, ...) to every app that merely declares it handed privileges to apps the
-        // user never chose. "Auto-grant" now only answers an explicit `pm grant` from a client the
-        // user already allowed (see the SU bridge), and turning it off revokes what it granted.
     }
 
-    /**
-     * Revokes every grant the auto-grant feature made, tracked as "package|permission|userId"
-     * ("package|permission" from older builds, which granted in the server's own user). The manager's
-     * own packages are skipped: older builds' proactive scan tracked them too, and the manager's
-     * essential permissions must stay.
-     */
     private void revokeAutoGrantedPermissions() {
         try {
             java.util.Set<String> granted = configManager.getAutoGrantedPermissions();
@@ -687,10 +598,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
     @Override
     public ShizukuUserServiceManager onCreateUserServiceManager() {
-        // A user service runs the app's own code with Shizuku's access: it can run pm, am or
-        // settings without newProcess, so no scope can be checked inside it. Like any other shell,
-        // it's refused while "shell" or any tool scope is off for the app (#648: aShell
-        // suspended apps through its user service with package_manager off).
+
         return new ShizukuUserServiceManager(uid -> shellBlockingScope(uid, null) != null, userServiceScopeLock());
     }
 
@@ -710,24 +618,13 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         if (isManagerAppId(appId)) {
             return true;
         }
-        // managerAppId is resolved once at server start. If that resolve was stale or failed - the
-        // manager was reinstalled and got a new uid, or the initial lookup raced the package manager
-        // / hit an Android-17 hidden-API miss before r2129 - the real manager is rejected as "is not
-        // manager" and, e.g., plus-feature sync fails forever (SHIZUKUPLUS-6A). Re-resolve the manager
-        // uid(s) on a miss (throttled so a denied third party can't spam package lookups) and retry,
-        // so a genuine manager self-heals.
+
         if (refreshManagerAppIdsThrottled()) {
             return isManagerAppId(appId);
         }
         return false;
     }
 
-    /**
-     * Whether {@code packageName} is the running manager or is signed with the same certificate.
-     * Plus and Drop-In are one codebase under two ids and may be installed side by side; trusting
-     * the other id by name alone would make any app sideloaded under it (or stock Shizuku, which
-     * uses the Drop-In id) a manager with WRITE_SECURE_SETTINGS and every API unprompted.
-     */
     private static boolean isSignedLikeManager(String packageName) {
         String manager = MANAGER_APPLICATION_ID;
         if (manager == null || packageName == null) return false;
@@ -764,9 +661,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         return cleanAppId == cleanManagerAppId || (cleanSecondaryAppId != -1 && cleanAppId == cleanSecondaryAppId);
     }
 
-    // Re-resolve the manager (and secondary flavor) uids at most once every few seconds, to recover
-    // from a stale/failed startup resolve without letting a rejected caller force unbounded package
-    // lookups. Returns true if a refresh actually ran. See checkCallerManagerPermission (SHIZUKUPLUS-6A).
     private synchronized boolean refreshManagerAppIdsThrottled() {
         long now = android.os.SystemClock.uptimeMillis();
         if (now - lastManagerAppIdRefresh < 5000L) {
@@ -781,8 +675,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         return true;
     }
 
-    // Unthrottled: the APK watch calls this after an update, when the ids may really have changed
-    // and a refresh a caller forced just before the update would otherwise hold it back.
     private synchronized void updateManagerAppIds(ApplicationInfo ai) {
         managerAppId = ai.uid;
         String otherApplicationId = ServerConstants.DROPIN_APPLICATION_ID.equals(ServerConstants.MANAGER_APPLICATION_ID)
@@ -794,23 +686,12 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
     private static final long MANAGER_APK_SETTLE_MS = 1500;
 
-    /** The one listener on the manager's APK, so re-arming never leaves a stale one behind. */
     private final ApkChangedListener managerApkListener =
             () -> mainHandler.postDelayed(this::onManagerApkChanged, MANAGER_APK_SETTLE_MS);
 
-    /** True while a watch that couldn't be registered is waiting to be retried. */
     private final java.util.concurrent.atomic.AtomicBoolean managerApkRetryPending =
             new java.util.concurrent.atomic.AtomicBoolean();
 
-    /**
-     * Watches the manager's APK, and keeps watching it.
-     *
-     * The observer fires once, so it's armed again on the APK as it is now: an update moves the
-     * APK to a new folder, and an observer left on the old one would miss a later uninstall. The
-     * new folder can be missing for a moment, so a failed registration is retried, and the path is
-     * checked again once the package manager has settled. Adapted from Shizuku-Next
-     * (rushiranpise/Shizuku-Next, Apache-2.0).
-     */
     private void watchManagerApk(String sourceDir) {
         ApkChangedObservers.stop(managerApkListener);
         if (!ApkChangedObservers.start(sourceDir, managerApkListener)) {
@@ -830,7 +711,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         }, MANAGER_APK_SETTLE_MS);
     }
 
-    /** Retries a watch whose APK folder wasn't there yet, without stacking retries. */
     private void retryManagerApkWatch() {
         if (!managerApkRetryPending.compareAndSet(false, true)) {
             return;
@@ -842,7 +722,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         }, MANAGER_APK_SETTLE_MS);
     }
 
-    /** The APK changed: exits if the manager is gone, otherwise refreshes the ids and re-arms. */
     private void onManagerApkChanged() {
         ApplicationInfo now = getManagerApplicationInfo();
         if (now == null) {
@@ -858,8 +737,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         saveConfigAndExit(ServerConstants.MANAGER_APP_NOT_FOUND);
     }
 
-    // Packages allowed to define a Shizuku API permission: the two manager flavors, the second of
-    // which shares its package name with the Compat Hub and stock Shizuku.
     private static final String[] PERMISSION_DEFINERS = {
             ServerConstants.PLUS_APPLICATION_ID, ServerConstants.DROPIN_APPLICATION_ID
     };
@@ -868,22 +745,15 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     private static final java.util.concurrent.ConcurrentHashMap<String, long[]> trustedPermissionCache =
             new java.util.concurrent.ConcurrentHashMap<>();
 
-    /**
-     * Whether [name] is defined, as a dangerous (user-granted) permission, by a package in
-     * {@link #PERMISSION_DEFINERS}. Cached briefly: it runs on every binder call's permission check.
-     */
     static boolean isTrustedPermission(String name) {
         long now = android.os.SystemClock.elapsedRealtime();
         long[] cached = trustedPermissionCache.get(name);
-        // "Not trusted" is kept only briefly: a lookup during a package update can miss the
-        // definer, and a long negative cache would deny every legitimate client meanwhile.
+
         if (cached != null && now - cached[1] < (cached[0] == 1 ? TRUSTED_PERMISSION_TTL_MS : UNTRUSTED_PERMISSION_TTL_MS))
             return cached[0] == 1;
         boolean trusted = false;
         for (String pkg : PERMISSION_DEFINERS) {
-            // Our own permission must come from a package signed like the manager this server
-            // started from. Stock Shizuku's permission keeps the name-only check: stock Shizuku
-            // shares the Drop-In's package name and is signed differently.
+
             if (ServerConstants.PERMISSION.equals(name) && !matchesPinnedSigners(pkg)) continue;
             try {
                 PackageInfo pi = Android17Compat.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS, 0);
@@ -908,10 +778,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         try {
             int pid = Binder.getCallingPid();
             int uid = Binder.getCallingUid();
-            // An OS grant only counts when one of our packages (or stock Shizuku) defines the
-            // permission as dangerous. A permission no trusted package defines can be declared by
-            // any app as "normal" and is then granted at install, which was a silent
-            // authorization. PERMISSION_LEGACY is defined by nothing, so it is never accepted.
+
             if (isTrustedPermission(ServerConstants.PERMISSION) &&
                 ActivityManagerApis.checkPermission(ServerConstants.PERMISSION, pid, uid) == PackageManager.PERMISSION_GRANTED)
                 return PackageManager.PERMISSION_GRANTED;
@@ -934,17 +801,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         if (refreshManagerAppIdsThrottled() && isManagerAppId(appId)) {
             return true;
         }
-        // Already-attached clients (e.g. rish, after a successful attachApplication()) have a
-        // non-null ClientRecord whose `allowed` flag is the authoritative "user granted access"
-        // signal - set during attachApplication from the config entry, or later via
-        // RequestPermissionActivity's result being dispatched back through
-        // dispatchPermissionConfirmationResult() (record.allowed = allowed). This must be
-        // checked independently of the
-        // clientRecord == null branch below: that branch's fallbacks (OS permission check,
-        // config-flag bridge) exist for callers enforceCallingPermission() is invoked on BEFORE
-        // they've attached, and skip entirely once clientRecord is non-null - which left every
-        // attached-and-authorized non-manager caller (rish included) hitting the final `return
-        // false` and getting a silent SecurityException out of newProcess() (#391 follow-up).
+
         if (clientRecord != null) {
             if (clientRecord.allowed) {
                 return true;
@@ -959,12 +816,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         if (checkCallingPermission() == PackageManager.PERMISSION_GRANTED) {
             return true;
         }
-        // Also allow if the UID was explicitly authorized (persisted grant, checked directly
-        // against config rather than OS permission state). Apps that don't declare a Shizuku
-        // permission in their manifest (e.g. Termux)
-        // never receive grantRuntimePermission(), so checkCallingPermission() always returns
-        // DENIED for them even after the user tapped "Allow". Checking configManager flags
-        // directly bridges this gap without touching OS permission state.
+
         if ((getFlagsForUidInternal(callingUid, ConfigManager.MASK_PERMISSION, false) & ConfigManager.FLAG_ALLOWED) == ConfigManager.FLAG_ALLOWED) {
             return true;
         }
@@ -978,32 +830,19 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         saveConfigAndExit(0);
     }
 
-    /** The default uncaught-exception handler, installed first thing in the constructor. */
     void onUncaughtException(Thread thread, Throwable throwable) {
         LOGGER.e(throwable, "Uncaught exception in server thread " + thread.getName());
         try {
-            // Give some time for the event to be dispatched before the process dies
+
             Thread.sleep(500);
         } catch (Throwable ignored) {
         }
-        // configManager is null until the constructor assigns it; until then the only write that
-        // can be waiting is start-up's batch, which the next start works out again.
+
         saveConfigAndExit(1);
     }
 
-    /** How long an exit waits for the config write before it goes ahead without it. */
     private static final long EXIT_FLUSH_TIMEOUT_MS = 2000;
 
-    /**
-     * Writes a config change still waiting for the worker, then exits. The worker writes a change
-     * the user made at once, but one made just before an exit can still be in its queue, and
-     * System.exit (or the starter killing this process for a restart) would drop it. The write
-     * runs on a thread of its own and the exit waits for it for at most
-     * {@link #exitFlushTimeoutMillis()}, as it can wait on a write in progress or on the config
-     * manager's lock, and an exit, the crash path's above all, must not hang on either. A
-     * change the write did not save (it failed, or a change came after it) and a write that does
-     * not finish in time are each logged, and the exit goes ahead.
-     */
     private void saveConfigAndExit(int status) {
         ShizukuConfigManager config = configManager;
         if (config != null) {
@@ -1012,7 +851,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         exitProcess(status);
     }
 
-    /** Runs {@code config}'s flush on a thread of its own and waits for it for at most {@code timeoutMs}. */
     private static void flushBeforeExit(ShizukuConfigManager config, long timeoutMs) {
         Thread flush = new Thread(() -> {
             try {
@@ -1040,12 +878,10 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         }
     }
 
-    /** {@link #EXIT_FLUSH_TIMEOUT_MS}; a seam, so tests need not wait for it. */
     static long exitFlushTimeoutMillis() {
         return EXIT_FLUSH_TIMEOUT_MS;
     }
 
-    /** System.exit; a seam, so tests can follow an exit path without ending the test JVM. */
     static void exitProcess(int status) {
         System.exit(status);
     }
@@ -1076,24 +912,11 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
         List<String> packages = PackageManagerApis.getPackagesForUidNoThrow(callingUid);
         if (!packages.isEmpty() && !packages.contains(requestPackageName)) {
-            // Only enforce the UID→package check when PackageManager returned a non-empty list.
-            // On Samsung OneUI 8 (and other OEMs with aggressive process caching), PM can return
-            // an empty list during the brief window after a reboot before the package scan completes.
-            // Throwing here in that case prevents attachApplication from adding a ClientRecord,
-            // so subsequent newProcess() calls fail the permission check with a null-message
-            // SecurityException that surfaces as "execViaShizuku failed: null" in client apps
-            // (#444, aShell You). Skipping the throw on an empty list is safe: the binder was
-            // already granted (BinderSender only sends to authorized UIDs), and clientRecord.allowed
-            // is the authoritative security gate once attached.
+
             LOGGER.w("Request package " + requestPackageName + "does not belong to uid " + callingUid);
             throw new SecurityException("Request package " + requestPackageName + "does not belong to uid " + callingUid);
         }
 
-        // Accept either manager flavor's applicationId - see secondaryManagerAppId's declaration.
-        // The other flavor's id only counts when it is the trusted secondary manager (same signing
-        // certificate) - anyone can install an app under that package name.
-        // When PackageManager returned no packages above, the uid→package check was skipped, so the
-        // primary id is only trusted if the uid is the manager's (re-resolved once if it looks stale).
         int callingAppId = UserHandleCompat.getAppId(callingUid);
         isManager = (MANAGER_APPLICATION_ID.equals(requestPackageName)
                     && (!packages.isEmpty() || isManagerAppId(callingAppId)
@@ -1123,10 +946,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
         int replyServerVersion = ShizukuApiConstants.SERVER_VERSION;
         if (apiVersion == -1) {
-            // ShizukuBinderWrapper has adapted API v13 in dev.rikka.shizuku:api 12.2.0, however
-            // attachApplication in 12.2.0 is still old, so that server treat the client as pre 13.
-            // This finally cause transactRemote fails.
-            // So we can pass 12 here to pretend we are v12 server.
+
             replyServerVersion = 12;
         }
 
@@ -1137,8 +957,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         reply.putInt(BIND_APPLICATION_SERVER_PATCH_VERSION, ShizukuApiConstants.SERVER_PATCH_VERSION);
         if (!isManager) {
             ClientRecord record = Objects.requireNonNull(clientRecord);
-            // Root mode asks like ADB mode does. It used to allow every attached client, and any
-            // app can obtain the binder, so every app on a rooted device got root silently.
+
             if (!record.allowed) {
                 if (checkCallingPermission() == PackageManager.PERMISSION_GRANTED ||
                     (getFlagsForUidInternal(callingUid, ConfigManager.MASK_PERMISSION, true) & ConfigManager.FLAG_ALLOWED) == ConfigManager.FLAG_ALLOWED) {
@@ -1155,35 +974,23 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             }
         }
         try {
-            // Guards against Android's Cached Apps Freezer (12+): if requestPackageName backgrounds
-            // between firing attachApplication and us processing it, this reentrant callback into its
-            // own (now possibly-frozen) process can silently fail - "sent binder code 1 ... to frozen
-            // apps and got error -74" (see #371). The temp allowlist exempts the UID from Doze AND
-            // clears OomAdjuster's freeze state (SHOULD_NOT_FREEZE_REASON_UID_ALLOWLISTED), so the
-            // same call already used before sendBinderToUserApp doubles as a freezer guard here.
+
             DeviceIdleControllerApis.addPowerSaveTempWhitelistApp(requestPackageName, 30 * 1000,
-                    UserHandleCompat.getUserId(callingUid), 316/* PowerExemptionManager#REASON_SHELL */, "shell");
+                    UserHandleCompat.getUserId(callingUid), 316, "shell");
         } catch (Throwable e) {
             LOGGER.w(e, "Failed to add %s to power save temp whitelist before bindApplication", requestPackageName);
         }
         if (!isManager) dispatchLog(requestPackageName, "Connected to Shizuku");
         try {
-            // Normal path: IShizukuApplication is now moe.shizuku.server.IShizukuApplication, matching
-            // what rikka clients implement, so this transacts under the descriptor they expect.
+
             application.bindApplication(reply);
         } catch (Throwable e) {
-            // The whitelist call above only *requests* an unfreeze - it doesn't guarantee the freeze
-            // state has actually cleared before this reentrant call runs in the same call stack, so
-            // the very first attempt can still lose the race (#371). Retry on the same backoff used
-            // for ClientRecord.dispatchRequestPermissionResult / UserServiceRecord.broadcastBinderReceived
-            // before falling through to the legacy-descriptor path, which is a rare last resort, not
-            // the primary recovery mechanism.
+
             LOGGER.w(e, "bindApplication failed for %s, scheduling retry", requestPackageName);
             scheduleBindApplicationRetry(application, reply, requestPackageName, UserHandleCompat.getUserId(callingUid), 0);
         }
     }
 
-    // Mirrors UserServiceRecord.RETRY_DELAYS_MS — see that declaration for the rationale.
     private static final long[] BIND_APPLICATION_RETRY_DELAYS_MS = {300, 1000, 3000, 9000};
 
     private static void scheduleBindApplicationRetry(IShizukuApplication application, Bundle reply,
@@ -1194,10 +1001,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 LOGGER.w("Skipping bindApplication retry for %s: binder is dead", requestPackageName);
                 return;
             }
-            // Re-apply the whitelist on each retry: the initial addPowerSaveTempWhitelistApp()
-            // in attachApplication() may have been called while the process was still frozen,
-            // and some OEM schedulers (Xiaomi/Samsung) need the signal refreshed to actually
-            // clear the freeze state by retry time.
+
             try {
                 DeviceIdleControllerApis.addPowerSaveTempWhitelistApp(requestPackageName, 30 * 1000,
                         userId, 316, "shell");
@@ -1210,16 +1014,13 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                     LOGGER.w(retryError, "Retry %d failed for bindApplication to %s, scheduling next retry", attempt + 1, requestPackageName);
                     scheduleBindApplicationRetry(application, reply, requestPackageName, userId, attempt + 1);
                 } else {
-                    // Belt-and-suspenders fallback, kept from when this interface lived under
-                    // af.shizuku.server and the descriptor mismatched: re-send bindApplication by
-                    // hand-writing the moe token. Should no longer be reached for descriptor reasons
-                    // now that the AIDL package matches - only exercised once backoff is exhausted.
+
                     LOGGER.w("All bindApplication retries failed for %s, trying legacy descriptor", requestPackageName);
                     try {
                         Parcel data = Parcel.obtain();
                         try {
                             data.writeInterfaceToken("moe.shizuku.server.IShizukuApplication");
-                            // 1 = bindApplication(Bundle)
+
                             data.writeInt(1);
                             reply.writeToParcel(data, 0);
                             application.asBinder().transact(1, data, null, IBinder.FLAG_ONEWAY);
@@ -1238,39 +1039,21 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     private final java.util.Map<String, Boolean> featureEnabledMap = new java.util.concurrent.ConcurrentHashMap<>();
     private final java.util.Map<String, String> plusSettingsMap = new java.util.concurrent.ConcurrentHashMap<>();
 
-    /**
-     * The flags and settings that restrict clients, or lift a restriction, and so must not fall
-     * back to their defaults when the server restarts: they are stored in the config file as the
-     * manager pushes them and read back by {@link #loadSecurityState} before anyone is served.
-     * Flags are stored without the "_enabled" suffix ({@link #isFeatureEnabled} reads either).
-     * Everything else the manager pushes stays in memory only.
-     */
     static final java.util.Set<String> PERSISTED_FEATURES = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(java.util.Arrays.asList(
             "binder_firewall", FEATURE_UNRESTRICTED_APP_DATA, FEATURE_UNRESTRICTED_PERSONAL_DATA)));
     static final java.util.Set<String> PERSISTED_SETTINGS = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(java.util.Arrays.asList(
             "per_app_disabled_scopes", "firewall_blocked_descriptors",
             "scopes_block_shell", "shell_allowed_packages")));
 
-    /**
-     * "false" lets apps with a tool scope off keep running shell commands (the scope then only
-     * covers the matching Binder APIs). Missing or anything else: such apps get no shell.
-     */
     static final String SETTING_SCOPES_BLOCK_SHELL = "scopes_block_shell";
-    /** Packages, ';'-separated, that keep shell access with a tool scope off. Never "shell" itself. */
+
     static final String SETTING_SHELL_ALLOWED_PACKAGES = "shell_allowed_packages";
-    /** The settings that decide who gets shell; a change to any of them re-checks user services. */
+
     private static final java.util.Set<String> SHELL_ACCESS_SETTINGS = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(java.util.Arrays.asList(
             "per_app_disabled_scopes", SETTING_SCOPES_BLOCK_SHELL, SETTING_SHELL_ALLOWED_PACKAGES)));
 
-    // Set once the manager pushes the persistent "binder_firewall_persistent" switch separately
-    // from live "binder_firewall" effective state (which may carry temporary automation overrides).
     private volatile boolean binderFirewallPersistentManaged = false;
 
-    // Serializes per_app_disabled_scopes updates + stopUserServicesWithoutShellAccess against
-    // ShizukuUserServiceManager.addUserService so a racing start cannot slip past the stop.
-    // Static: Service() creates the user service manager before this class's instance fields
-    // are initialized, so an instance field would still be null there and the two sides would
-    // end up holding different locks.
     private static final Object USER_SERVICE_SCOPE_LOCK = new Object();
 
     Object userServiceScopeLock() {
@@ -1281,13 +1064,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         return key != null && key.endsWith("_enabled") ? key.substring(0, key.length() - "_enabled".length()) : key;
     }
 
-    /**
-     * Applies the security state stored in the config file. Without it a server started at boot
-     * or by the watchdog ran with no per-app scopes and no firewall until the manager connected
-     * and pushed them, and a restricted client that attached first was unrestricted. The
-     * manager's push still overwrites each value (and stores the new one). A key in the file
-     * that is not one the server stores is ignored.
-     */
     void loadSecurityState(ShizukuConfigManager config) {
         try {
             for (java.util.Map.Entry<String, Boolean> e : config.getSecurityFeatures().entrySet()) {
@@ -1309,21 +1085,15 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     }
 
     private boolean isFeatureEnabled(String key) {
-        // Hot path (several checks per transactRemote): one get per candidate key, no
-        // containsKey + get double lookups or unboxing a value that could race to null.
+
         Boolean value = featureEnabledMap.get(key);
         if (value != null) return value;
-        // The manager and the server don't always agree on whether a feature key carries the
-        // "_enabled" suffix. Normalize in BOTH directions so a caller checking "foo_enabled"
-        // still resolves a value the manager synced as "foo" (and vice versa).
+
         value = key.endsWith("_enabled")
                 ? featureEnabledMap.get(key.substring(0, key.length() - "_enabled".length()))
                 : featureEnabledMap.get(key + "_enabled");
         if (value != null) return value;
-        // Until the manager syncs its flags, match the manager's own defaults. su_bridge and
-        // root_magisk_mocking default to OFF there, so they must not be ON here either: a server
-        // started by the watchdog or at boot would otherwise run them even for a user who turned
-        // them off. Only features that default on in the manager default on here.
+
         if (key.equals("shell_interceptor") || key.equals("task_manager_plus")) {
             return true;
         }
@@ -1332,10 +1102,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
     @Override
     public boolean checkPlusFeatureEnabled(String key) {
-        // Service.transactRemote only calls isBinderCallBlocked() when "binder_firewall" reads on.
-        // Per-app API scopes (#645) are enforced there too, so report the gate open whenever any
-        // app has a scope turned off; isBinderCallBlocked() still checks the real firewall flag
-        // before applying the general firewall rules.
+
         if ("binder_firewall".equals(key) && hasPerAppScopeRules()) return true;
         return isFeatureEnabled(key);
     }
@@ -1345,15 +1112,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         return serialized != null && !serialized.trim().isEmpty();
     }
 
-    /**
-     * Translate a per-app iptables rule ("... --uid-owner <uid> ...") into a real framework
-     * restriction. Firewall apps (AFWall+, NetGuard shell mode) emit these to block a UID's
-     * traffic, but shell UID (2000) cannot touch kernel netfilter tables. INetworkPolicyManager
-     * and `cmd netpolicy` can genuinely restrict the UID instead.
-     *
-     * @return true if a real policy change was applied; false if there was nothing to map
-     *         (no --uid-owner) or every mapping attempt failed, so the caller can fall back.
-     */
     private boolean mapIptablesToNetworkPolicy(String[] cmd) {
         if (cmd == null) return false;
         String fullCmd = String.join(" ", cmd);
@@ -1371,13 +1129,10 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         } catch (NumberFormatException e) {
             return false;
         }
-        // -A/-I add a rule (restrict); -D deletes it (unrestrict).
+
         boolean restricted = !fullCmd.contains("-D");
         boolean applied = false;
 
-        // Layer 1: INetworkPolicyManager.setUidPolicy (1 = POLICY_REJECT_METERED_BACKGROUND).
-        // Only blocks metered *background* data. A firewall app that issues a DROP rule
-        // expects a broader block, so we stack the data-saver blacklist (layer 2) on top.
         try {
             IBinder binder = ServiceManager.getService("netpolicy");
             if (binder != null) {
@@ -1392,9 +1147,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             LOGGER.w(e, "SUBridge: setUidPolicy mapping failed for uid %d, relying on cmd netpolicy", uid);
         }
 
-        // Layer 2: `cmd netpolicy` data-saver blacklist — broader per-UID metered block,
-        // runnable at shell UID. Applied in addition to layer 1 when restricting, and
-        // removed when unrestricting. Best-effort; failure just leaves layer 1 in place.
         java.lang.Process p = null;
         try {
             String action = restricted ? "add" : "remove";
@@ -1421,7 +1173,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         return disabledScopes(serialized, candidatePackages).contains(scope);
     }
 
-    /** The packages whose scope rules bind this caller. */
     private java.util.List<String> scopeCandidatePackages(int uid, String callingPkg) {
         java.util.List<String> candidatePackages = new java.util.ArrayList<>();
         if (callingPkg != null && !callingPkg.isEmpty() && !"unknown".equals(callingPkg)) {
@@ -1433,15 +1184,13 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 }
             }
         }
-        // A caller that never attached has no client record; it is still bound by the rules for
-        // its packages, or it could skip every scope just by not attaching.
+
         if (candidatePackages.isEmpty()) {
             candidatePackages.addAll(PackageManagerApis.getPackagesForUidNoThrow(uid));
         }
         return candidatePackages;
     }
 
-    /** The scopes per_app_disabled_scopes ({@code pkg:scope|scope;...}) turns off for any of {@code packages}. */
     static java.util.Set<String> disabledScopes(@Nullable String serialized, java.util.Collection<String> packages) {
         java.util.Set<String> scopes = new java.util.HashSet<>();
         if (serialized == null || serialized.isEmpty()) return scopes;
@@ -1468,17 +1217,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         return packages;
     }
 
-    /**
-     * The one rule for who may run commands, used by every shell route and by the user-service
-     * stop: the scope that takes shell away from {@code packages}, or null.
-     *
-     * <ul>
-     *   <li>"shell" off always takes it away.</li>
-     *   <li>A tool scope off takes it away unless the user turned that off for everyone
-     *       ({@code toolScopesBlockShell} false) or for this app ({@code allowed} holds one of
-     *       its packages).</li>
-     * </ul>
-     */
     @Nullable
     static String blockingScope(java.util.Set<String> disabled, java.util.Collection<String> packages,
                                 boolean toolScopesBlockShell, java.util.Set<String> allowed) {
@@ -1497,27 +1235,9 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         return !"false".equals(plusSettingsMap.get(SETTING_SCOPES_BLOCK_SHELL));
     }
 
-    /**
-     * The per-app scopes that stand for a command-line tool: package_manager (pm), activity_manager
-     * (am), appops and system_settings (settings, svc). With any of them off the app gets no shell
-     * at all, see {@link #shellBlockingScope}.
-     */
     static final List<String> TOOL_SCOPES = java.util.Collections.unmodifiableList(java.util.Arrays.asList(
             "package_manager", "activity_manager", "appops", "system_settings"));
 
-    /**
-     * The scope that takes shell access away from this caller: "shell", or the first tool scope
-     * that is off; null when it may run commands.
-     *
-     * <p>A tool scope used to be enforced on newProcess by looking for the tool's name in the
-     * command line. That cannot be made to hold: {@code cmd <service>}, content, dumpsys, wm,
-     * device_config, a glob (/system/bin/p?), a brace expansion or a script file reach the same
-     * services without the name ever appearing. So the rule is by caller, not by command: while
-     * any tool scope is off, every way of running a command for the app is refused (newProcess
-     * and the SU bridge inside it, rish, user services).
-     *
-     * @param callingPkg the caller's package when known, otherwise null (looked up by uid)
-     */
     @Nullable
     String shellBlockingScope(int uid, String callingPkg) {
         if (isManagerAppId(UserHandleCompat.getAppId(uid))) return null;
@@ -1529,12 +1249,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 splitPackages(plusSettingsMap.get(SETTING_SHELL_ALLOWED_PACKAGES)));
     }
 
-    /**
-     * Throws when {@link #shellBlockingScope} names a scope for this caller.
-     *
-     * @param route what was asked for, for the log line: "newProcess", "rish"
-     */
-    // Static: one server per process, and it is there before any field initializer has run.
     private static final java.util.Map<String, Long> shellRefusalLogged = new java.util.concurrent.ConcurrentHashMap<>();
 
     void enforceShellAllowed(int uid, String callingPkg, String route) {
@@ -1543,7 +1257,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         String who = callingPkg != null && !"unknown".equals(callingPkg) ? callingPkg : "uid " + uid;
         LOGGER.w("%s refused for %s (UID=%d): its '%s' API scope is off, which takes away its shell",
                 route, who, uid, scope);
-        // Tell the user once a minute per app and route; apps that retry in a loop would flood the log.
+
         long now = android.os.SystemClock.elapsedRealtime();
         Long last = shellRefusalLogged.get(uid + "/" + route);
         if (last == null || now - last >= 60_000L) {
@@ -1558,11 +1272,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 + " while its '" + scope + "' API scope is off in Shizuku+");
     }
 
-    /**
-     * Stops the user services of every package that {@code serialized} (per_app_disabled_scopes)
-     * leaves without shell access. addUserService refuses new ones; without this a service
-     * started before the scope was turned off would keep running the app's code as Shizuku+.
-     */
     private void stopUserServicesWithoutShellAccess() {
         String serialized = plusSettingsMap.get("per_app_disabled_scopes");
         if (serialized == null || serialized.isEmpty()) return;
@@ -1584,10 +1293,9 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
     @Override
     protected boolean isBinderCallBlocked(int uid, String descriptor, int code) {
-        // The manager app (the owner of this service) is always allowed
+
         if (isManagerAppId(UserHandleCompat.getAppId(uid))) return false;
 
-        // Per-app granular API scope firewall (#645)
         if (descriptor != null) {
             String requiredScope = null;
             if (descriptor.startsWith("android.content.pm.IPackage")) {
@@ -1601,8 +1309,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             }
             if (requiredScope != null && isAppScopeDisabled(uid, null, requiredScope)) {
                 LOGGER.w("Binder call blocked by per-app scope '%s': UID=%d, Descriptor=%s, Code=%d", requiredScope, uid, descriptor, code);
-                // Thrown here rather than returning true: the caller's message would blame the
-                // Binder Firewall, which the user may never have turned on.
+
                 throw new SecurityException("Permission denied: this app's '" + requiredScope
                         + "' API scope is off in Shizuku+");
             }
@@ -1612,16 +1319,12 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
         boolean isBlocked = false;
 
-        // Block power actions for all other apps if firewall is active. Codes are looked up by
-        // method name: raw numbers differ between Android versions and blocked ordinary calls,
-        // which crashed callers like Canta (#346).
         if ("android.os.IPowerManager".equals(descriptor)) {
             if (FIREWALL_POWER_MANAGER_CODES.contains(code)) isBlocked = true;
         } else if ("android.app.IActivityManager".equals(descriptor)) {
             if (FIREWALL_ACTIVITY_MANAGER_CODES.contains(code)) isBlocked = true;
         }
 
-        // Dynamic policy from settings
         String blockedDescriptors = plusSettingsMap.get("firewall_blocked_descriptors");
         if (blockedDescriptors != null && !blockedDescriptors.isEmpty()) {
             for (String blocked : blockedDescriptors.split(",")) {
@@ -1641,7 +1344,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     private static final java.util.Set<Integer> FIREWALL_ACTIVITY_MANAGER_CODES =
             transactionCodes("android.app.IActivityManager$Stub", "shutdown", "restart");
 
-    /** Transaction codes of the named methods on this device; methods it doesn't have are skipped. */
     static java.util.Set<Integer> transactionCodes(String stubClass, String... methods) {
         java.util.Set<Integer> codes = new java.util.HashSet<>();
         try {
@@ -1689,29 +1391,26 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     @Override
     protected boolean handleShadowBinderTransaction(IBinder target, int code, Parcel data, Parcel reply, int flags) {
         try {
-            // Cached: transactRemote already resolved it, so no second IPC round-trip here.
+
             String descriptor = descriptorOf(target);
-            // Shadowing IPackageManager to hide specific apps or spoof Magisk presence
+
             if ("android.content.pm.IPackageManager".equals(descriptor)) {
-                // Save position to restore if we don't handle it
+
                 int pos = data.dataPosition();
                 data.setDataPosition(0);
-                
+
                 String packageName = null;
                 try {
                     data.enforceInterface(descriptor);
                     packageName = data.readString();
                 } catch (Exception e) {
-                    // Fallback or ignore
+
                 }
-                
-                // Restore position immediately after reading what we need
+
                 data.setDataPosition(pos);
 
-                // Spoof original Shizuku package to fix #248 and #249 (client app hardcoded checks)
                 boolean isShizukuSpoof = "moe.shizuku.privileged.api".equals(packageName);
 
-                // Stealth mode: hide ShizukuPlus/Shizuku manager packages from security SDKs
                 boolean isStealthHide = isFeatureEnabled("stealth_mode") && packageName != null &&
                     (packageName.equals(ServerConstants.MANAGER_APPLICATION_ID) ||
                      packageName.equals(ServerConstants.DROPIN_APPLICATION_ID) ||
@@ -1719,12 +1418,11 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
                 if (!isFeatureEnabled("shadow_binder") && !isFeatureEnabled("root_magisk_mocking") && !isShizukuSpoof && !isStealthHide) return false;
 
-                // Binder-level Magisk & Framework Spoofing
-                if ((isFeatureEnabled("root_magisk_mocking") && packageName != null && 
-                    (packageName.equals("com.topjohnwu.magisk") || 
-                     packageName.equals("org.lsposed.manager") || 
+                if ((isFeatureEnabled("root_magisk_mocking") && packageName != null &&
+                    (packageName.equals("com.topjohnwu.magisk") ||
+                     packageName.equals("org.lsposed.manager") ||
                      packageName.equals("eu.chainfire.supersu"))) || isShizukuSpoof) {
-                     
+
                     LOGGER.i("Shadow: Spoofing package presence from IPackageManager call for %s (code %d)", packageName, code);
                     try {
                         android.content.pm.PackageInfo info = new android.content.pm.PackageInfo();
@@ -1746,16 +1444,16 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                             return true;
                         } else if (TRANSACTION_getPackageUid != -1 && code == TRANSACTION_getPackageUid) {
                             reply.writeNoException();
-                            reply.writeInt(10000); // Mock UID
+                            reply.writeInt(10000);
                             return true;
                         }
-                        // Fallback: let the system handle it or return false
+
                         return false;
                     } catch (Exception e) {
                         LOGGER.e("Shadow: Failed to spoof package %s", packageName);
                     }
                 }
-                // Stealth mode hides ShizukuPlus/Shizuku from any PM query without touching shadow_binder list
+
                 if (isStealthHide) {
                     boolean matchPackageInfo = TRANSACTION_getPackageInfo != -1 && code == TRANSACTION_getPackageInfo;
                     boolean matchApplicationInfo = TRANSACTION_getApplicationInfo != -1 && code == TRANSACTION_getApplicationInfo;
@@ -1783,8 +1481,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                     }
 
                     if (shouldHide) {
-                        // Guard: only intercept codes resolved at runtime; -1 means reflection
-                        // failed, and matching -1 could intercept unrelated binder calls (#444).
+
                         boolean matchPackageInfo = TRANSACTION_getPackageInfo != -1 && code == TRANSACTION_getPackageInfo;
                         boolean matchApplicationInfo = TRANSACTION_getApplicationInfo != -1 && code == TRANSACTION_getApplicationInfo;
                         boolean matchPackageUid = TRANSACTION_getPackageUid != -1 && code == TRANSACTION_getPackageUid;
@@ -1792,23 +1489,21 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                             LOGGER.i("Shadow: Hiding package %s from IPackageManager call (code %d)", packageName, code);
                             reply.writeNoException();
                             if (matchPackageUid) {
-                                // Android returns -1 for "package not found" from getPackageUid();
-                                // returning 0 (root UID) or anything else breaks callers (#444).
+
                                 reply.writeInt(-1);
                             } else {
-                                reply.writeTypedObject(null, 0); // null ApplicationInfo/PackageInfo
+                                reply.writeTypedObject(null, 0);
                             }
                             return true;
                         }
                     }
                 }
             }
-            
-            // Shadowing IActivityManager to mock process states
+
             if ("android.app.IActivityManager".equals(descriptor)) {
-                // Future expansion: hide processes from Task Manager
+
             }
-            
+
         } catch (Exception e) {
             LOGGER.e("Shadow Binder error", e);
         }
@@ -1834,8 +1529,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 configManager.setSecurityFeature(storedKey, enabled);
             }
         }
-        // Also when this server never saw it on (turned off while the server was down, or grants left
-        // from an older build): any tracked grant left over means it is still to be taken back.
+
         if (isAutoGrantKey && !enabled && (wasAutoGrant || !configManager.getAutoGrantedPermissions().isEmpty())) {
             new Thread(this::revokeAutoGrantedPermissions, "AutoGrantRevoke").start();
         }
@@ -1880,7 +1574,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     private void dispatchLog(String packageName, String action) {
         if (!isFeatureEnabled("enable_activity_log")) return;
 
-        // Store log in internal buffer for CLI access
         String time = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(new java.util.Date());
         String logEntry = String.format("[%s] %s: %s", time, packageName, action);
         synchronized (serverLogs) {
@@ -1909,32 +1602,21 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         });
     }
 
-    // Whole-partition wipe: `rm` (any flags) whose TARGET is a partition ROOT as a complete path
-    // token — optionally a "/*" glob. Crucially, a deeper path such as /data/data/<pkg>/cache,
-    // /data/local/tmp/..., or /storage/emulated/0/Android/data/<pkg>/... is a LEGITIMATE app
-    // operation and must NOT be blocked, so the root must be followed by whitespace or end-of-string,
-    // never another "/segment". The old `contains("rm -rf /data")` matched all of those subpaths and
-    // hard-failed common app cache-clears (and the SU bridge's own /data/local/tmp cleanup).
     private static final java.util.regex.Pattern WIPE_PARTITION = java.util.regex.Pattern.compile(
             "(?:^|\\s)(?:\\S*/)?rm\\s+(?:-\\S+\\s+)*(?:/(?:data|system|storage|vendor|sdcard)|/)(?:/\\*)?(?=\\s|$)");
 
     private boolean isCatastrophicCommand(String[] cmd) {
         if (cmd == null || cmd.length == 0) return false;
         String fullCmd = String.join(" ", cmd);
-        // Block formatting block devices
+
         if (fullCmd.contains("mkfs") || fullCmd.contains("mke2fs")) return true;
-        // Block wiping an entire partition (but not legitimate deletes of a subpath under it)
+
         if (WIPE_PARTITION.matcher(fullCmd).find()) return true;
-        // Block dd to raw block devices (unless inside a magisk module context, but we want to prompt)
+
         if (fullCmd.startsWith("dd ") && fullCmd.contains("of=/dev/block/")) return true;
         return false;
     }
 
-    /**
-     * Returns a no-exec IRemoteProcess with the given exit code and stdout content.
-     * Used to return synthetic results for overlay/other commands on devices where
-     * Runtime.exec() is blocked by SELinux (Samsung OneUI 8 / Android 16).
-     */
     private IRemoteProcess syntheticProcess(int exitCode, @Nullable String stdout) {
         try {
             android.os.ParcelFileDescriptor[] pipe = android.os.ParcelFileDescriptor.createPipe();
@@ -1951,11 +1633,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         }
     }
 
-    /**
-     * Plain `pm disable` of a system package fails for the shell user; the rewrite below to
-     * `disable-user` would make it succeed, so a boot-critical package (#686) is left failing
-     * as it would without Shizuku+. Explicit disable-user commands are untouched.
-     */
     private boolean refusesBootCriticalDisable(String[] cmd) {
         String pkg = cmd[cmd.length - 1];
         ApplicationInfo info = Android17Compat.getApplicationInfo(pkg, 0, 0);
@@ -1964,19 +1641,13 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         return true;
     }
 
-    /** Single-quotes [s] for a sh -c string: 'it'\''s' → it's. */
     private static String shellQuote(String s) {
         return "'" + s.replace("'", "'\\''") + "'";
     }
 
     @Override
     public IRemoteProcess newProcess(String[] cmd, String[] env, String dir) {
-        // Every branch below this point (SU-bridge mocking, build.prop redirection, iptables/pm
-        // interception) executes real, privileged Runtime.exec() side effects on `cmd` before
-        // ever reaching newProcessInternal()'s own enforceCallingPermission("newProcess") check —
-        // an unauthorized caller could trigger real root mkdir/cp/iptables/pm execution purely by
-        // having a live binder reference, with the permission check only gating the *return value*.
-        // Enforce here, first, so no caller-supplied cmd is ever inspected/executed pre-authorization.
+
         enforceCallingPermission("newProcess");
 
         int callingUid = Binder.getCallingUid();
@@ -1984,29 +1655,19 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         ClientRecord caller = clientManager.findClient(callingUid, callingPid);
         String callingPkg = (caller != null) ? caller.packageName : "unknown";
 
-        // Most SU-bridge interceptor branches below already log what they matched/rewrote, but
-        // there was no entry-level log covering every call — so a command that matched NO
-        // interceptor (and just executed as-is) left no trace, making "authorized but appears to
-        // do nothing" reports (#411, #421, #426) undiagnosable from logcat alone. This makes every
-        // call visible regardless of which branch (if any) it hits.
         LOGGER.d("newProcess: %s -> %s", callingPkg, String.join(" ", cmd));
 
-        // Per-app API scopes (#645): no shell for an app with "shell" or any tool scope off.
         enforceShellAllowed(callingUid, callingPkg, "newProcess");
 
-        // Catastrophic Command Interceptor (Storage Safety)
         if (isCatastrophicCommand(cmd)) {
             LOGGER.e("Catastrophic command blocked from execution by %s: %s", callingPkg, String.join(" ", cmd));
-            // In a full implementation, we would broadcast an intent to ShizukuManager to show an AppOps prompt
-            // and wait on a CountDownLatch for the user's Binder response. 
-            // For now, we instantly block to guarantee safety.
-            boolean userApproved = false; // Mock user denial
+
+            boolean userApproved = false;
             if (!userApproved) {
                 throw new SecurityException("Permission denied (Shizuku Storage Safety Protection)");
             }
         }
-        
-        // Global System File Redirection Proxy: transparently map read-only system files to user-writable proxies
+
         if (isFeatureEnabled("root_build_prop_redirect") && cmd != null) {
             String[] proxyTargets = {
                 "/system/build.prop", "/vendor/build.prop",
@@ -2014,10 +1675,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 "/system/etc/audio_effects.conf", "/vendor/etc/audio_effects.conf",
                 "/system/etc/gps.conf"
             };
-            
-            // The server runs at shell UID (2000), which cannot write under /data/adb (0700 root).
-            // Stage the shadow copies in the canonical shell-writable dir instead, or the mkdirs()
-            // and copy below silently fail and the redirect points at an unwritable path.
+
             String proxyDir = "/data/local/tmp/shizuku_proxy";
             for (int i = 0; i < cmd.length; i++) {
                 if (cmd[i] == null) continue;
@@ -2043,8 +1701,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                             LOGGER.e(e, "SUBridge: failed to prepare proxy file for " + target);
                         }
 
-                        // Only redirect once the writable shadow is in place; otherwise leave the
-                        // original path so reads still resolve the real file instead of a dead one.
                         if (ready) {
                             cmd[i] = cmd[i].replace(target, proxyPath);
                             LOGGER.i("SUBridge: dynamically rewrote " + target + " to " + proxyPath);
@@ -2054,13 +1710,9 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             }
         }
 
-        // Global Magisk Environment Variable Injection
         if (isFeatureEnabled("root_magisk_mocking")) {
             if (env == null) {
-                // A null env is supposed to inherit the server process's environment (BOOTCLASSPATH,
-                // ANDROID_DATA, ANDROID_ROOT, etc.) — replacing it outright with just the two Magisk
-                // vars strips that boot env, so any child spawning app_process (e.g. a UserService)
-                // dies instantly with "ANDROID_DATA environment variable unset" (#410).
+
                 java.util.List<String> envList = new java.util.ArrayList<>();
                 for (java.util.Map.Entry<String, String> entry : System.getenv().entrySet()) {
                     envList.add(entry.getKey() + "=" + entry.getValue());
@@ -2075,8 +1727,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 env = envList.toArray(new String[0]);
             }
         }
-        
-        // SU Bridge interception: strip su wrapper and run command directly via Shizuku privileges
+
         if (isFeatureEnabled("su_bridge") && cmd != null && cmd.length > 0) {
             String base = cmd[0];
             if (base.equals("su") || base.endsWith("/su")) {
@@ -2094,34 +1745,31 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                                cmd[i].equals("-cn") || cmd[i].equals("--context") ||
                                cmd[i].equals("-g") || cmd[i].equals("--group") ||
                                cmd[i].equals("-u") || cmd[i].equals("--user")) {
-                        // These flags take a following argument — skip both
+
                         skipNext = true;
                     } else if (cmd[i].equals("-v") || cmd[i].equals("--version")) {
-                        // Return a fake version string for su
+
                         return newProcessInternal(new String[]{"echo", "26.4:MAGISKSU"}, env, dir);
                     } else if (cmd[i].equals("-V")) {
                         return newProcessInternal(new String[]{"echo", "26400"}, env, dir);
                     } else if (cmd[i].equals("-l") || cmd[i].equals("--login") || cmd[i].equals("-") ||
                                cmd[i].equals("-M") || cmd[i].equals("--magisk-mode") ||
                                cmd[i].equals("-mm") || cmd[i].equals("--mount-master")) {
-                        // Login / Magisk mode flags — standalone, take NO argument, skip safely.
-                        // (-mm/--mount-master previously sat in the arg-taking branch above, which ate
-                        // the following token — so `su -mm -c "cmd"` swallowed the -c and dropped the
-                        // command, opening an empty interactive shell instead of running it.)
+
                     } else if (cmd[i].equals("-p") || cmd[i].equals("-m") || cmd[i].equals("--preserve-environment")) {
-                        // Environment preservation flags — skip
+
                     } else if (!cmd[i].startsWith("-") && args.isEmpty()) {
-                        // user/uid argument (e.g. "0", "root") — skip it
+
                     } else if (cmd[i].startsWith("-")) {
-                        // Unknown flag — skip safely
+
                     } else {
-                        // Positional argument without -c (some su binaries support this)
+
                         args.add(cmd[i]);
                     }
                 }
                 if (!args.isEmpty()) {
                     if (inCommand) {
-                        // Safe split execution to preserve spaces and quote arguments correctly
+
                         String script = args.get(0);
                         String[] newCmd = new String[2 + args.size()];
                         newCmd[0] = "sh";
@@ -2133,12 +1781,11 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                         cmd = newCmd;
                         LOGGER.i("SUBridge: intercepted su -c call, safely routing arguments to sh");
                     } else {
-                        // Direct binary/command execution
+
                         cmd = args.toArray(new String[0]);
                         LOGGER.i("SUBridge: intercepted su call, executing command directly");
                     }
-                    
-                    // Inject actual su path into environment PATH
+
                     String realSuPath = plusSettingsMap.get("su_path");
                     if (realSuPath != null && realSuPath.contains("/")) {
                         String suDir = realSuPath.substring(0, realSuPath.lastIndexOf("/"));
@@ -2167,7 +1814,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             }
         }
         if (isFeatureEnabled("shell_interceptor") && cmd != null && cmd.length > 0) {
-            // Unpack busybox calls so the underlying applet (cp, tar, rm) hits our hooks
+
             if (cmd[0].equals("busybox") || cmd[0].endsWith("/busybox")) {
                 if (cmd.length == 1 || cmd[1].startsWith("-")) {
                     if (isFeatureEnabled("root_busybox_mocking")) {
@@ -2182,25 +1829,20 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             } else if ((cmd[0].equals("toybox") || cmd[0].endsWith("/toybox")
                     || cmd[0].equals("toolbox") || cmd[0].endsWith("/toolbox"))
                     && cmd.length > 1 && !cmd[1].startsWith("-")) {
-                // Unpack toybox/toolbox the same way, so applets (mount, iptables, chmod, ...)
-                // hit our hooks when invoked through the multiplexer. Unlike busybox we don't
-                // fake a version string — toybox/toolbox are the real AOSP system binaries.
+
                 String[] newCmd = new String[cmd.length - 1];
                 System.arraycopy(cmd, 1, newCmd, 0, newCmd.length);
                 cmd = newCmd;
             }
-            
+
             String baseCmd = cmd[0];
 
-            // Safety: block factory-reset commands unconditionally — these must never reach exec
-            // even when root mocking or experimental features are disabled.
             if (String.join(" ", cmd).contains("MASTER_CLEAR") || String.join(" ", cmd).contains("wipe_data")
                     || (baseCmd.equals("sm") && cmd.length > 1 && cmd[1].equals("format"))) {
                 LOGGER.e("SUBridge: Blocked destructive factory-reset command: %s", String.join(" ", cmd));
                 return newProcessInternal(new String[]{"true"}, env, dir);
             }
 
-            // Dynamic Shell Function Injection for Deep Root Spoofing
             if (isFeatureEnabled("su_bridge") && (baseCmd.equals("sh") || baseCmd.endsWith("/sh")) && cmd.length >= 3 && (cmd[1].equals("-c") || cmd[1].equals("--command"))) {
                 String originalScript = cmd[2];
                 if (!originalScript.startsWith("magisk() {")) {
@@ -2211,17 +1853,13 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                     LOGGER.i("SUBridge: dynamically injected bash mock functions into sh -c payload");
                 }
             }
-            
-            // Root Mocking: Fake common root environment checks
+
             if (isFeatureEnabled("su_bridge")) {
                 if (baseCmd.equals("supolicy") || baseCmd.equals("magiskpolicy")) {
                     LOGGER.i("SUBridge: mocking SELinux policy injection for " + baseCmd);
                     return newProcessInternal(new String[]{"true"}, env, dir);
                 } else if ((baseCmd.equals("iptables") || baseCmd.equals("ip6tables") || baseCmd.endsWith("/iptables") || baseCmd.endsWith("/ip6tables")) && isFeatureEnabled("root_iptables_mocking")) {
-                    // Prefer a real framework mapping for per-app (--uid-owner) rules: at shell UID
-                    // the kernel netfilter tables are off-limits, but INetworkPolicyManager /
-                    // `cmd netpolicy` can genuinely restrict a UID's traffic. Only fall back to
-                    // exec (and finally to a mocked success) when no real mapping is possible.
+
                     if (mapIptablesToNetworkPolicy(cmd)) {
                         return newProcessInternal(new String[]{"true"}, env, dir);
                     }
@@ -2270,10 +1908,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 }
 
                 if (baseCmd.equals("id")) {
-                    // Only mock id when root/Magisk mocking is specifically enabled. Terminal apps
-                    // (aShell You, etc.) also use Shizuku's newProcess() and rely on the real id
-                    // output to show users their actual UID — returning "uid=0(root)" to a shell
-                    // terminal that's running as uid=2000 confuses it and can cause crashes (#426).
+
                     if (isFeatureEnabled("root_magisk_mocking")) {
                         LOGGER.i("SUBridge: mocking id command");
                         if (cmd.length > 1 && (cmd[1].equals("-u") || cmd[1].equals("-g") || cmd[1].equals("-G"))) {
@@ -2300,7 +1935,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 } else if (baseCmd.equals("setprop") && cmd.length > 2) {
                     String spProp = cmd[1];
                     String spValue = cmd[2];
-                    // Map animator/hwui props to settings put — works at shell UID without root
+
                     if (spProp.equals("debug.hwui.anim_duration_scale") || spProp.equals("persist.sys.anim_duration_scale")) {
                         return newProcessInternal(new String[]{"settings", "put", "global", "animator_duration_scale", spValue}, env, dir);
                     } else if (spProp.equals("debug.hwui.force_dark")) {
@@ -2312,7 +1947,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                         android.os.SystemProperties.set(spProp, spValue);
                         return newProcessInternal(new String[]{"true"}, env, dir);
                     } catch (Exception e) {
-                        // SELinux refuses most properties to the shell user: expected, not an error.
+
                         LOGGER.w("SUBridge: setprop %s refused: %s", spProp, e.getMessage());
                         return newProcessInternal(new String[]{"false"}, env, dir);
                     }
@@ -2331,7 +1966,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                     String fullCmd = String.join(" ", cmd);
                     LOGGER.i("SUBridge: intercepting mount --bind request: " + fullCmd);
                     if (isFeatureEnabled("root_magisk_mocking")) {
-                        // Fake success for general systemless modifications
+
                         LOGGER.i("SUBridge: Faking mount --bind success for systemless module compatibility");
                         return newProcessInternal(new String[]{"true"}, env, dir);
                     }
@@ -2340,11 +1975,11 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                     if (isFeatureEnabled("root_magisk_mocking")) {
                         String fullCmd = String.join(" ", cmd);
                         LOGGER.i("SUBridge: mocking losetup " + fullCmd);
-                        // Respond with a fake loopback device if requested
+
                         if (fullCmd.contains("-f") || fullCmd.contains("--show")) {
                             return newProcessInternal(new String[]{"echo", "/dev/block/loop99"}, env, dir);
                         }
-                        // Default fake success for setting up loop device
+
                         return newProcessInternal(new String[]{"true"}, env, dir);
                     }
                 } else if (baseCmd.equals("mke2fs") || baseCmd.equals("mkfs.ext4") || baseCmd.equals("make_ext4fs")) {
@@ -2356,24 +1991,21 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                     if (isFeatureEnabled("root_magisk_mocking")) {
                         LOGGER.i("SUBridge: intercepting chroot. Mocking chroot environment execution.");
                         if (cmd.length > 2) {
-                            // Strip 'chroot' and the fake root directory, execute the remaining payload natively
+
                             String[] chrootCmd = new String[cmd.length - 2];
                             System.arraycopy(cmd, 2, chrootCmd, 0, cmd.length - 2);
                             return newProcessInternal(chrootCmd, env, dir);
                         }
-                        // Default fake success
+
                         return newProcessInternal(new String[]{"true"}, env, dir);
                     }
                 } else if ((baseCmd.equals("cp") || baseCmd.equals("mv") || baseCmd.equals("tar")) && (String.join(" ", cmd).contains("/data/data") || String.join(" ", cmd).contains("/system"))) {
                     if (isFeatureEnabled("root_file_interceptor")) {
                         LOGGER.i("SUBridge: injecting permission-preservation flags for sensitive file operation");
                         java.util.List<String> newCmd = new java.util.ArrayList<>(java.util.Arrays.asList(cmd));
-                        // Only cp takes these flags. mv rejects both -p and --preserve=all (it would
-                        // die with "invalid option"), and it already preserves mode/owner/timestamps
-                        // by default — so injecting them here used to BREAK every intercepted mv. tar
-                        // likewise gets nothing injected and passes through unchanged.
+
                         if (baseCmd.equals("cp")) {
-                            if (!newCmd.contains("-p")) newCmd.add(1, "-p"); // preserve permissions
+                            if (!newCmd.contains("-p")) newCmd.add(1, "-p");
                             if (!newCmd.contains("--preserve=all")) newCmd.add(1, "--preserve=all");
                         }
                         return newProcessInternal(newCmd.toArray(new String[0]), env, dir);
@@ -2398,16 +2030,16 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                         String targetPkg = cmd[2];
                         String perm = cmd[3];
                         if (ServerConstants.isApiPermission(perm)) {
-                            // The API permission is handed out only through the consent flow.
+
                             LOGGER.w("SUBridge: refused auto-grant of the Shizuku API permission to %s", targetPkg);
                             return newProcessInternal(new String[]{"false"}, env, dir);
                         }
                         LOGGER.i("SUBridge: auto-granting %s to %s via IPC", perm, targetPkg);
                         int grantUserId = UserHandleCompat.getUserId(callingUid);
                         try {
-                            // Primary: direct Binder IPC — works at shell UID, no exec/fork needed.
+
                             Android17Compat.grantRuntimePermission(targetPkg, perm, grantUserId);
-                            // Tracked so turning auto-grant off can revoke it again.
+
                             configManager.addAutoGrantedPermissions(java.util.Collections.singletonList(targetPkg + "|" + perm + "|" + grantUserId));
                             return newProcessInternal(new String[]{"true"}, env, dir);
                         } catch (Exception e) {
@@ -2450,18 +2082,14 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                     }
                 } else if (baseCmd.equals("resetprop")) {
                     if (isFeatureEnabled("root_magisk_mocking")) {
-                        // Magisk's resetprop was a pure ghost here. Make it genuinely functional
-                        // where shell UID is permitted: "resetprop <name> <value>" applies via
-                        // SystemProperties.set (the change then surfaces in real getprop), and
-                        // "resetprop <name>" answers a read. Deletes and unsupported flags fall
-                        // back to a mocked success so callers don't error out.
+
                         java.util.List<String> rpArgs = new java.util.ArrayList<>();
                         boolean rpDeleting = false;
                         for (int i = 1; i < cmd.length; i++) {
                             String a = cmd[i];
                             if (a == null) continue;
                             if (a.equals("--delete") || a.equals("-d")) { rpDeleting = true; continue; }
-                            if (a.startsWith("-")) continue; // skip -n, -p, -v, --file, etc.
+                            if (a.startsWith("-")) continue;
                             rpArgs.add(a);
                         }
                         if (!rpDeleting && rpArgs.size() >= 2) {
@@ -2514,7 +2142,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                             String target = plusSettingsMap.getOrDefault("spoof_target", "pixel_8_pro");
                             LOGGER.i("SUBridge: spoofing getprop " + prop + " as " + target);
                             String spoofValue = "";
-                            
+
                             switch (target) {
                                 case "pixel_9_pro_xl":
                                     if (prop.contains("model")) spoofValue = "Pixel 9 Pro XL";
@@ -2583,7 +2211,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                             }
                             return newProcessInternal(new String[]{"echo", spoofValue}, env, dir);
                         } else {
-                            // Functional: Return actual device identity
+
                             String actualValue = android.os.SystemProperties.get(prop, "");
                             LOGGER.i("SUBridge: getprop " + prop + " -> " + actualValue);
                             return newProcessInternal(new String[]{"echo", actualValue}, env, dir);
@@ -2601,7 +2229,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 } else if (isFeatureEnabled("experimental_root")) {
                     if (baseCmd.equals("pm") && cmd.length > 2 && cmd[1].equals("disable")) {
                         if (refusesBootCriticalDisable(cmd)) return newProcessInternal(new String[]{"false"}, env, dir);
-                        // Map global disable to user disable for shell compatibility
+
                         cmd[1] = "disable-user";
                         String[] newCmd = new String[cmd.length + 2];
                         System.arraycopy(cmd, 0, newCmd, 0, cmd.length);
@@ -2625,7 +2253,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                         }
                         return newProcessInternal(cmd, env, dir);
                     } else if (baseCmd.equals("kill")) {
-                        String pid = cmd[cmd.length - 1]; // PID is usually the last argument
+                        String pid = cmd[cmd.length - 1];
                         if (pid.matches("\\d+")) {
                             LOGGER.i("SUBridge: intercepting kill " + pid + ", mapping to am force-stop");
                             String script = "PKG=$(ps -p " + pid + " -o NAME= | sed 's/:.*//' | tr -d '[:space:]'); " +
@@ -2634,7 +2262,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                         }
                         return newProcessInternal(cmd, env, dir);
                     } else if (baseCmd.equals("pkill") || baseCmd.equals("killall")) {
-                        String target = cmd[cmd.length - 1]; // Target name is usually the last argument
+                        String target = cmd[cmd.length - 1];
                         LOGGER.i("SUBridge: intercepting " + baseCmd + " " + target + ", mapping to am force-stop");
                         String safeTarget = target.replace("\"", "\\\"");
                         String script = "if [ ! -z \"" + safeTarget + "\" ] && [ \"" + safeTarget + "\" != \"sh\" ] && [ \"" + safeTarget + "\" != \"su\" ]; then am force-stop \"" + safeTarget + "\"; else false; fi";
@@ -2697,7 +2325,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                         return newProcessInternal(new String[]{"true"}, env, dir);
                     } else if (baseCmd.equals("ip") && cmd.length >= 4 && cmd[1].equals("link") && cmd[2].equals("set")) {
                         String iface = cmd[3];
-                        String action = cmd[cmd.length - 1]; // "up" or "down" usually at the end
+                        String action = cmd[cmd.length - 1];
                         LOGGER.i("SUBridge: mocking ip link set " + iface + " " + action);
                         if (iface.startsWith("wlan") && (action.equals("up") || action.equals("down"))) {
                             return newProcessInternal(new String[]{"cmd", "wifi", "set-wifi-enabled", action.equals("up") ? "enabled" : "disabled"}, env, dir);
@@ -2717,10 +2345,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                         String target = cmd[cmd.length - 1];
                         return newProcessInternal(new String[]{"echo", "----i--------- " + target}, env, dir);
                     } else if (baseCmd.equals("chmod") || baseCmd.equals("chown")) {
-                        // Try the real operation first: chmod/chown on shell-writable targets
-                        // (app data, /data/local/tmp, /sdcard) genuinely succeed at shell UID and
-                        // should actually apply. Only mock success for privileged targets (e.g.
-                        // /system) that would need root, so callers don't error out.
+
                         java.lang.Process cp = null;
                         try {
                             cp = Runtime.getRuntime().exec(cmd);
@@ -2742,8 +2367,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                         String fullCmd = String.join(" ", cmd);
                         LOGGER.i("SUBridge: mapping backup command to native bu utility: " + fullCmd);
                         java.util.regex.Matcher m = java.util.regex.Pattern.compile("/data/(?:data|app|user/\\d+)/([^/\\-\\s]+)").matcher(fullCmd);
-                        // The package name goes into a sh -c string below; anything that isn't a
-                        // plain package name (`x;reboot`, `$(...)`) skips the mapping.
+
                         if (m.find() && rikka.shizuku.server.util.InputValidationUtils.isValidPackageName(m.group(1))) {
                             String targetPkg = m.group(1);
                             String archivePath = null;
@@ -2785,13 +2409,12 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                         return newProcessInternal(new String[]{"true"}, env, dir);
                     } else if (baseCmd.equals("screencap")) {
                         LOGGER.i("SUBridge: functional screencap mapping");
-                        // The shell UID is allowed to run screencap
+
                         return newProcessInternal(cmd, env, dir);
                     }
                 }
             }
 
-            // Backporting: Native Acceleration for regular apps
             if (baseCmd.equals("am") && cmd.length >= 3) {
                 if (cmd[1].equals("force-stop")) {
                     String pkg = cmd[2];
@@ -2802,18 +2425,12 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 } else if (cmd[1].equals("freeze") || cmd[1].equals("suspend")) {
                     String pkg = cmd[2];
                     LOGGER.i("Plus Optimization: am freeze " + pkg + " -> restricted bucket");
-                    if (activityManagerPlus.get().setAppStandbyBucket(pkg, 45)) { // 45 = RESTRICTED
+                    if (activityManagerPlus.get().setAppStandbyBucket(pkg, 45)) {
                         return newProcessInternal(new String[]{"true"}, env, dir);
                     }
                 }
             } else if (baseCmd.equals("settings") && cmd.length >= 5 && cmd[1].equals("put")) {
-                // Do NOT short-circuit here with an early return. On Samsung Android 16 (and
-                // other OEMs that tighten secure-settings access), callCompat() can complete
-                // without throwing while the system silently rejects the write — so returning
-                // true(success) before the real shell command runs caused every settings put
-                // from apps like Essential to appear to succeed but do nothing (#452).
-                // Keep the fast-path call as a best-effort pre-write for performance, but always
-                // fall through to super.newProcessInternal(cmd) which is the authoritative path.
+
                 String namespace = cmd[2];
                 String key = cmd[3];
                 String value = cmd[4];
@@ -2827,16 +2444,16 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                         rikka.shizuku.server.api.IContentProviderUtils.callCompat(provider, null, "settings", "PUT_" + namespace, key, extras);
                     }
                 } catch (Throwable tr) {
-                    // Expected on some ROMs; the real `settings put` below still runs (SHIZUKUPLUS-9M).
+
                     LOGGER.w(tr, "Plus Optimization: settings put pre-write failed (native will retry)");
                 }
-                // Fall through to super.newProcessInternal() for authoritative execution.
+
             } else if (baseCmd.equals("pm") && cmd.length >= 2 && cmd[1].equals("install")) {
                 LOGGER.i("Plus Optimization: pm install");
-                // For now, let it fall through to sh -c pm install which is already functional
+
             } else if (baseCmd.equals("pm") && cmd.length > 2 && cmd[1].equals("disable")) {
                 if (refusesBootCriticalDisable(cmd)) return newProcessInternal(new String[]{"false"}, env, dir);
-                // pm disable → pm disable-user --user 0 (shell UID 2000 can disable for a user but not globally)
+
                 cmd[1] = "disable-user";
                 String[] newCmd = new String[cmd.length + 2];
                 System.arraycopy(cmd, 0, newCmd, 0, cmd.length);
@@ -2845,7 +2462,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 LOGGER.i("Plus Optimization: pm disable → pm disable-user --user 0 " + cmd[2]);
                 return newProcessInternal(newCmd, env, dir);
             } else if (baseCmd.equals("svc") && cmd.length >= 3) {
-                // svc wifi/data → cmd wifi/phone (works at shell UID; svc requires root on Android 12+)
+
                 String svcName = cmd[1];
                 String svcAction = cmd[2];
                 if (svcName.equals("wifi")) {
@@ -2856,9 +2473,9 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                     return newProcessInternal(new String[]{"cmd", "phone", "data", svcAction}, env, dir);
                 }
             } else if (baseCmd.equals("appops") && cmd.length >= 4) {
-                // Intercept appops set for native speed
+
                 int argIdx = 1;
-                String op = cmd[argIdx++]; // set/get
+                String op = cmd[argIdx++];
                 int userId = UserHandleCompat.getUserId(callingUid);
                 if (argIdx < cmd.length && cmd[argIdx].equals("--user")) {
                     argIdx++;
@@ -2878,12 +2495,10 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                         if (binder != null) {
                             Class<?> stub = Class.forName("com.android.internal.app.IAppOpsService$Stub");
                             Object service = stub.getMethod("asInterface", IBinder.class).invoke(null, binder);
-                            // strOpToOp wants "android:system_alert_window"; users type the op name
-                            // (SYSTEM_ALERT_WINDOW), which the real appops tool also accepts.
+
                             String opStr = modeOrOp.startsWith("android:") ? modeOrOp : "android:" + modeOrOp.toLowerCase(java.util.Locale.ROOT);
                             int intOp = (int) service.getClass().getMethod("strOpToOp", String.class).invoke(service, opStr);
-                            // AppOpsManager.MODE_*: "default" used to fall into 2 (errored), so
-                            // resetting an op errored it instead (#648).
+
                             int intMode;
                             switch (value) {
                                 case "allow": intMode = 0; break;
@@ -2901,8 +2516,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                                 ApplicationInfo ai = Android17Compat.getApplicationInfo(pkg, 0, userId);
                                 if (ai != null) targetUid = ai.uid;
                             }
-                            
-                            // Anything unrecognized runs the real appops tool below instead.
+
                             if (targetUid != -1 && intOp >= 0 && intMode >= 0) {
                                 service.getClass().getMethod("setMode", int.class, int.class, String.class, int.class).invoke(service, intOp, targetUid, pkg, intMode);
                                 return syntheticProcess(0, "");
@@ -2915,8 +2529,8 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             } else if (baseCmd.equals("service") && cmd.length >= 4 && cmd[1].equals("call")) {
                 String serviceName = cmd[2];
                 int code = -1;
-                try { 
-                    code = Integer.parseInt(cmd[3]); 
+                try {
+                    code = Integer.parseInt(cmd[3]);
                 } catch (NumberFormatException ignored) {}
 
                 if (code != -1) {
@@ -2925,8 +2539,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                         if (target != null) {
                             String descriptor = descriptorOf(target);
                             if (descriptor != null) {
-                                // 1. Pass raw IPCs through Shizuku's Binder firewall. A per-app
-                                // scope refusal throws; caught here, or the catch below lets it through.
+
                                 boolean blocked;
                                 try {
                                     blocked = isBinderCallBlocked(callingUid, descriptor, code);
@@ -2935,17 +2548,13 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                                 }
                                 if (blocked) {
                                     LOGGER.i("SUBridge: blocked raw service call to %s (%s) code %d", serviceName, descriptor, code);
-                                    // Mock standard Android 'service call' success output
+
                                     return syntheticProcess(0, "Result: Parcel(00000000    '....')\n");
                                 }
                             }
                         }
                     } catch (Exception e) {
-                        // Don't swallow transient service-lookup errors with a fake result.
-                        // The binder firewall only blocks when isBinderCallBlocked() explicitly
-                        // matches — a ServiceManager lookup failure is not a security block, and
-                        // returning mock success here caused aShell You and other tools that use
-                        // 'service call' through Shizuku to get garbage output (#426).
+
                         LOGGER.e("SUBridge: binder firewall check failed (will allow natively)", e);
                     }
                 }
@@ -2992,8 +2601,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                     }
                 }
             } else if ((baseCmd.equals("kill") || baseCmd.equals("pkill") || baseCmd.equals("killall")) && cmd.length >= 2) {
-                // kill <pid> / pkill <name> / killall <name> → IActivityManager.forceStopPackage
-                // Works at shell UID; replaces sh-c shell scripts that fail on Samsung SELinux.
+
                 try {
                     IBinder amBinder = ServiceManager.getService("activity");
                     if (amBinder != null) {
@@ -3001,7 +2609,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                             .getMethod("asInterface", IBinder.class).invoke(null, amBinder);
                         String target = cmd[cmd.length - 1];
                         if (baseCmd.equals("kill") && target.matches("\\d+")) {
-                            // PID-based: find package by walking getRunningAppProcesses
+
                             int targetPid = Integer.parseInt(target);
                             java.util.List<?> procs = (java.util.List<?>) am.getClass()
                                 .getMethod("getRunningAppProcesses").invoke(am);
@@ -3021,8 +2629,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                                 }
                             }
                         } else if (rikka.shizuku.server.util.InputValidationUtils.isValidPackageName(target)) {
-                            // Name-based pkill/killall: treat target as package name. Anything else
-                            // (a flag, a process name with ':') runs as the real command instead.
+
                             LOGGER.i("Plus: %s %s → am force-stop", baseCmd, target);
                             ActivityManagerApis.forceStopPackageNoThrow(target,
                                 UserHandleCompat.getUserId(callingUid));
@@ -3033,7 +2640,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                     LOGGER.w("Plus: kill/pkill Binder IPC failed — falling through", e);
                 }
             } else if (baseCmd.equals("ifconfig") && cmd.length >= 3) {
-                // ifconfig wlan0 up/down → cmd wifi (works at shell UID; ifconfig requires root)
+
                 String iface = cmd[1];
                 String action = cmd[2];
                 if (iface.startsWith("wlan") && (action.equals("up") || action.equals("down"))) {
@@ -3042,7 +2649,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                         action.equals("up") ? "enabled" : "disabled"}, env, dir);
                 }
             } else if (baseCmd.equals("ip") && cmd.length >= 4 && cmd[1].equals("link") && cmd[2].equals("set")) {
-                // ip link set wlan0 up/down → cmd wifi (same mapping)
+
                 String iface = cmd[3];
                 String action = cmd[cmd.length - 1];
                 if (iface.startsWith("wlan") && (action.equals("up") || action.equals("down"))) {
@@ -3052,8 +2659,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 }
             } else if (baseCmd.equals("dumpsys") && cmd.length >= 2
                     && (cmd[1].equals("battery") || cmd[1].equals("deviceidle"))) {
-                // dumpsys battery/deviceidle — shell UID has DUMP permission; wrap in try-catch
-                // so Samsung SELinux exec-block returns a failed process instead of null (#466).
+
                 LOGGER.i("Plus: dumpsys %s (shell DUMP permission)", cmd[1]);
                 try {
                     return newProcessInternal(cmd, env, dir);
@@ -3062,19 +2668,16 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                     return syntheticProcess(1, null);
                 }
             } else if ((baseCmd.equals("iptables") || baseCmd.equals("ip6tables")) && cmd.length >= 2) {
-                // iptables --uid-owner <uid> → real per-app NetworkPolicy restriction (Binder IPC,
-                // with a cmd netpolicy fallback). No kernel netfilter access at shell UID.
+
                 mapIptablesToNetworkPolicy(cmd);
                 return newProcessInternal(new String[]{"true"}, env, dir);
             } else if (baseCmd.equals("cmd") && cmd.length >= 3 && "overlay".equals(cmd[1]) && isFeatureEnabled("overlay_manager_plus")) {
-                // Intercept `cmd overlay <sub> ...` and route through IOverlayManagerPlus (direct
-                // Binder call, no exec). This lets font/theme apps like Hex Installer and SamFonts
-                // work on Samsung OneUI 8 / Android 16 where Runtime.exec() is SELinux-blocked.
+
                 String overlaySubCmd = cmd[2];
                 LOGGER.i("Plus Overlay: intercepting cmd overlay %s", String.join(" ", cmd));
                 try {
                     if (("enable".equals(overlaySubCmd) || "enable-exclusive".equals(overlaySubCmd)) && cmd.length >= 4) {
-                        // Package name is always the last arg; --user N may appear in between
+
                         String pkg = cmd[cmd.length - 1];
                         boolean ok = overlayManagerPlus.get().setOverlayEnabled(pkg, true);
                         return syntheticProcess(ok ? 0 : 1, "");
@@ -3090,7 +2693,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                         java.util.List<String> overlays = overlayManagerPlus.get().getAllOverlays();
                         StringBuilder sb = new StringBuilder();
                         for (String entry : overlays) {
-                            // Internal format is "packageName:true/false"; output mirrors cmd overlay list
+
                             int sep = entry.lastIndexOf(':');
                             if (sep > 0) {
                                 boolean enabled = "true".equals(entry.substring(sep + 1));
@@ -3099,17 +2702,13 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                         }
                         return syntheticProcess(0, sb.toString());
                     }
-                    // Unrecognised overlay subcommand — fall through to native exec below
+
                 } catch (Exception e) {
                     LOGGER.e("Plus Overlay: cmd overlay interception failed — falling through to exec", e);
                 }
             }
         }
-        // Guard the native exec fallback: if SELinux blocks exec (Samsung OneUI 8 / Android 16),
-        // super.newProcessInternal() throws rather than returning null. Without this catch,
-        // the exception propagates over Binder and the client receives a null IRemoteProcess —
-        // causing NullPointerExceptions in apps like aShellYou (#466). Return a synthetic
-        // failed process so callers can inspect the exit code instead of crashing.
+
         try {
             return super.newProcessInternal(cmd, env, dir);
         } catch (Exception e) {
@@ -3122,14 +2721,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     @Override
 @android.annotation.SuppressLint("NewApi")
     public void showPermissionConfirmation(int requestCode, @NonNull ClientRecord clientRecord, int callingUid, int callingPid, int userId) {
-        // ai may be null for a caller PackageManager can't resolve on this device/profile (same
-        // class of PM-lookup gap already worked around for the shell-consent path, #391) - that
-        // used to make this method bail silently, leaving the client's requestPermission() call
-        // hanging forever with no dispatch and no error. Fall through with a null ApplicationInfo;
-        // the intent always carries clientRecord.packageName (client-supplied but harmless here -
-        // it's a display label only, callingUid is what's actually authorized) so
-        // RequestPermissionActivity can still show a real "callingPackage/uid is requesting..."
-        // dialog instead of dropping the request.
+
         ApplicationInfo ai = Android17Compat.getApplicationInfo(clientRecord.packageName, 0, userId);
 
         String targetManagerPkg = MANAGER_APPLICATION_ID;
@@ -3197,9 +2789,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 if (record.pid == requestPid) {
                     record.dispatchRequestPermissionResult(requestCode, allowed);
                 } else if (!allowed && previouslyAllowed) {
-                    // Only force-stop if access was revoked or denied, ensuring revoked processes
-                    // cannot continue making calls with stale assumptions. When granted, record.allowed
-                    // is already set to true above, avoiding abrupt package death mid-flow (#488).
+
                     ActivityManagerApis.forceStopPackageNoThrow(record.packageName, UserHandleCompat.getUserId(record.uid));
                 }
             }
@@ -3231,7 +2821,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                     continue;
                 }
 
-                int deviceId = 0;//Context.DEVICE_ID_DEFAULT
+                int deviceId = 0;
                 if (allowed) {
                     try {
                         Android17Compat.grantRuntimePermission(packageName, permToGrant, userId);
@@ -3264,7 +2854,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 }
 
                 try {
-                    // Same trust rule as checkCallingPermission().
+
                     if ((isTrustedPermission(PERMISSION) && Android17Compat.checkPermission(PERMISSION, uid) == PackageManager.PERMISSION_GRANTED) ||
                         (isTrustedPermission(ServerConstants.PERMISSION_ORIGINAL) &&
                             Android17Compat.checkPermission(ServerConstants.PERMISSION_ORIGINAL, uid) == PackageManager.PERMISSION_GRANTED)) {
@@ -3304,20 +2894,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             List<ClientRecord> records = clientManager.findClients(uid);
             for (ClientRecord record : records) {
                 if (allowed) {
-                    // If this client already connected while denied (e.g. it auto-started before
-                    // the user got to authorize it here), it cached that denial the moment it
-                    // attached - Shizuku.checkSelfPermission()'s cached `permissionGranted` field is
-                    // only ever set from attachApplication()'s reply, and there's no protocol-level
-                    // way to push a correction to an already-connected client: dispatchRequestPermissionResult
-                    // requires a caller-chosen requestCode tied to an active requestPermission() call
-                    // we were never given, and re-sending the same server binder is a no-op client-
-                    // side (onBinderReceived() short-circuits on `binder == newBinder`). Force-
-                    // stopping mirrors the revoke branch below, which already relies on this being
-                    // the only reliable way to make a live client observe a permission change - the
-                    // app's next launch gets a fresh attachApplication() handshake reflecting the new
-                    // grant instead of silently showing stale "not granted" state until manually
-                    // killed (#371 - reported via LSPatch: granted in Shizuku+'s own UI, but the app
-                    // itself kept showing "Shizuku is running but I don't have access").
+
                     if (!record.allowed) {
                         ActivityManagerApis.forceStopPackageNoThrow(record.packageName, UserHandleCompat.getUserId(record.uid));
                     }
@@ -3348,7 +2925,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                     continue;
                 }
 
-                int deviceId = 0;//Context.DEVICE_ID_DEFAULT
+                int deviceId = 0;
                 if (allowed) {
                     try {
                         Android17Compat.grantRuntimePermission(packageName, permToGrant, userId);
@@ -3366,13 +2943,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             }
         }
 
-        // Recording the actual package names here (rather than null) matters: both
-        // getApplications()'s per-package membership filter and ShizukuConfigManager's
-        // startup reconciliation ("did this uid's package set change since we last saw it?")
-        // treat an entry with an empty/unrecorded packages list as "doesn't cover any package
-        // for this uid" - which made every toggle-authorized app either vanish from the
-        // authorized-apps list on the very next refresh, or get pruned outright the next time
-        // the server restarted, even though nothing about the app had actually changed.
         configManager.update(uid, packagesForUid, mask, value);
     }
 
@@ -3400,14 +2970,11 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 } catch (RemoteException e) {
                     continue;
                 }
-                
+
                 int flags = 0;
                 ShizukuConfig.PackageEntry entry = configManager.find(uid);
                 if (entry != null) {
-                    // An empty packages list means no package name was ever recorded for this
-                    // uid (e.g. an entry written before updateFlagsForUid started recording
-                    // them) - treat that as unrestricted rather than as "matches nothing", or
-                    // this package silently vanishes from the authorized-apps list entirely.
+
                     if (entry.packages != null && !entry.packages.isEmpty() && !entry.packages.contains(pi.packageName))
                         continue;
                     flags = entry.flags & ConfigManager.MASK_PERMISSION;
@@ -3432,18 +2999,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         return new ParcelableListSlice<>(list);
     }
 
-    /**
-     * Whether a client's grantRuntimePermission / revokeRuntimePermission transaction (10005 / 10006)
-     * may go ahead.
-     *
-     * <p>Neither the transaction nor the caller's own grant says anything about which permission is
-     * meant, so the Shizuku API permission, in any of its three spellings, is refused here: handing
-     * it to another app is a silent grant of Shizuku access with no consent dialog, and taking it
-     * away signs that app out behind the user's back. The manager authorizes apps through its own
-     * call, not through these transactions. The per-app "appops" scope applies too, as it already
-     * does for the permission manager's binder (#645); these two transactions are answered here and
-     * never reach isBinderCallBlocked().
-     */
     boolean mayChangeRuntimePermission(int callingUid, String permission) {
         if (permission == null || permission.isEmpty()) {
             return false;
@@ -3459,28 +3014,19 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         return true;
     }
 
-    /**
-     * RishService's createHost: Service's constructor starts the rish codes at 30000
-     * ({@code RishConfig.init}), and createHost is the first.
-     */
     static final int RISH_TRANSACTION_createHost = 30000;
 
     @Override
     public boolean onTransact(int code, Parcel data, Parcel reply, int flags) throws RemoteException {
         if (isFeatureEnabled("binder_logging")) {
-            // Resolve the method name from the AIDL-generated TRANSACTION_* constant via reflection.
+
             rikka.shizuku.server.util.BinderCallLogger.log(
                 true, moe.shizuku.server.IShizukuService.Stub.class, code, Binder.getCallingUid()
             );
         }
-        // enforceInterface() only validates the AIDL descriptor token, not caller identity — every
-        // branch here additionally needs enforceCallingPermission(), matching every other exposed
-        // method in Service.java. Without it, any process with a live IShizukuService binder could
-        // read the full installed-package list (getApplications) or, worst case, receive the raw
-        // DevicePolicyManager system binder (getDhizukuBinder) with zero authorization.
+
         if (code == RISH_TRANSACTION_createHost) {
-            // rish is an interactive shell for the caller, answered by RishService in
-            // Service.onTransact; the per-app scopes apply to it as they do to newProcess.
+
             enforceCallingPermission("createHost");
             enforceShellAllowed(Binder.getCallingUid(), null, "rish");
         }
@@ -3496,13 +3042,12 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             data.enforceInterface(ShizukuApiConstants.BINDER_DESCRIPTOR);
             enforceCallingPermission("isCustomApiEnabled");
             reply.writeNoException();
-            reply.writeInt(1); // Shizuku+ server always has it enabled at server level if running
+            reply.writeInt(1);
             return true;
         } else if (code == ServerConstants.BINDER_TRANSACTION_getDhizukuBinder) {
             data.enforceInterface(ShizukuApiConstants.BINDER_DESCRIPTOR);
             enforceCallingPermission("getDhizukuBinder");
-            // In Shizuku+, we share the DevicePolicyManager binder if Dhizuku mode is "active"
-            // (The manager app controls this via settings, but the server just provides the binder if asked)
+
             IBinder dpm = ServiceManager.getService(Context.DEVICE_POLICY_SERVICE);
             reply.writeNoException();
             reply.writeStrongBinder(dpm);
@@ -3552,35 +3097,28 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             }
             return true;
         }
-        // An AIDL method declared "= N" is transaction FIRST_CALL_TRANSACTION + N on the wire. The
-        // hand-written switch in Service.onTransact() matches bare N for a few methods, so three
-        // wire codes from standard clients would be answered as the wrong method. Take them here,
-        // before that switch sees them.
-        if (code == IBinder.FIRST_CALL_TRANSACTION + 2 /* getVersion; the switch answers getUid */) {
+
+        if (code == IBinder.FIRST_CALL_TRANSACTION + 2 ) {
             data.enforceInterface(ShizukuApiConstants.BINDER_DESCRIPTOR);
             int version = getVersion();
             reply.writeNoException();
             reply.writeInt(version);
             return true;
-        } else if (code == IBinder.FIRST_CALL_TRANSACTION + 16 /* two different calls share this code */) {
+        } else if (code == IBinder.FIRST_CALL_TRANSACTION + 16 ) {
             data.enforceInterface(ShizukuApiConstants.BINDER_DESCRIPTOR);
-            // Told apart by the parcel, never by the caller. The generated
-            // shouldShowRequestPermissionRationale() of every client library sends 17 with no
-            // arguments. The ShizukuPlus client library's attachApplication sends a bare 17 with
-            // (binder, int, Bundle) (api Shizuku.java attachApplicationV13): that one falls through
-            // to Service.onTransact, which rewinds the parcel and attaches.
+
             if (data.dataAvail() == 0) {
                 boolean rationale = shouldShowRequestPermissionRationale();
                 reply.writeNoException();
                 reply.writeInt(rationale ? 1 : 0);
                 return true;
             }
-        } else if (code == IBinder.FIRST_CALL_TRANSACTION + 13 /* attachApplication(IBinder, String) from API <= 12; the switch runs requestPermission */) {
+        } else if (code == IBinder.FIRST_CALL_TRANSACTION + 13 ) {
             data.enforceInterface(ShizukuApiConstants.BINDER_DESCRIPTOR);
             IBinder application = data.readStrongBinder();
             Bundle args = new Bundle();
             args.putString(ShizukuApiConstants.ATTACH_APPLICATION_PACKAGE_NAME, data.readString());
-            // No API version in args: the client is treated as pre-v13.
+
             attachApplication(IShizukuApplication.Stub.asInterface(application), args);
             reply.writeNoException();
             return true;
@@ -3588,11 +3126,10 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         try {
             return super.onTransact(code, data, reply, flags);
         } catch (SecurityException e) {
-            // Permission denials are already logged by enforceCallingPermission().
+
             throw e;
         } catch (RuntimeException e) {
-            // Binder writes the exception into the reply for the caller and logs nothing on this
-            // side, so the client sees e.g. IllegalStateException with no server-side trace.
+
             LOGGER.w(e, "onTransact code=%d from uid=%d pid=%d failed", code, Binder.getCallingUid(), Binder.getCallingPid());
             throw e;
         }
@@ -3633,11 +3170,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             } catch (Throwable ignored) {
             }
 
-            // Only running apps get the binder now, so look up just those (tens of packages)
-            // instead of every installed package with its full permission list (1000+ on a
-            // typical phone) - this was most of the time between "starting server" and the
-            // first binder delivery. The manager is skipped: sendBinderToManager() covers it,
-            // with its own retry, and sending here too delivered it twice.
             Stream<PackageInfo> packages =
                 runningPackages.stream()
                 .filter(name -> !MANAGER_APPLICATION_ID.equals(name))
@@ -3647,12 +3179,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                               ArraysKt.contains(pi.requestedPermissions, ServerConstants.PERMISSION_LEGACY) ||
                               ArraysKt.contains(pi.requestedPermissions, ServerConstants.PERMISSION_ORIGINAL));
 
-            // NOT sendBinderToUserAppWithRetry: the same force-stop hazard that caused the
-            // PackageInstaller NPE on the live observer path (#386) applies here too — an app
-            // could be mid-PackageInstaller session when the server restarts. The 2-second
-            // delayed catchUpAlreadyRunningClients() pass in BinderSender is the appropriate
-            // place for force-stop retries; by that point the server is stable and any
-            // in-flight session from before the restart is already broken.
             LOGGER.i("sending binders");
             packages
                 .parallel()
@@ -3677,15 +3203,8 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         return (ai != null && isSignedLikeManager(other)) ? other : null;
     }
 
-    /** Set by [sendBinderToUserApp] on this thread when its last call failed because a binder died mid-call. */
     private static final ThreadLocal<Boolean> sLastSendBinderDied = new ThreadLocal<>();
 
-    /**
-     * Force-stopping the manager and retrying only helps a failure the server can fix. It does not
-     * when system_server or the target died mid-call (the logs of the 2026-11-22 crash show the kill
-     * firing 2 ms after system_server was already gone), or in a profile where the manager is not
-     * installed (Secure Folder, work profile): that is not a failed delivery.
-     */
     private static boolean worthForceStoppingManager(int userId) {
         if (Boolean.TRUE.equals(sLastSendBinderDied.get())) {
             LOGGER.w("not restarting %s in user %d: a binder died during the send", MANAGER_APPLICATION_ID, userId);
@@ -3711,8 +3230,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             }
         }
         if (!failedUserIds.isEmpty()) {
-            // For unknown reason, sometimes this could happen
-            // Kill Shizuku app and try again could work
+
             for (int userId : failedUserIds) {
                 try {
                     LOGGER.w("kill %s in user %d and try again", MANAGER_APPLICATION_ID, userId);
@@ -3721,8 +3239,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                     LOGGER.e(tr, "failed to kill package");
                 }
             }
-            // On the main looper (the boot path) a blocking sleep would hold up everything queued
-            // behind it, including the third-party pass; post the retry instead.
+
             Runnable retryAll = () -> {
                 for (int userId : failedUserIds) {
                     try {
@@ -3758,8 +3275,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         }
         boolean success = sendBinderToUserApp(binder, MANAGER_APPLICATION_ID, userId);
         if (!success && worthForceStoppingManager(userId)) {
-            // For unknown reason, sometimes this could happens
-            // Kill Shizuku app and try again could work
+
             try {
                 LOGGER.w("kill %s in user %d and try again", MANAGER_APPLICATION_ID, userId);
                 ActivityManagerApis.forceStopPackageNoThrow(MANAGER_APPLICATION_ID, userId);
@@ -3798,7 +3314,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         sLastSendBinderDied.set(Boolean.FALSE);
         try {
             DeviceIdleControllerApis.addPowerSaveTempWhitelistApp(packageName, 30 * 1000, userId,
-                    316/* PowerExemptionManager#REASON_SHELL */, "shell");
+                    316, "shell");
         } catch (Throwable tr) {
             LOGGER.w(tr, "Failed to add %d:%s to power save temp whitelist", userId, packageName);
         }
@@ -3806,23 +3322,12 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         String name = packageName + ".shizuku";
         IContentProvider provider = null;
 
-        /*
-         When we pass IBinder through binder (and really crossed process), the receive side (here is system_server process)
-         will always get a new instance of android.os.BinderProxy.
-
-         In the implementation of getContentProviderExternal and removeContentProviderExternal, received
-         IBinder is used as the key of a HashMap. But hashCode() is not implemented by BinderProxy, so
-         removeContentProviderExternal will never work.
-
-         Luckily, we can pass null. When token is token, count will be used.
-         */
         IBinder token = null;
 
         try {
             provider = ActivityManagerApis.getContentProviderExternal(name, userId, token, "com.android.shell");
             if (provider == null) {
-                // The client app has no exported ShizukuProvider for this user: its setup, not a
-                // server fault. WARN stays out of crash reports (SHIZUKUPLUS-8R/8P/9P).
+
                 LOGGER.w("provider is null %s %d", name, userId);
                 return false;
             }
@@ -3841,14 +3346,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 extra.putParcelable("com.hiaashuu.shizukaa.intent.extra.BINDER", new af.shizuku.api.BinderContainer(binder));
                 extra.putParcelable("rikka.shizuku.intent.extra.BINDER", new rikka.shizuku.BinderContainer(binder));
             }
-            // rikka key omitted for non-managers: standard third-party apps compiled against
-            // dev.rikka.shizuku:provider (Maven) have rikka.shizuku.BinderContainer ProGuard-stripped
-            // (moe.shizuku.api.BinderContainer is the only kept class). Including the rikka key
-            // triggers ClassNotFoundException / BadParcelableException inside Bundle.unparcel(), which
-            // invalidates the entire bundle — including the moe key — on Android 11 (#446, #389).
-            //
-            // Apps built against the original Shizuku API get the service binder as it is: they
-            // send the same wire codes as everyone else (see onTransact), so nothing is renumbered.
+
             extra.putParcelable("moe.shizuku.privileged.api.intent.extra.BINDER", new moe.shizuku.api.BinderContainer(binder));
             extra.putBinder("binder", binder);
 
@@ -3877,19 +3375,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         }
     }
 
-    // sendBinderToManager() (above) has always force-stopped + retried once on failure - "for
-    // unknown reason, sometimes this could happen" per its own long-standing comment. Every
-    // ordinary client (Hail, App Ops, WifiList, Tasker, ...) is delivered through the exact same
-    // sendBinderToUserApp() via BinderSender.sendBinder()/ShizukuService.sendBinderToClient(),
-    // and used to get this same treatment - upstream RikkaApps/Shizuku still has it - until
-    // 827e1d27 ("improve startup speed") relocated the kill-and-retry exclusively into the
-    // manager-only overloads and left this call site with no recovery at all (#371). A
-    // provider.asBinder().pingBinder() failure ("provider is dead") is exactly what a frozen
-    // target's ContentProvider binder looks like from the caller's side (a synchronous ping to a
-    // Cached-Apps-Frozen process gets BR_FROZEN_REPLY, not a normal reply) - force-stopping lets
-    // AMS restart the app fully unfrozen instead of racing the freezer a second time in place.
-    // Each step that has a retry after it logs a warning; only the final failed retry is an error
-    // (errors reach crash reports, and the steps alone fired hundreds of times a day).
     static boolean sendBinderToUserAppWithRetry(Binder binder, String packageName, int userId) {
         boolean success = sendBinderToUserApp(binder, packageName, userId);
         if (!success) {
@@ -3899,17 +3384,11 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                 ActivityManagerApis.forceStopPackageNoThrow(packageName, userId);
                 killed = true;
             } catch (Throwable tr) {
-                // forceStopPackageNoThrow is a NoThrow wrapper but can still throw RuntimeException
-                // (SecurityException, DeadObjectException) if AMS is in a bad state. If it does,
-                // postDelayed must not be silently swallowed by the same catch — the retry would
-                // never fire and the app would be left permanently without a binder.
+
                 LOGGER.e(tr, "kill failed for %s in user %d", packageName, userId);
             }
             if (killed) {
-                // Two retries: 1s after force-stop (app may not have fully restarted yet on slow
-                // devices), then 4s more (5s total) as a final attempt. A single 1s retry was
-                // enough for most AOSP devices but missed the tail of slow-restart OEM builds
-                // where the process hasn't finished cold-starting in 1s.
+
                 HandlerUtil.getMainHandler().postDelayed(() -> {
                     try {
                         boolean retrySuccess = sendBinderToUserApp(binder, packageName, userId);
@@ -3938,8 +3417,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         }
         return success;
     }
-
-    // ------ Sui only ------
 
     @Override
     public IVirtualMachineManager getVirtualMachineManager() {
@@ -4046,10 +3523,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         return backupRestorePlus.get();
     }
 
-    /**
-     * Whether {@code callingUid} may be handed, or may call into, the sub-binder {@code rule}
-     * describes. The scope check exempts the manager by itself (isAppScopeDisabled).
-     */
     boolean isSubBinderAllowed(SubBinderRule rule, int callingUid, int callingPid) {
         for (String scope : rule.scopes) {
             if (isAppScopeDisabled(callingUid, null, scope)) return false;
@@ -4057,18 +3530,15 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         boolean featureOn = rule.feature == null || isFeatureEnabled(rule.feature);
         boolean consentOn = rule.consent == null || isFeatureEnabled(rule.consent);
         if (featureOn && consentOn) return true;
-        // The manager is exempt only where the rule says so, and only from the consent option
-        // otherwise: an ordinary feature that is off stays off for it too.
+
         if (!featureOn && !rule.managerAlways) return false;
         return checkCallerManagerPermission(rule.name, callingUid, callingPid);
     }
 
-    /** For the binder caller: the getter's caller, or inside a sub-binder's onTransact its client. */
     private boolean isSubBinderAllowed(SubBinderRule rule) {
         return isSubBinderAllowed(rule, Binder.getCallingUid(), Binder.getCallingPid());
     }
 
-    /** The developer option is on, or the caller is the manager. */
     private boolean isRiskyBinderAllowed(String func, String featureKey) {
         if (isFeatureEnabled(featureKey)) return true;
         return checkCallerManagerPermission(func, Binder.getCallingUid(), Binder.getCallingPid());
@@ -4107,18 +3577,14 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             return;
         }
 
-        // The caller's scopes, not the target's: an app may only name itself, and the manager
-        // (the user acting) is never limited.
         elevateWithinScopes(packageName, ai.uid, callingUid, caller != null ? caller.packageName : null);
     }
 
-    /** AppOps the manager itself needs; see grantManagerEssentialPermissions(). */
     private static final String[] MANAGER_APP_OPS = {
         "android:get_usage_stats",
         "android:schedule_exact_alarm",
     };
 
-    /** Resolves an AppOps name ("android:...") to this Android version's op code, or -1. */
     private static int appOpFromName(String name) {
         try {
             Object op = android.app.AppOpsManager.class.getMethod("strOpToOp", String.class).invoke(null, name);
@@ -4128,10 +3594,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         }
     }
 
-    /**
-     * Sets each named op to MODE_ALLOWED for [uid]. Names, never numbers: op codes move between
-     * Android versions, so a hard-coded number can grant something else entirely.
-     */
     private void setAppOpsAllowedByName(String packageName, int uid, String[] opNames) {
         try {
             IBinder binder = ServiceManager.getService("appops");
@@ -4146,7 +3608,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
                     continue;
                 }
                 try {
-                    setMode.invoke(service, op, uid, packageName, 0); // 0 = MODE_ALLOWED
+                    setMode.invoke(service, op, uid, packageName, 0);
                 } catch (Exception e) {
                     LOGGER.e(e, "Plus: Failed to allow %s for uid %d", name, uid);
                 }
@@ -4156,11 +3618,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         }
     }
 
-    /**
-     * What elevateApp() (an authorized client elevating its own package) and the SU Bridge's
-     * SELinux mapping grant - the ops the old numeric list documented, by name. 107, 111 and 119
-     * had no documented meaning and are gone.
-     */
     private static final String[] CLIENT_ELEVATION_APP_OPS = {
         "android:system_alert_window",
         "android:get_usage_stats",
@@ -4176,7 +3633,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         "android.permission.DUMP",
     };
 
-    /** What one elevation hands out. */
     static final class Elevation {
         final String[] appOps;
         final String[] permissions;
@@ -4187,15 +3643,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         }
     }
 
-    /**
-     * What an elevation asked for by {@code callingUid} may include under its per-app API scopes
-     * (#645), or null when it may include nothing. Elevation is AppOps and permission grants, so
-     * the "appops" scope decides whether it happens at all, as it does for the permission
-     * manager's binder and for transactions 10005/10006. The other scopes take out the parts that
-     * would give back what they removed: "package_manager" the right to install packages,
-     * "system_settings" the settings ops and WRITE_SECURE_SETTINGS. The manager is never limited
-     * (isAppScopeDisabled).
-     */
     Elevation elevationFor(int callingUid, String callingPkg) {
         if (isAppScopeDisabled(callingUid, callingPkg, "appops")) return null;
         boolean mayInstall = !isAppScopeDisabled(callingUid, callingPkg, "package_manager");
@@ -4214,12 +3661,6 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         return new Elevation(ops.toArray(new String[0]), permissions.toArray(new String[0]));
     }
 
-    /**
-     * Elevates {@code packageName} as far as the caller's API scopes allow. Both ways in go
-     * through here: elevateApp() and the SU Bridge's SELinux mapping.
-     *
-     * @return false when the caller's "appops" scope is off and nothing was done.
-     */
     boolean elevateWithinScopes(String packageName, int uid, int callingUid, String callingPkg) {
         Elevation elevation = elevationFor(callingUid, callingPkg);
         if (elevation == null) {
@@ -4234,12 +3675,12 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         LOGGER.i("Plus: elevating AppOps and permissions for " + packageName + " (UID " + uid + ")");
         try {
             setAppOpsAllowedByName(packageName, uid, elevation.appOps);
-            // Also grant WRITE_SECURE_SETTINGS and DUMP via Binder IPC — no exec/fork required.
+
             for (String perm : elevation.permissions) {
                 try {
                     Android17Compat.grantRuntimePermission(packageName, perm, UserHandleCompat.getUserId(uid));
                 } catch (Exception e) {
-                    // Fallback: pm grant exec (blocked on Samsung OneUI 8 SELinux)
+
                     try { Runtime.getRuntime().exec(new String[]{"pm", "grant", packageName, perm}).waitFor(); } catch (Exception ignored) {}
                 }
             }
@@ -4257,16 +3698,14 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         }
         int uid = Binder.getCallingUid();
         if (checkCallerManagerPermission("getRecentLogs", uid, Binder.getCallingPid())) return all;
-        // Everyone else (the `plus log` command runs as the terminal app) gets what the user chose in
-        // Developer options: nothing, its own entries (default), or every app's; commands hidden
-        // unless the user turned them on.
+
         String mode = plusSettingsMap.get("plus_log_access");
         if ("off".equals(mode)) return new ArrayList<>();
         List<String> own = "all".equals(mode) ? null : PackageManagerApis.getPackagesForUidNoThrow(uid);
         boolean showCommands = "true".equals(plusSettingsMap.get("plus_log_show_commands"));
         List<String> out = new ArrayList<>();
         for (String entry : all) {
-            // dispatchLog's format: "[HH:mm:ss] package: action"
+
             int start = entry.indexOf("] ");
             int end = start < 0 ? -1 : entry.indexOf(": ", start + 2);
             if (end < 0) continue;
@@ -4279,7 +3718,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     @Override
     public String getPlusSetting(String key) {
         enforceCallingPermission("getPlusSetting");
-        // The user's private choices about other apps stay with the manager.
+
         if (key != null && MANAGER_ONLY_PLUS_SETTINGS.contains(key)
                 && !checkCallerManagerPermission("getPlusSetting", Binder.getCallingUid(), Binder.getCallingPid())) {
             return null;
@@ -4293,8 +3732,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     @Override
     public boolean isPlusFeatureEnabled(String key) {
         enforceCallingPermission("isPlusFeatureEnabled");
-        // The real flag, not the transact gate: per-app scopes must not make clients see the
-        // firewall as switched on.
+
         return isFeatureEnabled(key);
     }
 
@@ -4302,8 +3740,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
     @Override
     public void registerAIAutomationBridge(af.shizuku.server.IAIAutomationBridge bridge) {
-        // Manager only: the bridge answers other clients' UI-hierarchy, touch and text requests,
-        // so any granted app registering its own would intercept them.
+
         enforceManagerPermission("registerAIAutomationBridge");
         this.aiAutomationBridge = bridge;
         if (aiCorePlus != null) {
@@ -4330,15 +3767,11 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     public boolean isHidden(int uid) throws RemoteException {
         ShizukuConfig.PackageEntry entry = configManager.find(uid);
         if (entry != null) {
-            // Check if it's hidden in Shizuku+ terms (this might need to be linked to ShizukuSettings in the future,
-            // but for now the manager app handles the 'hidden' state via its own shared prefs).
-            // Actually, the server's 'isHidden' might be used for something else.
-            // Let's ensure it returns the correct state if we ever sync hidden state to server.
+
         }
         return false;
     }
 
-    /** Minimal thread-safe lazy holder (binder threads may race on first access). */
     private static final class Lazy<T> {
         private final java.util.function.Supplier<T> factory;
         private volatile T value;
