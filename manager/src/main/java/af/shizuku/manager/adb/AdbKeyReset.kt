@@ -3,10 +3,6 @@ package af.shizuku.manager.adb
 import af.shizuku.manager.ShizukuSettings
 import timber.log.Timber
 
-/**
- * Deletes Shizuku+'s ADB key and its keystore wrapper. The next start makes a new key and Android
- * asks "Allow USB debugging?" once. Fixes starts that fail on a stale or corrupted key (#656).
- */
 object AdbKeyReset {
     fun reset(): Boolean =
         try {
