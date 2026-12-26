@@ -13,23 +13,16 @@ import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import androidx.recyclerview.widget.RecyclerView
 
-/**
- * "Titles only" Home drag style: while edit mode is on, each movable card shrinks to its icon and
- * title so cards are short and easy to carry past each other. Views the collapse hides are
- * remembered in a tag and restored exactly, so holders that set their own visibility keep working.
- */
 object HomeTitleOnly {
     private const val MIN_HEIGHT_DP = 72
     private const val EDIT_CONTROLS_MARGIN_DP = 16
 
     fun wanted() = ShizukuSettings.isHomeDragCompact() && HomeEditMode.isActive
 
-    /** Brings a just-bound card in line with the current state, without animating. */
     fun sync(card: View) = set(card, wanted())
 
     fun restore(card: View) = set(card, false)
 
-    /** Animates every attached movable card to the current state (call when edit mode flips). */
     fun applyAll(
         rv: RecyclerView,
         isMovable: (Int) -> Boolean,
@@ -44,7 +37,7 @@ object HomeTitleOnly {
                     .addTransition(ChangeBounds())
                     .setDuration(ShizukuSettings.scaledAnimationDuration(240))
                     .setInterpolator(PathInterpolator(0.05f, 0.7f, 0.1f, 1f))
-            // The edit controls spring in on their own.
+
             listOf(R.id.edit_controls, R.id.drag_handle, R.id.remove_btn).forEach { set.excludeTarget(it, true) }
             TransitionManager.beginDelayedTransition(rv, set)
         }
@@ -65,8 +58,7 @@ object HomeTitleOnly {
         val density = card.resources.displayMetrics.density
         if (compact) {
             if (hidden != null) return
-            // A card's title is android:id/title or, where it heads a text pair, android:id/text1. A
-            // title with neither id loses out to the summary; HomeTitleOnlyTest checks every card.
+
             val title =
                 content.findViewById<View>(android.R.id.title)
                     ?: content.findViewById(R.id.title)
@@ -75,7 +67,7 @@ object HomeTitleOnly {
             val keep = HashSet<View>()
             keep.add(title)
             content.findViewById<View>(android.R.id.icon)?.let { keep.add(it) }
-            // Keep every ancestor of the kept views, so they stay on screen.
+
             for (v in keep.toList()) {
                 var p = v.parent
                 while (p is View && p !== content) {
