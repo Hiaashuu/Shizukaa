@@ -7,22 +7,13 @@ import android.net.Uri;
 import android.os.Binder;
 import android.os.Bundle;
 
-/**
- * Answers at com.rosan.dhizuku.server.provider (the authority Dhizuku-API 2.4 clients hardcode)
- * by forwarding call() to the Shizuku+ manager's own Dhizuku provider.
- *
- * Nothing privileged happens here: the bundle that comes back holds the manager's binder, and the
- * client then talks to the manager directly, so the manager's per-app authorization (by calling
- * uid) still decides what each app may do.
- */
 public class DhizukuProviderProxy extends ContentProvider {
-    // Read by the manager's DhizukuProvider; keep the two in sync.
-    private static final String EXTRA_CLIENT_UID = "af.shizuku.plus.dhizuku.client_uid";
 
+    private static final String EXTRA_CLIENT_UID = "af.shizuku.plus.dhizuku.client_uid";
 
     private static final String[] MANAGER_AUTHORITIES = {
         "com.hiaashuu.shizukaa.dhizuku_server.provider",
-        "moe.shizuku.privileged.api.dhizuku_server.provider", // Drop-In flavor
+        "moe.shizuku.privileged.api.dhizuku_server.provider",
     };
 
     @Override
@@ -32,8 +23,7 @@ public class DhizukuProviderProxy extends ContentProvider {
 
     @Override
     public Bundle call(String method, String arg, Bundle extras) {
-        // The manager sees this app as the caller, so pass on who really asked. It only believes
-        // this from us (same signing key), and uses it to tell which apps may ask for permission.
+
         Bundle forwarded = extras != null ? new Bundle(extras) : new Bundle();
         forwarded.putInt(EXTRA_CLIENT_UID, Binder.getCallingUid());
         for (String authority : MANAGER_AUTHORITIES) {
@@ -42,13 +32,12 @@ public class DhizukuProviderProxy extends ContentProvider {
                         getContext().getContentResolver().call(Uri.parse("content://" + authority), method, arg, forwarded);
                 if (reply != null) return reply;
             } catch (Exception ignored) {
-                // Not installed (or not that flavor); try the next one.
+
             }
         }
         return null;
     }
 
-    // Dhizuku only uses call(); stubs satisfy ContentProvider's abstract contract.
     @Override public Cursor query(Uri u, String[] p, String s, String[] a, String o) { return null; }
     @Override public String getType(Uri uri) { return null; }
     @Override public Uri insert(Uri uri, ContentValues values) { return null; }
