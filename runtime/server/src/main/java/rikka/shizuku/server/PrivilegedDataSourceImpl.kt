@@ -17,11 +17,6 @@ import af.shizuku.common.compat.Android17Compat
 import af.shizuku.common.util.UserHandleCompat
 import rikka.shizuku.server.util.ShellExecutor
 
-/**
- * Implements IPrivilegedDataSource entirely through shell commands executed under uid 2000.
- * No Android Context is required — uid 2000 can reach all data through ADB-accessible APIs.
- */
-/** @param allowed whether the calling app may use this binder right now (see [RiskyBinderGate]). */
 class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSupplier) : IPrivilegedDataSource.Stub() {
 
     override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
@@ -33,7 +28,7 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
         val (readSide, writeSide) = ParcelFileDescriptor.createPipe()
         Thread {
             try {
-                // Nobody reads stderr; an undrained pipe past ~64KB would hang the child and the reader.
+
                 val proc = ProcessBuilder(*args).redirectError(ProcessBuilder.Redirect.to(java.io.File("/dev/null"))).start()
                 try {
                     proc.inputStream.use { src ->
@@ -52,18 +47,13 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
         readSide
     } catch (_: Exception) { null }
 
-    /**
-     * Parse the 'content query' output format:
-     *   Row: N col1=val1, col2=val2, ...
-     * into a list of Bundles.
-     */
     private fun parseContentRows(output: String): List<Bundle> =
         output.lines()
             .filter { it.trimStart().startsWith("Row:") }
             .map { row ->
                 val b = Bundle()
                 val content = row.substringAfter("Row:").trimStart().let {
-                    // Skip the row-index number: "0 col=val" → "col=val"
+
                     it.substringAfter(" ")
                 }
                 for (pair in content.split(", ")) {
@@ -81,20 +71,17 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
             .getDeclaredMethod("asInterface", IBinder::class.java).invoke(null, binder)
     } catch (_: Exception) { null }
 
-    // INJECT_INPUT_EVENT_MODE_WAIT_FOR_FINISH = 2
     private fun injectEventIpc(event: android.view.InputEvent): Boolean = try {
         val im = inputManagerService() ?: return false
         im.javaClass.methods.firstOrNull { it.name == "injectInputEvent" }
             ?.invoke(im, event, 2) as? Boolean ?: false
     } catch (_: Exception) { false }
 
-    // ── Screen / Input (READ_FRAME_BUFFER + INJECT_EVENTS) ───────────────────
-
     override fun screenshotAsPfd(): ParcelFileDescriptor? =
         pipeProcess("screencap", "-p")
 
     override fun injectTap(x: Int, y: Int): Boolean {
-        // Primary: IInputManager.injectInputEvent with MotionEvent — no fork
+
         try {
             val now = SystemClock.uptimeMillis()
             val props = arrayOf(MotionEvent.PointerProperties().apply {
@@ -115,14 +102,13 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
 
     override fun injectText(text: String?): Boolean {
         if (text.isNullOrEmpty()) return false
-        // Text→key-event mapping is complex; keep exec path (spaces encoded as %s per input convention).
-        // Falls back gracefully on Samsung SELinux where exec is blocked.
+
         val escaped = text.replace(" ", "%s")
         return ShellExecutor.execBool("input", "text", escaped)
     }
 
     override fun injectSwipe(startX: Int, startY: Int, endX: Int, endY: Int, durationMs: Int): Boolean {
-        // Primary: IInputManager.injectInputEvent — ACTION_DOWN + MOVE steps + ACTION_UP
+
         try {
             val duration = durationMs.coerceAtLeast(1)
             val now = SystemClock.uptimeMillis()
@@ -161,7 +147,7 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
     }
 
     override fun injectKeyEvent(keyCode: Int): Boolean {
-        // Primary: IInputManager.injectInputEvent with KeyEvent — no fork
+
         try {
             val now = SystemClock.uptimeMillis()
             val src = InputDevice.SOURCE_KEYBOARD
@@ -173,8 +159,6 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
         }
         return ShellExecutor.execBool("input", "keyevent", keyCode.toString())
     }
-
-    // ── SMS (READ_SMS — SYSTEM_FIXED) ─────────────────────────────────────────
 
     override fun getSmsMessages(folder: String?, maxCount: Int): List<Bundle> {
         val uriPath = when (folder?.lowercase()) {
@@ -196,8 +180,7 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
 
     override fun sendSms(recipient: String?, body: String?): Boolean {
         if (recipient.isNullOrBlank() || body.isNullOrEmpty()) return false
-        // Primary: ISms.sendTextForSubscriber via Binder IPC — no Context required.
-        // Shell UID holds SEND_SMS as SYSTEM_FIXED so the permission check passes.
+
         return try {
             val binder = android.os.ServiceManager.getService("isms") ?: return false
             val smsService = Class.forName("com.android.internal.telephony.ISms\$Stub")
@@ -205,8 +188,7 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
                 .invoke(null, binder) ?: return false
 
             val methods = smsService.javaClass.methods
-            // sendTextForSubscriber(subId, callingPkg, [attributionTag,] destAddr,
-            //   scAddr, text, sentIntent, deliveryIntent, persist[, messageId])
+
             val sendSub = methods.firstOrNull { it.name == "sendTextForSubscriber" }
             if (sendSub != null) {
                 val n = sendSub.parameterTypes.size
@@ -219,7 +201,7 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
                 sendSub.invoke(smsService, *args)
                 return true
             }
-            // Fallback: sendText(callingPkg, dest, scAddr, text, sentPI, delivPI) — API < 22
+
             val sendText = methods.firstOrNull { it.name == "sendText" }
             if (sendText != null) {
                 sendText.invoke(smsService, "com.android.shell", recipient, null, body, null, null)
@@ -232,8 +214,6 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
         }
     }
 
-    // ── Contacts (READ_CONTACTS — SYSTEM_FIXED) ──────────────────────────────
-
     override fun getContacts(maxCount: Int): List<Bundle> {
         val limit = maxCount.coerceIn(1, 1000)
         val output = ShellExecutor.exec(
@@ -243,7 +223,7 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
             "--sort", "display_name ASC",
             "--count", limit.toString()
         )
-        // data1 = phone number, data4 = normalized number
+
         return parseContentRows(output).map { b ->
             val mapped = Bundle()
             mapped.putString("name", b.getString("display_name"))
@@ -251,8 +231,6 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
             mapped
         }
     }
-
-    // ── Call Log (READ_CALL_LOG — SYSTEM_FIXED) ───────────────────────────────
 
     override fun getCallLog(maxCount: Int): List<Bundle> {
         val limit = maxCount.coerceIn(1, 500)
@@ -266,24 +244,21 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
         return parseContentRows(output)
     }
 
-    // ── Telephony (READ_PHONE_STATE + READ_PHONE_NUMBERS — SYSTEM_FIXED) ─────
-
     override fun getPhoneInfo(): Bundle {
         val b = Bundle()
-        // Use SystemProperties directly — no exec/fork needed
+
         b.putString("network_operator",
             android.os.SystemProperties.get("gsm.operator.alpha").ifEmpty {
                 android.os.SystemProperties.get("ro.cdma.home.operator.alpha")
             })
         b.putString("sim_operator", android.os.SystemProperties.get("gsm.sim.operator.alpha"))
 
-        // Primary: IPhoneSubInfo Binder IPC — IMEI and phone number without exec
         try {
             val binder = ServiceManager.getService("iphonesubinfo") ?: error("no iphonesubinfo")
             val subInfo = Class.forName("com.android.internal.telephony.IPhoneSubInfo\$Stub")
                 .getDeclaredMethod("asInterface", IBinder::class.java).invoke(null, binder)
                 ?: error("asInterface returned null")
-            // getImei (API 29+: getImei(slotIndex, pkg); API 22-28: getDeviceId(pkg))
+
             val imei = subInfo.javaClass.methods.firstNotNullOfOrNull { m ->
                 if (m.name != "getImei" && m.name != "getDeviceId") return@firstNotNullOfOrNull null
                 runCatching {
@@ -300,7 +275,6 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
             }
             imei?.let { b.putString("imei", it) }
 
-            // getLine1NumberForDisplay (phone number)
             val phone = subInfo.javaClass.methods.firstNotNullOfOrNull { m ->
                 if (!m.name.contains("Line1") && !m.name.contains("Number")) return@firstNotNullOfOrNull null
                 runCatching {
@@ -316,7 +290,7 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
             phone?.let { b.putString("phone_number", it) }
         } catch (e: Exception) {
             Log.w("PrivilegedDataSource", "getPhoneInfo IPC failed, falling back to dumpsys", e)
-            // Fallback: parse dumpsys telephony.registry (works when exec is available)
+
             val dump = ShellExecutor.exec("dumpsys", "telephony.registry")
             for (line in dump.lines()) {
                 val t = line.trim()
@@ -332,8 +306,6 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
         }
         return b
     }
-
-    // ── Calendar (READ_CALENDAR — SYSTEM_FIXED) ───────────────────────────────
 
     override fun getCalendarEvents(maxCount: Int): List<Bundle> {
         val limit = maxCount.coerceIn(1, 500)
@@ -355,10 +327,8 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
         }
     }
 
-    // ── Accounts (GET_ACCOUNTS — SYSTEM_FIXED) ────────────────────────────────
-
     override fun getAccounts(): List<Bundle> {
-        // Primary: IAccountManager.getAccounts/getAccountsByTypeForPackage — direct return, no callback
+
         try {
             val binder = ServiceManager.getService("account") ?: error("no account service")
             val am = Class.forName("android.accounts.IAccountManager\$Stub")
@@ -408,11 +378,9 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
         return result
     }
 
-    // ── Location (ACCESS_FINE_LOCATION — SYSTEM_FIXED) ───────────────────────
-
     override fun getLastKnownLocation(): Bundle {
         val b = Bundle()
-        // Primary: ILocationManager.getLastKnownLocation/getLastLocation — direct Binder IPC
+
         try {
             val binder = ServiceManager.getService("location") ?: error("no location service")
             val lm = Class.forName("android.location.ILocationManager\$Stub")
@@ -451,7 +419,7 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
         } catch (e: Exception) {
             Log.w("PrivilegedDataSource", "getLastKnownLocation IPC failed, falling back to exec", e)
         }
-        // Fallback: dumpsys location parse
+
         val dump = ShellExecutor.exec("dumpsys", "location")
         val locRegex = Regex("""(\w+): Location\[\w+ ([-\d.]+),([-\d.]+) hAcc=([\d.]+)""")
         val match = locRegex.find(dump) ?: return b
@@ -464,8 +432,6 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
         Regex("bear=([-\\d.]+)").find(dump)?.groupValues?.get(1)?.toFloatOrNull()?.let { b.putFloat("bearing", it) }
         return b
     }
-
-    // ── AppOps (MANAGE_APP_OPS_MODES — install permission) ───────────────────
 
     private fun appOpsService(): Any? = try {
         val binder = ServiceManager.getService("appops") ?: return null
@@ -486,7 +452,7 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
             else -> return false
         }
         val userId = UserHandleCompat.getUserId(Binder.getCallingUid())
-        // Primary: IAppOpsService.setMode — works at shell UID (has MANAGE_APP_OPS_MODES)
+
         try {
             val service = appOpsService() ?: error("no appops service")
             val intOp = appOpStrToInt(service, op) ?: error("unknown op $op")
@@ -507,7 +473,7 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
     override fun getAppOpsMode(packageName: String?, op: String?): String {
         if (packageName.isNullOrBlank() || op.isNullOrBlank()) return ""
         val userId = UserHandleCompat.getUserId(Binder.getCallingUid())
-        // Primary: IAppOpsService.checkOperation — works at shell UID
+
         try {
             val service = appOpsService() ?: error("no appops service")
             val intOp = appOpStrToInt(service, op) ?: error("unknown op $op")
@@ -543,16 +509,14 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
         }
     }
 
-    // ── Keyguard (CONTROL_KEYGUARD — install permission) ─────────────────────
-
     override fun dismissKeyguard(): Boolean {
-        // Primary: IWindowManager.dismissKeyguard — no exec needed, works at shell UID
+
         try {
             val binder = ServiceManager.getService("window") ?: error("no window service")
             val wm = Class.forName("android.view.IWindowManager\$Stub")
                 .getDeclaredMethod("asInterface", IBinder::class.java).invoke(null, binder)
                 ?: error("asInterface returned null")
-            // Try the IBinder, String variant (API 26+) then the no-arg variant (older)
+
             val method = wm.javaClass.methods.firstOrNull { it.name == "dismissKeyguard" }
                 ?: error("dismissKeyguard not found")
             when (method.parameterCount) {
@@ -565,18 +529,14 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
         } catch (e: Exception) {
             Log.w("PrivilegedDataSource", "dismissKeyguard IPC failed, falling back to exec", e)
         }
-        // Fallback: wm dismiss-keyguard exec
+
         return ShellExecutor.execBool("wm", "dismiss-keyguard")
     }
-
-    // ── WiFi (READ_WIFI_CREDENTIAL — install permission) ─────────────────────
 
     override fun getSavedWifiNetworks(): List<Bundle> {
         val result = mutableListOf<Bundle>()
         val dump = ShellExecutor.exec("dumpsys", "wifi")
-        // Look for the configured networks section. Format varies by Android version:
-        //   WifiConfiguration: SSID: "MyNetwork", ...
-        //   preSharedKey: <key>
+
         var current: Bundle? = null
         var inNetworks = false
         for (line in dump.lines()) {
@@ -596,7 +556,7 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
                     current?.putString("bssid", t.removePrefix("BSSID:").trim())
                 inNetworks && current != null && t.startsWith("KeyMgmt:") ->
                     current?.putString("key_mgmt", t.removePrefix("KeyMgmt:").trim())
-                // Blank line or new major section ends the networks block
+
                 inNetworks && t.isEmpty() && current != null -> {
                     current?.let { result.add(it) }
                     current = null
@@ -607,10 +567,8 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
         return result
     }
 
-    // ── Clipboard (READ_CLIPBOARD_IN_BACKGROUND — install permission) ─────────
-
     override fun getClipboard(): String {
-        // Primary: IClipboard.getPrimaryClip — works at shell UID (ACCESS_CLIPBOARD_SERVICE)
+
         try {
             val binder = ServiceManager.getService("clipboard") ?: error("no clipboard service")
             val cb = Class.forName("android.content.IClipboard\$Stub")
@@ -640,17 +598,14 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
 
     override fun setClipboard(text: String): Boolean {
         val userId = UserHandleCompat.getUserId(Binder.getCallingUid())
-        // Primary: IClipboard.setPrimaryClip — works at shell UID on all Android versions.
-        // ClipData is a public API so we can instantiate it directly.
+
         try {
             val binder = ServiceManager.getService("clipboard") ?: error("no clipboard service")
             val cb = Class.forName("android.content.IClipboard\$Stub")
                 .getDeclaredMethod("asInterface", IBinder::class.java).invoke(null, binder)
                 ?: error("asInterface null")
             val clip = ClipData.newPlainText("shizukuplus", text)
-            // setPrimaryClip signature varies by Android version:
-            //   API < 32: setPrimaryClip(ClipData, String callingPackage, int userId)
-            //   API 32+ : setPrimaryClip(ClipData, String callingPackage, String attributionTag, int userId)
+
             val methods = cb.javaClass.methods.filter { it.name == "setPrimaryClip" }
             for (m in methods.sortedByDescending { it.parameterTypes.size }) {
                 try {
@@ -665,14 +620,12 @@ class PrivilegedDataSourceImpl(private val allowed: java.util.function.BooleanSu
         } catch (e: Exception) {
             Log.w("PrivilegedDataSource", "setClipboard IPC failed, trying cmd fallback", e)
         }
-        // Fallback: cmd clipboard set-text (Android 13+, API 33)
+
         if (Build.VERSION.SDK_INT >= 33) {
             return ShellExecutor.execBool("cmd", "clipboard", "set-text", text)
         }
         return false
     }
-
-    // ── Notifications (DUMP — install permission) ─────────────────────────────
 
     override fun getNotifications(): String = ShellExecutor.exec("dumpsys", "notification", "--noredact")
 }
