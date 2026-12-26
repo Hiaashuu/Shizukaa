@@ -3,25 +3,21 @@ package af.shizuku.manager.settings
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * Pure (no Android types) model of a user's settings layout, so parsing, layering and diffing run
- * in plain JVM tests. A layout is a delta over the XML screens, keyed by preference key.
- */
 data class SettingsLayout(
     val titles: Map<String, String> = emptyMap(),
     val summaries: Map<String, String> = emptyMap(),
     val iconNames: Map<String, String> = emptyMap(),
-    /** Row key -> "<pageId>#<groupId>", or a bare group id on the same page. */
+
     val moves: Map<String, String> = emptyMap(),
-    /** Group id -> row keys in the user's order. */
+
     val order: Map<String, List<String>> = emptyMap(),
-    /** User-made sections: page id -> (section id -> title). */
+
     val sections: Map<String, Map<String, String>> = emptyMap(),
-    /** Renamed category headers: category key -> title. */
+
     val sectionTitles: Map<String, String> = emptyMap(),
-    /** Collapsible category key -> starts collapsed. */
+
     val collapsed: Map<String, Boolean> = emptyMap(),
-    /** Row keys hidden by the user (restorable while in layout edit mode). */
+
     val hidden: Set<String> = emptySet(),
 ) {
     val isEmpty get() = this == EMPTY
@@ -31,7 +27,6 @@ data class SettingsLayout(
     }
 }
 
-/** A saved, named snapshot of a layout. Built-in presets are read-only. */
 data class LayoutProfile(
     val id: String,
     val name: String,
@@ -39,7 +34,6 @@ data class LayoutProfile(
     val builtin: Boolean = false,
 )
 
-/** Fixed ids for the settings pages, so saved and shared layouts survive class renames. */
 object SettingsPages {
     private val classById =
         linkedMapOf(
@@ -68,7 +62,6 @@ object SettingsLayoutRules {
     const val MAX_ENTRIES = 400
     const val MAX_PROFILE_NAME = 40
 
-    /** Rows that can never be renamed, moved or re-iconed, so the editor can't lock anyone out. */
     val lockedKeys =
         setOf(
             "settings_layout_editor",
@@ -89,11 +82,11 @@ object SettingsLayoutRules {
 }
 
 sealed interface LayoutDecode {
-    /** [dropped] counts entries ignored as invalid, locked, unknown or over a limit. */
+
     data class Ok(
         val layout: SettingsLayout,
         val dropped: Int,
-        /** Made by a newer app: known fields were read, anything this build doesn't know was ignored. */
+
         val newerSchema: Boolean = false,
     ) : LayoutDecode
 
@@ -119,18 +112,13 @@ object SettingsLayoutCodec {
             .put("hidden", JSONArray(layout.hidden.sorted()))
             .toString()
 
-    /**
-     * Reads a layout from text. Everything is validated, so it is safe for files from other users:
-     * a size cap, a known schema version, only known pages and icons, locked rows dropped, bounded
-     * lengths and counts, unknown fields ignored.
-     */
     fun decode(
         raw: String,
         allowedIcons: Set<String>,
         maxBytes: Int = SettingsLayoutRules.MAX_IMPORT_BYTES,
     ): LayoutDecode {
         if (raw.toByteArray().size > maxBytes) return LayoutDecode.Rejected(LayoutDecode.RejectReason.TOO_LARGE)
-        // org.json recurses per bracket, so deep nesting can overflow the stack before any size check helps.
+
         var depth = 0
         var maxDepth = 0
         for (c in raw) {
@@ -149,9 +137,7 @@ object SettingsLayoutCodec {
             }
         val version = o.optInt("schemaVersion", -1)
         if (version < 1) return LayoutDecode.Rejected(LayoutDecode.RejectReason.NOT_A_LAYOUT)
-        // A newer file is still read best-effort (unknown fields are ignored) so a restore or import
-        // from a newer build brings back everything this one understands. Older versions: add a
-        // migration step here when the schema changes; v1 is the only shape so far.
+
         val newerSchema = version > SettingsLayoutRules.SCHEMA_VERSION
 
         var dropped = 0
@@ -263,7 +249,7 @@ object SettingsLayoutCodec {
                 collapsed = collapsed,
                 hidden = hidden,
             )
-        // A move into a custom section nobody defines would make the row vanish: drop it.
+
         val customIds = sections.values.flatMap { it.keys }.toSet()
         val (liveMoves, deadMoves) =
             layout.moves.entries.partition { (_, dest) ->
@@ -279,7 +265,6 @@ object SettingsLayoutCodec {
         return LayoutDecode.Ok(layout.copy(moves = liveMoves.associate { it.key to it.value }), dropped, newerSchema)
     }
 
-    /** [base] with [top] on top: the user's value wins per key, and a group's order list is replaced wholesale. */
     fun layer(
         base: SettingsLayout,
         top: SettingsLayout,
@@ -293,12 +278,11 @@ object SettingsLayoutCodec {
             sections =
                 (base.sections.keys + top.sections.keys).associateWith { (base.sections[it] ?: emptyMap()) + (top.sections[it] ?: emptyMap()) },
             sectionTitles = base.sectionTitles + top.sectionTitles,
-            // Collapsed defaults all come from presets (the user's own taps live in prefs), so the newly chosen preset wins.
+
             collapsed = top.collapsed + base.collapsed,
             hidden = base.hidden + top.hidden,
         )
 
-    /** True when saving [working] would lose or overwrite something: it differs from what [saved] holds. */
     fun hasUnsavedChanges(
         working: SettingsLayout,
         saved: LayoutProfile?,
