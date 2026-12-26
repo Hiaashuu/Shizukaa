@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  MACHINE-ASSISTED TRANSLATIONS (Chinese (Simplified)) - NEEDS NATIVE REVIEW.
-  Drafted with AI assistance to fill missing strings. If you are a native speaker, please review
-  and correct these, then move each corrected string into strings.xml (delete it here: a key
-  must live in only one file). Thank you! See TRANSLATING.md.
--->
+
 <resources>
     <string name="home_wireless_adb_title_active">无线调试</string>
     <string name="adb_pairing_status_searching_text">在“无线调试”中打开“使用配对码配对设备”。</string>
