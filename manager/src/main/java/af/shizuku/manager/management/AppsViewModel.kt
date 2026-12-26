@@ -15,12 +15,10 @@ import kotlinx.coroutines.launch
 import rikka.lifecycle.Resource
 import java.util.concurrent.atomic.AtomicInteger
 
-/** List order; NAME_ASC keeps its old name so saved choices still load. */
 enum class SortOrder { NAME_ASC, LAST_INSTALLED, LAST_UPDATED, GRANTED_FIRST }
 
 enum class FilterState { ALL, GRANTED, DENIED, HIDDEN }
 
-/** An All-apps list whose first [allowedCount] apps are allowed; the adapter shows them as two groups. */
 class GroupedApps(
     apps: List<PackageInfo>,
     val allowedCount: Int,
@@ -34,7 +32,6 @@ class AppsViewModel(
 
     private var rawPackages: List<PackageInfo> = emptyList()
 
-    // Monotonic token so overlapping load() passes don't clobber each other (see load()).
     private val loadGeneration = AtomicInteger(0)
     val hiddenPackages: MutableSet<String> =
         (prefs.getStringSet(KEY_HIDDEN, emptySet()) ?: emptySet()).toMutableSet()
@@ -44,11 +41,9 @@ class AppsViewModel(
             .getOrDefault(SortOrder.NAME_ASC)
         private set
 
-    /** The chosen order runs the other way (Z–A, oldest first, not granted first). */
     var sortReversed: Boolean = prefs.getBoolean(KEY_SORT_REVERSED, false)
         private set
 
-    /** The "Group" pill: All apps split into Allowed / Not allowed. Off by default. */
     var groupByAccess: Boolean = prefs.getBoolean(KEY_GROUP_BY_ACCESS, false)
         private set
 
@@ -81,7 +76,6 @@ class AppsViewModel(
 
     private val _hiddenCount = MutableLiveData<Int>(hiddenPackages.size)
 
-    /** Picks [order]; picking the current order again reverses it. */
     fun setSortOrder(order: SortOrder) {
         if (order == sortOrder) {
             sortReversed = !sortReversed
@@ -132,7 +126,6 @@ class AppsViewModel(
         load()
     }
 
-    // Set while a load is parked until the binder arrives (see load()).
     private val waitingForBinder =
         java.util.concurrent.atomic
             .AtomicBoolean(false)
@@ -158,10 +151,7 @@ class AppsViewModel(
         val myGeneration = loadGeneration.incrementAndGet()
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                // On a cold start the state machine already says RUNNING (restored from the last
-                // run) before the binder has arrived. Counting now makes every granted() check fail
-                // and shows - and caches - "0 authorized apps" until the next load. Count once the
-                // binder is here instead; the cached count stays on screen meanwhile.
+
                 if (!rikka.shizuku.Shizuku.pingBinder()) {
                     parkedOnlyCount = parkedOnlyCount && onlyCount
                     if (waitingForBinder.compareAndSet(false, true)) {
@@ -172,10 +162,6 @@ class AppsViewModel(
                 parkedOnlyCount = true
                 val allPackages = AuthorizationManager.getPackages()
 
-                // getPackages() silently swallows IPC exceptions and returns [] — if the list is
-                // empty while Shizuku is running AND we previously had a non-zero count, treat
-                // it as a transient IPC failure and skip posting rather than overwriting a valid
-                // count with 0 (#424). Fresh installs (previous count null or 0) post normally.
                 if (allPackages.isEmpty() &&
                     ShizukuStateMachine.isRunning() &&
                     (_grantedCount.value?.data ?: 0) > 0
@@ -189,14 +175,8 @@ class AppsViewModel(
                     if (AuthorizationManager.granted(pi.packageName, appInfo.uid)) granted++
                 }
 
-                // A newer load() started after this pass began, so its data is fresher — don't let
-                // this (possibly stale) pass overwrite it. Overlapping loads are routine here: the
-                // RUNNING state listener and onResume() both call load(), so without this guard an
-                // earlier pass that computed 0 (server not ready yet, or a just-applied grant not
-                // yet propagated) could post AFTER the correct count and wrongly show "0 authorized
-                // apps" on the home screen until the list is reopened (issue #317).
                 if (myGeneration != loadGeneration.get()) return@launch
-                // The binder dropped mid-count: the zeros are lookup failures, not revoked grants.
+
                 if (!rikka.shizuku.Shizuku.pingBinder()) return@launch
 
                 rawPackages = allPackages
@@ -208,7 +188,7 @@ class AppsViewModel(
                 _grantedCount.postValue(Resource.success(granted))
                 _hiddenCount.postValue(hiddenPackages.size)
             } catch (_: CancellationException) {
-                // ignore
+
             } catch (e: Throwable) {
                 _packages.postValue(Resource.error(e, null))
                 _grantedCount.postValue(Resource.error(e, _grantedCount.value?.data))
@@ -216,7 +196,6 @@ class AppsViewModel(
         }
     }
 
-    /** Re-sorts the All list after a grant change so the app moves to its new group. */
     fun regroup() {
         if (filterState == FilterState.ALL && groupByAccess) applyFiltersAndSort()
     }
@@ -225,8 +204,7 @@ class AppsViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val pm = appContext.packageManager
-                // Looked up once per pass: loadLabel and the binder grant check were repeated for
-                // every comparison of the sort.
+
                 val labels = HashMap<String, String>(rawPackages.size)
 
                 fun label(pi: PackageInfo): String =
@@ -255,7 +233,7 @@ class AppsViewModel(
                             when (filterState) {
                                 FilterState.ALL, FilterState.HIDDEN -> true
                                 FilterState.GRANTED -> granted(pi)
-                                // Not granted counts as denied/pending in this view.
+
                                 FilterState.DENIED -> !granted(pi)
                             }
                         matchesSearch && matchesFilter
@@ -266,12 +244,11 @@ class AppsViewModel(
                         SortOrder.NAME_ASC -> byName
                         SortOrder.LAST_INSTALLED -> compareByDescending<PackageInfo> { it.firstInstallTime }
                         SortOrder.LAST_UPDATED -> compareByDescending<PackageInfo> { it.lastUpdateTime }
-                        // Granted apps first, alphabetical within each group.
+
                         SortOrder.GRANTED_FIRST -> compareByDescending<PackageInfo> { granted(it) }.then(byName)
                     }
                 val order = if (sortReversed) comparator.reversed() else comparator
-                // All apps with the Group pill on: allowed ones first, each group in the chosen
-                // order. The split travels with the list (GroupedApps) because passes can overlap.
+
                 val list =
                     if (filterState == FilterState.ALL && groupByAccess) {
                         val (allowed, others) = filtered.partition { granted(it) }
