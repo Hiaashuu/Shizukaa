@@ -19,28 +19,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
-/**
- * Vendors add their own battery restrictions on top of Android's Doze exemption, and those can stop
- * the Watchdog even when the standard exemption holds. At every start while the Watchdog is on
- * (unlike the one-shot exemption check: vendors re-apply these), undo what is readable and fixable
- * from the server's shell when Device Hardening is on, and otherwise tell the user once what still
- * restricts the app.
- */
 object VendorBatteryRestrictions {
     private const val CHANNEL_ID = "battery_optimization"
     const val NOTIFICATION_ID = 1455
 
-    // Restriction keys for the persisted "last reported" record (the set of restrictions the user was
-    // last notified about; a change in the set posts again).
     private const val KEY_BACKGROUND_ACTIVITY = "background_activity"
     private const val KEY_STANDBY_BUCKET = "standby_bucket"
     private const val KEY_SAMSUNG_DEEP_SLEEP = "samsung_deep_sleep"
     private const val KEY_XIAOMI_AUTOSTART = "xiaomi_autostart"
     private const val KEY_XIAOMI_NO_RESTRICT = "xiaomi_no_restrict"
 
-    // Activity-log actions a scenario asserts on. "Undid" lines name what a fix removed; "reported"
-    // lines name what is still restricted (a fix that did not hold, Device Hardening off, or a
-    // report-only vendor signal).
     const val LOG_ACTION_UNDID_BACKGROUND_ACTIVITY =
         "Watchdog: re-enabled background activity that a battery restriction had blocked"
     const val LOG_ACTION_UNDID_STANDBY_BUCKET =
@@ -60,21 +48,14 @@ object VendorBatteryRestrictions {
     const val LOG_ACTION_REPORTED_XIAOMI_NO_RESTRICT =
         "Watchdog: the app is missing from the Xiaomi battery saver whitelist"
 
-    /** Tests only: force the package's enabled setting to this value. Null defers to PackageManager. */
     @androidx.annotation.VisibleForTesting
     internal var applicationEnabledSettingForTesting: ((String) -> Int)? = null
 
-    /** Tests only: force [resolves] to this value. Null defers to PackageManager.resolveActivity. */
     @androidx.annotation.VisibleForTesting
     internal var resolveActivityForTesting: ((Context, Intent) -> Boolean)? = null
 
-    // The restriction set this process last logged. The persisted record changes only when a
-    // notification is posted, so with notifications blocked this keeps an unchanged restriction
-    // from being logged again at every start.
     @Volatile private var lastLogged: Set<String>? = null
 
-    // One pass at a time: two RUNNING transitions close together (a crash, then a quick
-    // Watchdog restart) would otherwise race on lastLogged and the persisted record.
     private val passRunning =
         java.util.concurrent.atomic
             .AtomicBoolean(false)
@@ -92,12 +73,6 @@ object VendorBatteryRestrictions {
         val vendorScreens: List<Intent> = emptyList(),
     )
 
-    /**
-     * Checks every vendor restriction while the Watchdog is on, undoing what Device Hardening allows
-     * and reporting (once, per restriction set) what remains. The shell work runs on the caller's IO
-     * thread; the report (the tap-target resolution and the notification) touches system services,
-     * which the Robolectric unit tests serve reliably only from the main looper.
-     */
     suspend fun check(context: Context) {
         if (!ShizukuSettings.getWatchdog()) return
         if (!passRunning.compareAndSet(false, true)) return
@@ -123,9 +98,6 @@ object VendorBatteryRestrictions {
             checkSamsungDeepSleep(context, pkg, hardening)?.let { findings += it }
         }
 
-        // The report touches system services (PackageManager for the tap target, NotificationManager),
-        // which the Robolectric unit tests serve reliably only from the main looper; the shell work above stays on
-        // the caller's IO thread.
         withContext(Dispatchers.Main) {
             try {
                 report(context, findings)
@@ -134,8 +106,6 @@ object VendorBatteryRestrictions {
             }
         }
     }
-
-    // --- Universal checks ---
 
     private fun checkBackgroundActivity(
         pkg: String,
@@ -171,8 +141,6 @@ object VendorBatteryRestrictions {
         return Finding(KEY_STANDBY_BUCKET, R.string.vendor_battery_restriction_standby_bucket, undone = fixed && !stillRestricted)
     }
 
-    // --- Samsung ---
-
     private fun checkSamsungDeepSleep(
         context: Context,
         pkg: String,
@@ -194,15 +162,12 @@ object VendorBatteryRestrictions {
         )
     }
 
-    // --- Xiaomi ---
-
     private fun checkXiaomiAutostart(
         pkg: String,
         hardening: Boolean,
     ): Finding? {
         val read = DeviceOptimizer.runCommandOutput("cmd appops get --user $USER $pkg 10008") ?: return null
-        // Only an explicit mode is a restriction: "No operations." (no recorded mode) or an unknown
-        // op on another build is not evidence either way.
+
         if (!AUTOSTART_DENIED.containsMatchIn(read)) return null
         val fixed = hardening && DeviceOptimizer.runCommandOutput("cmd appops set --user $USER $pkg 10008 allow") != null
         val stillRestricted =
@@ -224,11 +189,11 @@ object VendorBatteryRestrictions {
         pkg: String,
     ): Finding? {
         val read = DeviceOptimizer.runCommandOutput("settings get system MILLET_NO_RESTRICT_APP")?.trim() ?: return null
-        // `settings get` prints "null" for a setting that does not exist (older MIUI): no signal.
+
         if (read.isEmpty() || read == "null") return null
         val listed = read.split(',').any { it.trim() == pkg }
         if (listed) return null
-        // Report only: this setting is read, never written.
+
         return Finding(
             KEY_XIAOMI_NO_RESTRICT,
             R.string.vendor_battery_restriction_xiaomi_no_restrict,
@@ -236,8 +201,6 @@ object VendorBatteryRestrictions {
             xiaomiNoRestrictScreens(context),
         )
     }
-
-    // --- Report ---
 
     private fun report(
         context: Context,
@@ -247,8 +210,7 @@ object VendorBatteryRestrictions {
         val reportSet = reported.map { it.key }.toSet()
         val lastReported = lastReported()
         for (finding in findings) {
-            // An undo is an action and is always logged; a restriction that stays is logged when
-            // what is restricted changes, not again at every start.
+
             if (!finding.undone && (reportSet == lastReported || reportSet == lastLogged)) continue
             val action =
                 if (finding.undone) {
@@ -274,14 +236,14 @@ object VendorBatteryRestrictions {
         lastLogged = reportSet
 
         if (reportSet.isEmpty()) {
-            // Nothing to report now; forget what was reported so a later re-appearance posts again.
+
             if (lastReported.isNotEmpty()) persistReported(emptySet())
             return
         }
-        if (reportSet == lastReported) return // Already told the user; nothing changed.
+        if (reportSet == lastReported) return
 
         if (EnvironmentUtils.isTelevision() || !canPostNotification(context)) {
-            // Log only; leave the record, so a later start that can post does.
+
             return
         }
         postNotification(context, reported)
@@ -326,7 +288,6 @@ object VendorBatteryRestrictions {
         nm.notify(NOTIFICATION_ID, notification)
     }
 
-    /** The notification's tap target: the first finding's screen that resolves, else the app's own page. */
     private fun contentIntent(
         context: Context,
         reported: List<Finding>,
@@ -345,11 +306,10 @@ object VendorBatteryRestrictions {
     ): Boolean =
         resolveActivityForTesting?.invoke(context, intent)
             ?: context.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo.let { info ->
-                // resolveActivity also finds activities other apps may not start; a tap on those
-                // would do nothing, so they fall back to the app's settings page.
+
                 info != null &&
                     info.exported &&
-                    // Only the vendor's own system app, not an installed app that took its name.
+
                     (info.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0 &&
                     (info.permission == null || context.checkSelfPermission(info.permission) == PackageManager.PERMISSION_GRANTED)
             }
@@ -378,8 +338,6 @@ object VendorBatteryRestrictions {
         return true
     }
 
-    // --- Persisted "last reported" record ---
-
     private fun lastReported(): Set<String> {
         val prefs = ShizukuSettings.getPreferences() ?: return emptySet()
         val value = prefs.getString(ShizukuSettings.Keys.KEY_WATCHDOG_VENDOR_BATTERY_REPORTED, null) ?: return emptySet()
@@ -394,8 +352,6 @@ object VendorBatteryRestrictions {
             ?.apply()
     }
 
-    // --- Vendor detection and screens ---
-
     private fun isSamsung(): Boolean = Build.MANUFACTURER.equals("samsung", ignoreCase = true)
 
     private fun isXiaomi(): Boolean {
@@ -404,9 +360,6 @@ object VendorBatteryRestrictions {
         return manufacturer in XIAOMI_NAMES || brand in XIAOMI_NAMES
     }
 
-    // The Android user this copy of the app runs as. Without --user, appops and am act on the
-    // foreground user and pm on user 0, which for a copy in a work or clone profile is another
-    // copy of the app.
     private val USER: Int
         get() = android.os.Process.myUid() / 100000
 
