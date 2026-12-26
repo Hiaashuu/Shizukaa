@@ -22,22 +22,19 @@ class ShizukuLiveService : Service() {
         flags: Int,
         startId: Int,
     ): Int {
-        // startForeground() must be called within 5s of startForegroundService().
-        // Use current state for the initial notification.
+
         val isRunning = ShizukuStateMachine.get() == ShizukuStateMachine.State.RUNNING
         val notif =
             LiveActivityNotificationManager.buildNotification(
                 this,
                 if (isRunning) "System Bridge Active" else "Monitoring...",
             )
-        // startForeground() must be reached first: a startForegroundService() start that stops
-        // without it crashes the app on API 26+ (ForegroundServiceDidNotStartInTimeException).
+
         if (!startForegroundSafely(notif)) {
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        // Live activity is only shown inside the Watchdog's notification (1001).
-        // With the Watchdog off (or on), there is no standalone notification: remove and stop.
+
         removeForegroundNotification()
         stopSelf(startId)
         return START_NOT_STICKY
@@ -52,9 +49,6 @@ class ShizukuLiveService : Service() {
         }
     }
 
-    // Returns false when the platform refuses the FGS notification (CannotPostForegroundService-
-    // NotificationException, ForegroundServiceStartNotAllowedException, etc.) so callers can
-    // stopSelf() gracefully rather than crashing — SHIZUKUPLUS-5P.
     private fun startForegroundSafely(notif: Notification): Boolean =
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
