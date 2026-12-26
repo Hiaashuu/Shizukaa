@@ -14,19 +14,6 @@ import androidx.work.*
 import timber.log.Timber
 import java.util.concurrent.TimeUnit
 
-/**
- * A persistent worker that ensures the Shizuku+ Watchdog remains active.
- *
- * Samsung's OneUI is aggressive at killing background services.
- * This worker acts as a "Self-Healing" mechanism by checking the
- * state every 1-2 hours and restarting the Watchdog if necessary.
- *
- * Also used as an expedited one-shot "heal" from WatchdogAlarmReceiver on Android 15+
- * where startForegroundService() from a BroadcastReceiver is blocked while the device
- * is locked. WorkManager's SystemForegroundService (shortService type, declared in manifest)
- * puts the app into foreground state before calling doWork(), so WatchdogService.start()
- * succeeds even from a locked-screen alarm delivery.
- */
 class WatchdogWorker(
     context: Context,
     params: WorkerParameters,
@@ -60,7 +47,6 @@ class WatchdogWorker(
         private const val HEAL_WORK_NAME = "shizuku_watchdog_heal_once"
         private const val HEAL_NOTIFICATION_ID = 1003
 
-        /** WorkManager's database lives in credential storage, which is locked until the first unlock. */
         private fun unlocked(context: Context): Boolean =
             runCatching { context.getSystemService(android.os.UserManager::class.java)?.isUserUnlocked != false }
                 .getOrDefault(true)
@@ -89,15 +75,9 @@ class WatchdogWorker(
             )
         }
 
-        /**
-         * Enqueues a one-shot expedited heal used by WatchdogAlarmReceiver on Android 15+.
-         * WorkManager promotes the app to foreground state via SystemForegroundService before
-         * running doWork(), so WatchdogService.start() is allowed even while the device is locked.
-         */
         fun scheduleOneTimeHeal(context: Context) {
             if (!unlocked(context)) {
-                // Queued work would be lost before unlock; try the service directly instead
-                // (BOOT_COMPLETED runs this again once the user unlocks).
+
                 Timber.tag("WatchdogWorker").i("Locked after boot; starting the watchdog directly")
                 runCatching { WatchdogService.start(context) }
                     .onFailure { Timber.tag("WatchdogWorker").w(it, "Watchdog start before unlock refused") }
@@ -133,7 +113,6 @@ class WatchdogWorker(
             Timber.tag("WatchdogWorker").d("WatchdogService is healthy.")
         }
 
-        // Also trigger a state update to be sure
         ShizukuStateMachine.update()
 
         return Result.success()
