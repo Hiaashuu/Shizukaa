@@ -16,4 +16,4 @@ void transfer_async(int in, int out, const std::function<void()> &function = nul
 
 int open_ptmx();
 
-#endif //PTS_H
+#endif
