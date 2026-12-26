@@ -18,13 +18,11 @@ class FakeAdbClientHandler(
     companion object {
         private const val TAG = "FakeAdbClient"
         private const val PREFS_NAME = "fake_adb_keys"
-        private const val MAX_ADB_PAYLOAD_SIZE = 16 * 1024 * 1024 // 16MB, well above real adb's ~1MB max payload
+        private const val MAX_ADB_PAYLOAD_SIZE = 16 * 1024 * 1024
 
-        // Until it's authenticated a client must keep talking: a silent socket is dropped.
         private const val AUTH_READ_TIMEOUT_MS = 30_000
         private const val MAX_SIGNATURE_ATTEMPTS = 10
 
-        // Multiplexing
         private val localIdCounter = AtomicInteger(1)
     }
 
@@ -33,19 +31,17 @@ class FakeAdbClientHandler(
 
     private val prefs: SharedPreferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    // We only support one active session per connection, but could support multiple
     private val activeProcesses = ConcurrentHashMap<Int, ShizukuRemoteProcess>()
 
     fun loop() {
         socket.soTimeout = AUTH_READ_TIMEOUT_MS
-        // Wait for CNXN
+
         var msg = readMessage()
         if (msg.command != AdbProtocol.A_CNXN) {
             Timber.tag(TAG).w("Expected CNXN, got ${msg.command}")
             return
         }
 
-        // Send AUTH(TOKEN)
         val token = ByteArray(20)
         java.security.SecureRandom().nextBytes(token)
         writeMessage(AdbMessage(AdbProtocol.A_AUTH, AdbProtocol.ADB_AUTH_TOKEN, 0, token))
@@ -69,7 +65,7 @@ class FakeAdbClientHandler(
                         authenticated = true
                         writeMessage(AdbMessage(AdbProtocol.A_CNXN, AdbProtocol.A_VERSION, AdbProtocol.A_MAXDATA, "device::"))
                     } else {
-                        // Send another token, prompt client to try next key or send public key
+
                         java.security.SecureRandom().nextBytes(token)
                         writeMessage(AdbMessage(AdbProtocol.A_AUTH, AdbProtocol.ADB_AUTH_TOKEN, 0, token))
                     }
@@ -81,9 +77,6 @@ class FakeAdbClientHandler(
                         }
                     val pubKeyStr = String(rawKeyData).trimEnd('\u0000')
 
-                    // Always ask. A public key isn't a secret, so being sent one that's already
-                    // trusted proves nothing; a client holding the private key signs the token
-                    // above instead and never reaches this branch.
                     val allowed = promptUserForPairingBlocking(pubKeyStr)
                     if (allowed) {
                         authorizeKey(pubKeyStr)
@@ -101,7 +94,7 @@ class FakeAdbClientHandler(
         }
 
         Timber.tag(TAG).i("Client authenticated. Entering multiplex loop.")
-        // Shell sessions can sit idle; only the handshake is time-limited.
+
         socket.soTimeout = 0
 
         while (true) {
@@ -154,18 +147,16 @@ class FakeAdbClientHandler(
     ) {
         val localId = localIdCounter.getAndIncrement()
         try {
-            // Acknowledge the OPEN
+
             writeMessage(AdbMessage(AdbProtocol.A_OKAY, localId, remoteId, ByteArray(0)))
 
             val commandArray = if (cmd.isEmpty()) arrayOf("sh") else arrayOf("sh", "-c", cmd)
-            // newProcess() is a Java platform type: null on some chipsets (e.g. MT6833) when the
-            // binder is alive but process spawn fails. Treat null the same as an exception.
+
             val process =
                 Shizuku.newProcess(commandArray, null, null)
                     ?: throw IllegalStateException("Shizuku.newProcess returned null")
             activeProcesses[localId] = process
 
-            // Read stdout
             Thread {
                 val buf = ByteArray(AdbProtocol.A_MAXDATA)
                 try {
@@ -173,15 +164,11 @@ class FakeAdbClientHandler(
                         val r = process.inputStream.read(buf)
                         if (r <= 0) break
                         writeMessage(AdbMessage(AdbProtocol.A_WRTE, localId, remoteId, buf.copyOf(r)))
-                        // Wait for OKAY from client (we ignore it for simplicity, but strictly we should wait)
-                        // readMessage() is blocking on main loop, so we can't read OKAY here!
-                        // Actually, ADB requires us to wait for OKAY before sending another WRTE.
-                        // We will just blast WRTEs for now (fake adb clients might not care).
+
                     }
                 } catch (_: Exception) {
                 }
 
-                // Read stderr (optional, usually multiplexed in ADB but we can just blast it)
                 try {
                     while (true) {
                         val r = process.errorStream.read(buf)
@@ -225,8 +212,7 @@ class FakeAdbClientHandler(
 
     private fun promptUserForPairingBlocking(pubKeyStr: String): Boolean {
         Timber.tag(TAG).i("Prompting user for pairing...")
-        // Start an activity to ask the user. We must block until the result is available.
-        // For now, let's implement a simple intent to FakeAdbPairingActivity and use a static lock/callback
+
         return FakeAdbPairingActivity.requestPairingSync(context, pubKeyStr)
     }
 
@@ -244,8 +230,6 @@ class FakeAdbClientHandler(
         val data_crc32 = buf.int
         val magic = buf.int
 
-        // Something other than an adb client (another app probing localhost ports with HTTP, for
-        // one) sent this. Checked before data_length, which would be garbage too.
         if (magic != command.inv() ||
             command !in
             intArrayOf(
@@ -264,9 +248,7 @@ class FakeAdbClientHandler(
 
         var data: ByteArray? = null
         if (data_length > 0) {
-            // data_length comes straight off the wire before CRC/magic are verified, so a
-            // corrupt or hostile peer can claim an arbitrary size here; without a cap this
-            // allocates unboundedly and OOMs the process (Sentry SHIZUKUPLUS-8F, 825MB alloc).
+
             if (data_length > MAX_ADB_PAYLOAD_SIZE) {
                 throw java.io.IOException("ADB message data_length $data_length exceeds max $MAX_ADB_PAYLOAD_SIZE")
             }
@@ -284,15 +266,11 @@ class FakeAdbClientHandler(
     }
 }
 
-/** The peer on the proxy port doesn't speak adb. Expected; not worth an error report. */
 internal class NonAdbPeerException : java.io.IOException("Peer is not an adb client")
 
-// adb signs the token as if it were a SHA-1 digest: PKCS#1 v1.5 over DigestInfo(SHA-1) || token
-// (the same block AdbKey.sign builds by hand).
 private val SHA1_DIGEST_INFO_PREFIX =
     byteArrayOf(0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2b, 0x0e, 0x03, 0x02, 0x1a, 0x05, 0x00, 0x04, 0x14)
 
-/** Checks the whole PKCS#1 block (padding and DigestInfo), not just that it ends with the token. */
 internal fun verifyAdbTokenSignature(
     publicKey: java.security.PublicKey,
     token: ByteArray,
