@@ -37,11 +37,6 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
 import kotlinx.coroutines.delay
 
-/**
- * Live preview for the motion settings: a dot slides back and forth on the same MotionScheme the
- * app would use (Expressive overshoots and settles, Standard glides), and snaps when animations
- * are off. Re-reads the settings as they change, so toggling shows the difference straight away.
- */
 class MotionPreviewPreference
     @JvmOverloads
     constructor(
