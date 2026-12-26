@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:duplicateParentState="true">
+
+    <!-- Compact Main Status Card Header -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="14dp"
+        android:duplicateParentState="true">
+
+        <ImageView
+            android:id="@android:id/icon"
+            style="@style/CardIcon.Droplet"
+            android:duplicateParentState="true"
+            android:importantForAccessibility="yes"
+            android:contentDescription="@string/accessibility_icon_server_status"
+            android:src="@drawable/ic_server_error_24"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintVertical_bias="0.5" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginStart="@dimen/m3e_spacing_large"
+            android:duplicateParentState="true"
+            app:layout_constraintStart_toEndOf="@android:id/icon"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:duplicateParentState="true">
+
+                <TextView
+                    android:id="@android:id/text1"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textAppearance="?textAppearanceTitleMedium"
+                    android:textStyle="bold"
+                    android:textColor="?colorOnSurface"
+                    android:lineSpacingExtra="1sp"
+                    android:duplicateParentState="true"
+                    tools:text="Running (version 10)" />
+
+                <ImageButton
+                    android:id="@+id/btn_expand_status"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/shape_circle_expand_button"
+                    android:foreground="?attr/selectableItemBackgroundBorderless"
+                    android:padding="6dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_outline_expand_more_24"
+                    android:contentDescription="@string/accessibility_icon_expand" />
+
+            </LinearLayout>
+
+            <TextView
+                android:id="@android:id/text2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textAppearance="?textAppearanceLabelLarge"
+                android:textColor="?colorOnSurfaceVariant"
+                android:lineSpacingExtra="1sp"
+                android:duplicateParentState="true" />
+
+        </LinearLayout>
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <!-- Attached Bottom Action Tray (slides out below the status header) -->
+    <LinearLayout
+        android:id="@+id/status_chips"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <View
+            android:id="@+id/status_tray_divider"
+            android:layout_width="match_parent"
+            android:layout_height="1dp" />
+
+        <LinearLayout
+            android:id="@+id/status_tray_content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_diagnostics"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="40dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingHorizontal="12dp"
+                    android:singleLine="true"
+                    android:ellipsize="end"
+                    android:text="@string/settings_diagnostics_category"
+                    android:visibility="gone"
+                    app:cornerRadius="20dp"
+                    app:icon="@drawable/ic_server_ok_24"
+                    app:iconSize="18dp"
+                    app:iconPadding="6dp"
+                    tools:visibility="visible" />
+
+                <Space
+                    android:id="@+id/space_status_row1"
+                    android:layout_width="8dp"
+                    android:layout_height="1dp"
+                    android:visibility="gone"
+                    tools:visibility="visible" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_service_doctor"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="40dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingHorizontal="12dp"
+                    android:singleLine="true"
+                    android:ellipsize="end"
+                    android:text="@string/home_service_doctor_title"
+                    android:visibility="gone"
+                    app:cornerRadius="20dp"
+                    app:icon="@drawable/ic_settings_suggest_24"
+                    app:iconSize="18dp"
+                    app:iconPadding="6dp"
+                    tools:visibility="visible" />
+
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_activity_log"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:minHeight="40dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingHorizontal="12dp"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:text="@string/settings_activity_log"
+                android:visibility="gone"
+                app:cornerRadius="20dp"
+                app:icon="@drawable/ic_article_24"
+                app:iconSize="18dp"
+                app:iconPadding="6dp"
+                tools:visibility="visible" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</LinearLayout>
