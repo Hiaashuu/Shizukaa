@@ -7,7 +7,6 @@
         <item>@string/follow_system</item>
     </string-array>
 
-
     <string-array name="swipe_actions">
         <item>@string/settings_action_none</item>
         <item>@string/settings_action_open_app</item>
@@ -15,7 +14,6 @@
         <item>@string/settings_action_toggle_permission</item>
         <item>@string/settings_action_hide_from_list</item>
     </string-array>
-
 
     <string-array name="spoof_targets">
         <item>Avtomatik aşkarla (Sistem Standartı)</item>
@@ -36,10 +34,6 @@
         <item>TCL 50 Pro</item>
     </string-array>
 
-
-
-
-  
     <string-array name="corner_rounding_entries">
         <item>@string/corner_style_sharp</item>
         <item>Kompakt — 8dp</item>
@@ -55,12 +49,10 @@
         <item>Sistem Standartı</item>
     </string-array>
 
-
     <string-array name="update_channel_entries">
         <item>@string/update_channel_stable</item>
         <item>@string/update_channel_dev</item>
     </string-array>
-
 
     <string-array name="custom_accents">
         <item>Standart Mavi (Standart)</item>
@@ -75,27 +67,22 @@
         <item>Sintvave Neon</item>
     </string-array>
 
-
     <string-array name="floating_nav_label_modes">
         <item>Yalnız seçilmişlər</item>
         <item>Həmişə</item>
         <item>Yalnız ikonlar</item>
     </string-array>
 
-
-   
   <string-array name="changelog_styles">
         <item>@string/changelog_style_classic</item>
         <item>@string/changelog_style_timeline</item>
     </string-array>
-
 
     <string-array name="tcp_network_protection_entries">
         <item>@string/tcp_protection_off</item>
         <item>@string/tcp_protection_open</item>
         <item>@string/tcp_protection_trusted</item>
     </string-array>
-
 
     <string-array name="app_icon_alias_entries">
         <item>Shizukaa (Standart)</item>
@@ -105,7 +92,6 @@
         <item>Fayllar (Maskalanma)</item>
         <item>Qeydlər (Maskalanma)</item>
     </string-array>
-
 
     <string-array name="dark_styles">
         <item>@string/settings_dark_style_standard</item>
