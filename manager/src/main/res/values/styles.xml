@@ -29,16 +29,12 @@
         <item name="iconPadding">12dp</item>
     </style>
 
-    <!-- The card's main action (Start): M3 allows one filled button per surface; the others
-         stay tonal (CardButton). -->
     <style name="CardButton.Primary">
         <item name="android:backgroundTint">?colorPrimary</item>
         <item name="android:textColor">?colorOnPrimary</item>
         <item name="iconTint">?colorOnPrimary</item>
     </style>
 
-    <!-- TitleLarge + medium, matching the server status card: HeadlineSmall (24sp regular)
-         read as oversized and thin next to it, and wrapped longer card titles. -->
     <style name="CardTitle">
         <item name="android:textAppearance">?textAppearanceTitleLarge</item>
         <item name="android:fontFamily">sans-serif-medium</item>
@@ -82,8 +78,7 @@
         <item name="android:windowIsFloating">true</item>
         <item name="android:backgroundDimEnabled">true</item>
         <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
-        
-        <!-- M3E 2026: Dialog Shapes -->
+
         <item name="dialogCornerRadius">@dimen/m3e_spacing_extra_large</item>
     </style>
 
@@ -131,7 +126,7 @@
         <item name="android:textColor">?attr/colorOnPrimaryContainer</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:gravity">center</item>
-        <!-- M3E 2026: Rounded Buttons -->
+
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Material3.Corner.Full</item>
     </style>
 
@@ -156,12 +151,6 @@
         <item name="layout">@layout/preference_empty</item>
     </style>
 
-    <!--
-        One UI preference theme overlay — applied when oneui_theme_enabled is on.
-        The rikka library already defaults category titles to ?colorPrimary (which is Samsung
-        Blue in ThemeOverlay.OneUI) and item padding to 24dp/16dp via listPreferredItemPadding*.
-        This overlay layers bolder, slightly-spaced category text on top to complete the look.
-    -->
     <style name="AppTheme.PreferenceThemeOverlay.OneUI" parent="@style/AppTheme.PreferenceThemeOverlay">
         <item name="android:listPreferredItemPaddingStart">16dp</item>
         <item name="android:listPreferredItemPaddingEnd">16dp</item>
@@ -174,9 +163,6 @@
         <item name="android:letterSpacing">0.04</item>
     </style>
 
-    <!-- Every switch: check / X on the thumb (M3 "icon on both states"), tinted by MDC's state
-         colours. A ?colorOnPrimary tint used to paint the check the same colour as the thumb. -->
-    <!-- Apps dock hosts: the dock places itself (see AppsBottomDock.place), so MDC's own inset handling is off. -->
     <style name="Widget.App.FloatingToolbar" parent="Widget.Material3.FloatingToolbar">
         <item name="marginLeftSystemWindowInsets">false</item>
         <item name="marginRightSystemWindowInsets">false</item>
