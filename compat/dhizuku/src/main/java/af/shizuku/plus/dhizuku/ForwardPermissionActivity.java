@@ -4,11 +4,6 @@ import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
 
-/**
- * Turns Dhizuku-API 2.4's com.rosan.dhizuku.action.request.permission into the Shizuku+ manager's
- * REQUEST_DHIZUKU_PERMISSION, which shows the Allow/Deny prompt and replies to the client's
- * listener binder (carried in the extras, nested under "bundle" by 2.4).
- */
 public class ForwardPermissionActivity extends Activity {
 
     private static final String[] MANAGER_PACKAGES = {"com.hiaashuu.shizukaa", "moe.shizuku.privileged.api"};
@@ -26,10 +21,10 @@ public class ForwardPermissionActivity extends Activity {
                 startActivity(forward);
                 break;
             } catch (Exception ignored) {
-                // That manager isn't installed; try the next one.
+
             }
         }
-        // Theme.NoDisplay activities must finish before onResume.
+
         finish();
     }
 }
