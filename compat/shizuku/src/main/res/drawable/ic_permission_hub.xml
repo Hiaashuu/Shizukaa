@@ -4,11 +4,7 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- The Compat Hub's glyph in Android's permission screens: the stock cat-and-hexagon silhouette
-         (manager's ic_permission_shizuku) with a chain link: this app links stock-Shizuku apps to Shizuku+, in the spot
-         where Shizuku+ shows its "+". White fill: Settings tints it. Literal colours, because
-         below API 24 the build turns this into PNGs and that step can't resolve colour references. Generated with the
-         launcher badge from the same geometry; keep the two in step. -->
+
     <path
         android:fillColor="#FFFFFFFF"
         android:fillType="evenOdd"
