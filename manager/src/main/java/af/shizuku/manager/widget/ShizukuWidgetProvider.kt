@@ -31,9 +31,9 @@ class ShizukuWidgetProvider : AppWidgetProvider() {
         try {
             super.onReceive(context, intent)
         } catch (_: Exception) {
-            // Ignore NPEs from OEM AppWidgetManager implementations (e.g., restricted profiles)
+
         }
-        // Refresh all widgets on server state changes or other events
+
         try {
             val manager: AppWidgetManager? = context.getSystemService(Context.APPWIDGET_SERVICE) as? AppWidgetManager
             if (manager != null) {
@@ -43,7 +43,7 @@ class ShizukuWidgetProvider : AppWidgetProvider() {
                 }
             }
         } catch (_: Exception) {
-            // Ignore potential NPEs or RemoteExceptions from OEM AppWidgetManager implementations
+
         }
     }
 
@@ -58,7 +58,6 @@ class ShizukuWidgetProvider : AppWidgetProvider() {
 
             val views = RemoteViews(context.packageName, R.layout.widget_shizuku)
 
-            // Set Text
             views.setTextViewText(
                 R.id.widget_status,
                 if (isRunning) {
@@ -68,7 +67,6 @@ class ShizukuWidgetProvider : AppWidgetProvider() {
                 },
             )
 
-            // Set Colors and Icons based on state
             if (isRunning) {
                 views.setInt(R.id.widget_icon, "setBackgroundResource", R.drawable.shape_droplet_background)
                 views.setImageViewResource(R.id.widget_icon, R.drawable.ic_check_24)
@@ -79,12 +77,10 @@ class ShizukuWidgetProvider : AppWidgetProvider() {
                 views.setViewVisibility(R.id.widget_button, View.VISIBLE)
             }
 
-            // Main Click: Open App
             val mainIntent = Intent(context, MainActivity::class.java)
             val mainPendingIntent = PendingIntent.getActivity(context, 0, mainIntent, PendingIntent.FLAG_IMMUTABLE)
             views.setOnClickPendingIntent(R.id.widget_root, mainPendingIntent)
 
-            // Button Click: Start Service
             val startIntent = Intent(context, StarterActivity::class.java)
             val startPendingIntent = PendingIntent.getActivity(context, 1, startIntent, PendingIntent.FLAG_IMMUTABLE)
             views.setOnClickPendingIntent(R.id.widget_button, startPendingIntent)
