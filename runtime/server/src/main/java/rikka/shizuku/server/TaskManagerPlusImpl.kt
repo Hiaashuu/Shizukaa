@@ -12,14 +12,6 @@ import android.util.Log
 import af.shizuku.common.util.UserHandleCompat
 import af.shizuku.server.ITaskManagerPlus
 
-/**
- * Recent-tasks access (list, thumbnail, start from recents, remove) through hidden framework
- * APIs by reflection, because their signatures change between Android versions. Behaviour
- * matches AutoCat's former app-side UserService on Android 14-17.
- *
- * The Bundle keys mirror rikka.shizuku.ShizukuPlusAPI.Tasks (the server does not depend on
- * the client API module, so the literals are duplicated here; keep them in sync).
- */
 class TaskManagerPlusImpl(private val allowed: java.util.function.BooleanSupplier) : ITaskManagerPlus.Stub() {
 
     override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
@@ -106,10 +98,6 @@ class TaskManagerPlusImpl(private val allowed: java.util.function.BooleanSupplie
         }
     }
 
-    /**
-     * Android 17 moved snapshots to ITaskSnapshotManager; older versions have them on
-     * IActivityTaskManager.
-     */
     private fun getTaskSnapshot(taskId: Int): Any? {
         val atm = activityTaskManager ?: return null
         val snapshotManager = atm.javaClass.methods
@@ -124,7 +112,7 @@ class TaskManagerPlusImpl(private val allowed: java.util.function.BooleanSupplie
         val args: List<Any?> = method.parameterTypes.mapIndexed { index, type ->
             when {
                 index == 0 -> taskId
-                // isLowResolution: a phone-sized thumbnail is plenty
+
                 type == Boolean::class.java -> index == 1
                 else -> null
             }
