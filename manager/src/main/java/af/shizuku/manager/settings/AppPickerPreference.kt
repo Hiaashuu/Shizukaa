@@ -286,7 +286,6 @@ class AppPickerPreference(
                 emptyView.visibility = if (adapter.isEmpty()) View.VISIBLE else View.GONE
             }
 
-            // Static sort chip
             val arrow = ContextCompat.getDrawable(context, R.drawable.ic_outline_arrow_downward_24)?.mutate()
             val rotateDrawable =
                 if (arrow != null) {
@@ -383,7 +382,7 @@ class AppPickerPreference(
             if (packages.isEmpty()) {
                 context.getString(R.string.settings_shadow_binder_hidden_packages_summary)
             } else {
-                // The preference's own scope, cancelled when it's detached.
+
                 scope.launch {
                     val apps = getApps(context)
                     val selectedNames =
@@ -403,7 +402,7 @@ class AppPickerPreference(
                         },
                     )
                 }
-                // Temporary summary while loading names
+
                 context.resources.getQuantityString(R.plurals.settings_shadow_binder_hidden_packages_count, packages.size, packages.size)
             },
         )
