@@ -23,13 +23,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 
-/**
- * Applies the saved layout overlay ([SettingsLayoutStore]) to an inflated settings screen, and
- * drives the in-place editing mode: long-press to drag a row, tap a row to rename it, change its
- * icon or move it to another category on the same page.
- */
 object SettingsLayoutEditor {
-    /** Stable id for a group: its key, or its position when the XML category has no key. */
+
     private fun groupId(group: PreferenceGroup): String {
         group.key?.let { return it }
         val parent = group.parent ?: return "__root__"
@@ -40,17 +35,14 @@ object SettingsLayoutEditor {
     private fun editable(pref: Preference?): Boolean =
         pref != null && pref !is PreferenceGroup && !SettingsLayoutStore.isLocked(pref.key)
 
-    /** setSummary() throws on rows with a summary provider, and switches/lists drive their own text. */
     private fun summaryEditable(pref: Preference): Boolean =
         pref.summaryProvider == null &&
             pref !is androidx.preference.TwoStatePreference &&
             pref !is androidx.preference.ListPreference &&
             pref !is androidx.preference.MultiSelectListPreference
 
-    /** Marks our delegate so it isn't wrapped twice; the row's own delegate (RecyclerView's) is kept underneath. */
     private open class MoveDelegate : AccessibilityDelegateCompat()
 
-    /** Section headers can be renamed (not moved or re-iconed). */
     private fun renamable(pref: Preference?): Boolean = pref is PreferenceCategory && !SettingsLayoutStore.isLocked(pref.key)
 
     private fun walk(
@@ -64,10 +56,6 @@ object SettingsLayoutEditor {
         }
     }
 
-    /**
-     * Applies saved edits to a page. [showAll] keeps rows that were moved to another page, so a
-     * shortcut can still reach the original. Returns each row's original title, for the editor.
-     */
     fun apply(
         context: Context,
         fragmentClass: String,
@@ -114,13 +102,13 @@ object SettingsLayoutEditor {
             val pref = rows[k]?.takeIf { editable(it) } ?: return@forEach
             val destPage = if ('#' in dest) dest.substringBefore('#') else pageId
             if (destPage != pageId) {
-                // Lives on another page now; it shows here only as a shortcut over there.
+
                 if (!showAll) removeAndPruneParent(pref)
                 return@forEach
             }
             val target = groups[dest.substringAfter('#')] as? PreferenceCategory ?: return@forEach
             if (pref.parent !== target) {
-                // Rows the page hid because they don't apply here must stay hidden after the move.
+
                 val oldParent = pref.parent
                 val unavailable =
                     if (oldParent is CollapsiblePreferenceCategory) {
@@ -133,7 +121,7 @@ object SettingsLayoutEditor {
                 if (unavailable) {
                     pref.setAvailable(false)
                 } else if (target !is CollapsiblePreferenceCategory) {
-                    // A collapsed section hides its rows; a plain one never un-hides them.
+
                     pref.isVisible = true
                 }
             }
@@ -187,14 +175,12 @@ object SettingsLayoutEditor {
         }
     }
 
-    /** Takes a row out of its section, and hides the section too if that left it empty. */
     private fun removeAndPruneParent(pref: Preference) {
         val parent = pref.parent ?: return
         parent.removePreference(pref)
         if (parent is PreferenceCategory && parent.preferenceCount == 0) parent.isVisible = false
     }
 
-    /** Listed rows first, in the saved order; rows the user never placed keep their relative order after. */
     private fun reorder(
         group: PreferenceGroup,
         keys: List<String>,
@@ -209,15 +195,12 @@ object SettingsLayoutEditor {
         sorted.forEachIndexed { i, p -> p.order = i }
     }
 
-    /** Expands every collapsible category so all rows can be reached while editing. */
     fun expandAll(screen: PreferenceGroup) =
         walk(screen) { if (it is CollapsiblePreferenceCategory) it.expandForEditing() }
 
-    /** Children in display order; getPreference(i) can lag a just-changed order until the adapter resyncs. */
     private fun children(group: PreferenceGroup): List<Preference> =
         (0 until group.preferenceCount).map { group.getPreference(it) }.sortedBy { it.order }
 
-    /** Puts [pref] at [index] among its siblings. */
     private fun moveTo(
         group: PreferenceGroup,
         pref: Preference,
@@ -231,7 +214,6 @@ object SettingsLayoutEditor {
         return true
     }
 
-    /** Moves a row one place for TalkBack and switch access, where dragging isn't possible. */
     private fun moveBy(
         pref: Preference,
         delta: Int,
@@ -251,10 +233,6 @@ object SettingsLayoutEditor {
         SettingsLayoutStore.update { it.copy(order = it.order + (id to keys)) }
     }
 
-    /**
-     * Long-press drag within a category, and tap-to-edit. Taps are swallowed while editing so rows
-     * can't toggle by accident; scrolling and dragging still work.
-     */
     fun attach(
         rv: RecyclerView,
         isEditing: () -> Boolean,
@@ -377,8 +355,7 @@ object SettingsLayoutEditor {
                     }
                 },
             )
-        // Added after the drag helper so a long-press drag keeps receiving its events; this only
-        // takes the finger-up of a tap, which cancels the row's own click.
+
         rv.addOnItemTouchListener(
             object : RecyclerView.SimpleOnItemTouchListener() {
                 override fun onInterceptTouchEvent(
@@ -393,7 +370,6 @@ object SettingsLayoutEditor {
         )
     }
 
-    /** Categories on this page a row can be moved into. */
     private fun categories(screen: PreferenceGroup): List<PreferenceCategory> {
         val out = mutableListOf<PreferenceCategory>()
         walk(screen) { if (it is PreferenceCategory) out += it }
@@ -461,7 +437,7 @@ object SettingsLayoutEditor {
         val pad = (20 * dp).toInt()
         val layout = SettingsLayoutStore.load()
         val dialog = BottomSheetDialog(context)
-        // One UI rounds sheets and buttons more than stock M3, so match it when that theme is on.
+
         val oneUi =
             af.shizuku.manager.ShizukuSettings
                 .isOneUiThemeEnabled()
@@ -519,7 +495,7 @@ object SettingsLayoutEditor {
                 filters = arrayOf(android.text.InputFilter.LengthFilter(SettingsLayoutRules.MAX_SUMMARY))
             }
         if (canDescribe) root.addView(summaryField)
-        // A rotation dismisses the sheet; keep what was typed so reopening the row picks it up.
+
         val draftKey = "$pageId/$key"
         drafts.remove(draftKey)?.let { (n, d) ->
             nameField.setText(n)
@@ -567,8 +543,6 @@ object SettingsLayoutEditor {
         mark()
         root.addView(grid)
 
-        // Every section a row can go to: this page's (including unkeyed ones), other pages' keyed
-        // sections and the user's own, plus "new section".
         val targets = mutableListOf<Target>()
         categories(screen).forEach { c -> targets += Target(pageId, groupId(c), c.title?.toString() ?: c.key ?: "?") }
         val here = targets.map { it.groupId }.toSet()
@@ -675,10 +649,10 @@ object SettingsLayoutEditor {
                             newTarget = Target(pageId, SettingsLayoutStore.SECTION_PREFIX + id, name)
                         }
                         newTarget?.let { t ->
-                            // Same-page moves keep the plain group id; other pages (and shortcut rows, whose home page differs) use "<pageId>#<group>".
+
                             val isShortcut = pref.key?.startsWith(SettingsLayoutStore.SHORTCUT_PREFIX) == true
                             l = l.copy(moves = l.moves + (key to if (t.pageId == pageId && !isShortcut) t.groupId else "${t.pageId}#${t.groupId}"))
-                            // Placed last in its new section until the user drags it.
+
                             if (t.pageId == pageId && t.groupId in here) {
                                 walk(screen) { g ->
                                     if (g is PreferenceGroup && groupId(g) == t.groupId) {
