@@ -1,196 +1,96 @@
-/*
- * This file is auto-generated.  DO NOT MODIFY.
- * Using: aidl -p/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/framework.aidl -o/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/out_aidl -I/storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl /storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl/af/shizuku/server/IDeviceControlPlus.aidl
- *
- * DO NOT CHECK THIS FILE INTO A CODE TREE (e.g. git, etc..).
- * ALWAYS GENERATE THIS FILE FROM UPDATED AIDL COMPILER
- * AS A BUILD INTERMEDIATE ONLY. THIS IS NOT SOURCE CODE.
- */
 package af.shizuku.server;
-/**
- * Device-level control operations accessible from uid 2000 (ADB/shell).
- * 
- * Covers everything that `adb shell svc / settings / media` commands expose but that
- * previously had no clean IPC interface in ShizukuPlus:
- * 
- *   - Connectivity toggles  (airplane, WiFi, BT, mobile data, NFC)
- *   - USB function switching (MTP, ADB, charging, RNDIS)
- *   - Power lifecycle       (reboot with optional reason, shutdown)
- *   - Display comfort       (brightness level, auto-brightness, screen timeout, auto-rotate)
- *   - Audio                 (per-stream volume get/set)
- *   - System appearance     (font scale, animation scales)
- *   - Settings convenience  (put/get any system|secure|global key)
- * 
- * Shell (uid 2000) can perform all of these without root because:
- *   - WRITE_SETTINGS / WRITE_SECURE_SETTINGS are shell install-time grants
- *   - `svc` commands delegate to system services the shell is already authorised to call
- *   - `reboot` and `svc power shutdown` require no special permission for uid 2000
- */
+
 public interface IDeviceControlPlus extends android.os.IInterface
 {
-  /** Default implementation for IDeviceControlPlus. */
+
   public static class Default implements af.shizuku.server.IDeviceControlPlus
   {
-    // ── Connectivity ──────────────────────────────────────────────────────────
-    /**
-     * Enable or disable airplane mode.
-     * Uses 'settings put global airplane_mode_on' + broadcasts AIRPLANE_MODE intent.
-     */
+
     @Override public boolean setAirplaneModeEnabled(boolean enabled) throws android.os.RemoteException
     {
       return false;
     }
-    /**
-     * Enable or disable WiFi radio.
-     * Uses 'svc wifi enable|disable'.
-     */
+
     @Override public boolean setWifiEnabled(boolean enabled) throws android.os.RemoteException
     {
       return false;
     }
-    /**
-     * Enable or disable Bluetooth adapter.
-     * Uses 'svc bluetooth enable|disable'.
-     */
+
     @Override public boolean setBluetoothEnabled(boolean enabled) throws android.os.RemoteException
     {
       return false;
     }
-    /**
-     * Enable or disable mobile data.
-     * Uses 'svc data enable|disable'.
-     */
+
     @Override public boolean setMobileDataEnabled(boolean enabled) throws android.os.RemoteException
     {
       return false;
     }
-    /**
-     * Enable or disable NFC adapter.
-     * Uses 'svc nfc enable|disable'.
-     */
+
     @Override public boolean setNfcEnabled(boolean enabled) throws android.os.RemoteException
     {
       return false;
     }
-    // ── USB ───────────────────────────────────────────────────────────────────
-    /**
-     * Switch the USB function.
-     * Valid values: "mtp", "adb", "charging", "none", "rndis", "midi".
-     * Uses 'svc usb setFunctions <function>'.
-     */
+
     @Override public boolean setUsbFunction(java.lang.String function) throws android.os.RemoteException
     {
       return false;
     }
-    // ── Power ─────────────────────────────────────────────────────────────────
-    /**
-     * Reboot the device.
-     * reason: null = normal reboot; "recovery", "bootloader", "fastboot", "edl" for modes.
-     * Uses the 'reboot' binary or PowerManager binder.
-     */
+
     @Override public boolean reboot(java.lang.String reason) throws android.os.RemoteException
     {
       return false;
     }
-    /**
-     * Shut down the device.
-     * Uses 'svc power shutdown'.
-     */
+
     @Override public boolean shutdown() throws android.os.RemoteException
     {
       return false;
     }
-    // ── Display ───────────────────────────────────────────────────────────────
-    /**
-     * Set screen brightness level (0-255).
-     * Also disables auto-brightness to make the setting take immediate effect.
-     * Uses 'settings put system screen_brightness'.
-     */
+
     @Override public boolean setScreenBrightness(int level) throws android.os.RemoteException
     {
       return false;
     }
-    /**
-     * Enable or disable adaptive (auto) brightness.
-     * Uses 'settings put system screen_brightness_mode 1|0'.
-     */
+
     @Override public boolean setAutoBrightnessEnabled(boolean enabled) throws android.os.RemoteException
     {
       return false;
     }
-    /**
-     * Set screen-off timeout in milliseconds (e.g. 30000 = 30 s, -1 = never).
-     * Uses 'settings put system screen_off_timeout'.
-     */
+
     @Override public boolean setScreenTimeout(int ms) throws android.os.RemoteException
     {
       return false;
     }
-    /**
-     * Enable or disable auto-rotate (accelerometer-based rotation).
-     * Uses 'settings put system accelerometer_rotation 1|0'.
-     */
+
     @Override public boolean setAutoRotateEnabled(boolean enabled) throws android.os.RemoteException
     {
       return false;
     }
-    // ── Audio ─────────────────────────────────────────────────────────────────
-    /**
-     * Set the volume level for an audio stream.
-     * stream: AudioManager.STREAM_* (0=VOICE_CALL, 1=SYSTEM, 2=RING, 3=MUSIC,
-     *         4=ALARM, 5=NOTIFICATION).
-     * Uses 'media volume --stream <s> --set <level>'.
-     */
+
     @Override public boolean setStreamVolume(int stream, int level) throws android.os.RemoteException
     {
       return false;
     }
-    /**
-     * Get the current volume level for an audio stream.
-     * Returns -1 on failure.
-     * Uses 'media volume --stream <s> --get'.
-     */
+
     @Override public int getStreamVolume(int stream) throws android.os.RemoteException
     {
       return 0;
     }
-    // ── System Appearance ─────────────────────────────────────────────────────
-    /**
-     * Override the system font scale (e.g. 0.85, 1.0, 1.15, 1.3).
-     * Uses 'settings put system font_scale'.
-     */
+
     @Override public boolean setFontScale(float scale) throws android.os.RemoteException
     {
       return false;
     }
-    /**
-     * Enable or disable all animation scales (window, transition, animator).
-     * Disabling (false) sets all three global scales to 0 — matches what Developer
-     * Options "Disable animations" does. Enabling (true) restores them to 1.0.
-     * Uses 'settings put global window_animation_scale / transition_animation_scale /
-     * animator_duration_scale'.
-     */
+
     @Override public boolean setAnimationsEnabled(boolean enabled) throws android.os.RemoteException
     {
       return false;
     }
-    // ── Settings convenience ──────────────────────────────────────────────────
-    /**
-     * Write a single settings key.
-     * namespace: "system", "secure", or "global".
-     * Uses 'settings put <namespace> <key> <value>'.
-     * Shell has WRITE_SETTINGS + WRITE_SECURE_SETTINGS.
-     */
+
     @Override public boolean putSetting(java.lang.String namespace, java.lang.String key, java.lang.String value) throws android.os.RemoteException
     {
       return false;
     }
-    /**
-     * Read a single settings key.
-     * namespace: "system", "secure", or "global".
-     * Uses 'settings get <namespace> <key>'.
-     * Returns null if the key does not exist or the call fails.
-     */
+
     @Override public java.lang.String getSetting(java.lang.String namespace, java.lang.String key) throws android.os.RemoteException
     {
       return null;
@@ -200,19 +100,16 @@ public interface IDeviceControlPlus extends android.os.IInterface
       return null;
     }
   }
-  /** Local-side IPC implementation stub class. */
+
   public static abstract class Stub extends android.os.Binder implements af.shizuku.server.IDeviceControlPlus
   {
-    /** Construct the stub and attach it to the interface. */
+
     @SuppressWarnings("this-escape")
     public Stub()
     {
       this.attachInterface(this, DESCRIPTOR);
     }
-    /**
-     * Cast an IBinder object into an af.shizuku.server.IDeviceControlPlus interface,
-     * generating a proxy if needed.
-     */
+
     public static af.shizuku.server.IDeviceControlPlus asInterface(android.os.IBinder obj)
     {
       if ((obj==null)) {
@@ -430,11 +327,7 @@ public interface IDeviceControlPlus extends android.os.IInterface
       {
         return DESCRIPTOR;
       }
-      // ── Connectivity ──────────────────────────────────────────────────────────
-      /**
-       * Enable or disable airplane mode.
-       * Uses 'settings put global airplane_mode_on' + broadcasts AIRPLANE_MODE intent.
-       */
+
       @Override public boolean setAirplaneModeEnabled(boolean enabled) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -453,10 +346,7 @@ public interface IDeviceControlPlus extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Enable or disable WiFi radio.
-       * Uses 'svc wifi enable|disable'.
-       */
+
       @Override public boolean setWifiEnabled(boolean enabled) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -475,10 +365,7 @@ public interface IDeviceControlPlus extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Enable or disable Bluetooth adapter.
-       * Uses 'svc bluetooth enable|disable'.
-       */
+
       @Override public boolean setBluetoothEnabled(boolean enabled) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -497,10 +384,7 @@ public interface IDeviceControlPlus extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Enable or disable mobile data.
-       * Uses 'svc data enable|disable'.
-       */
+
       @Override public boolean setMobileDataEnabled(boolean enabled) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -519,10 +403,7 @@ public interface IDeviceControlPlus extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Enable or disable NFC adapter.
-       * Uses 'svc nfc enable|disable'.
-       */
+
       @Override public boolean setNfcEnabled(boolean enabled) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -541,12 +422,7 @@ public interface IDeviceControlPlus extends android.os.IInterface
         }
         return _result;
       }
-      // ── USB ───────────────────────────────────────────────────────────────────
-      /**
-       * Switch the USB function.
-       * Valid values: "mtp", "adb", "charging", "none", "rndis", "midi".
-       * Uses 'svc usb setFunctions <function>'.
-       */
+
       @Override public boolean setUsbFunction(java.lang.String function) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -565,12 +441,7 @@ public interface IDeviceControlPlus extends android.os.IInterface
         }
         return _result;
       }
-      // ── Power ─────────────────────────────────────────────────────────────────
-      /**
-       * Reboot the device.
-       * reason: null = normal reboot; "recovery", "bootloader", "fastboot", "edl" for modes.
-       * Uses the 'reboot' binary or PowerManager binder.
-       */
+
       @Override public boolean reboot(java.lang.String reason) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -589,10 +460,7 @@ public interface IDeviceControlPlus extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Shut down the device.
-       * Uses 'svc power shutdown'.
-       */
+
       @Override public boolean shutdown() throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -610,12 +478,7 @@ public interface IDeviceControlPlus extends android.os.IInterface
         }
         return _result;
       }
-      // ── Display ───────────────────────────────────────────────────────────────
-      /**
-       * Set screen brightness level (0-255).
-       * Also disables auto-brightness to make the setting take immediate effect.
-       * Uses 'settings put system screen_brightness'.
-       */
+
       @Override public boolean setScreenBrightness(int level) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -634,10 +497,7 @@ public interface IDeviceControlPlus extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Enable or disable adaptive (auto) brightness.
-       * Uses 'settings put system screen_brightness_mode 1|0'.
-       */
+
       @Override public boolean setAutoBrightnessEnabled(boolean enabled) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -656,10 +516,7 @@ public interface IDeviceControlPlus extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Set screen-off timeout in milliseconds (e.g. 30000 = 30 s, -1 = never).
-       * Uses 'settings put system screen_off_timeout'.
-       */
+
       @Override public boolean setScreenTimeout(int ms) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -678,10 +535,7 @@ public interface IDeviceControlPlus extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Enable or disable auto-rotate (accelerometer-based rotation).
-       * Uses 'settings put system accelerometer_rotation 1|0'.
-       */
+
       @Override public boolean setAutoRotateEnabled(boolean enabled) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -700,13 +554,7 @@ public interface IDeviceControlPlus extends android.os.IInterface
         }
         return _result;
       }
-      // ── Audio ─────────────────────────────────────────────────────────────────
-      /**
-       * Set the volume level for an audio stream.
-       * stream: AudioManager.STREAM_* (0=VOICE_CALL, 1=SYSTEM, 2=RING, 3=MUSIC,
-       *         4=ALARM, 5=NOTIFICATION).
-       * Uses 'media volume --stream <s> --set <level>'.
-       */
+
       @Override public boolean setStreamVolume(int stream, int level) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -726,11 +574,7 @@ public interface IDeviceControlPlus extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Get the current volume level for an audio stream.
-       * Returns -1 on failure.
-       * Uses 'media volume --stream <s> --get'.
-       */
+
       @Override public int getStreamVolume(int stream) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -749,11 +593,7 @@ public interface IDeviceControlPlus extends android.os.IInterface
         }
         return _result;
       }
-      // ── System Appearance ─────────────────────────────────────────────────────
-      /**
-       * Override the system font scale (e.g. 0.85, 1.0, 1.15, 1.3).
-       * Uses 'settings put system font_scale'.
-       */
+
       @Override public boolean setFontScale(float scale) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -772,13 +612,7 @@ public interface IDeviceControlPlus extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Enable or disable all animation scales (window, transition, animator).
-       * Disabling (false) sets all three global scales to 0 — matches what Developer
-       * Options "Disable animations" does. Enabling (true) restores them to 1.0.
-       * Uses 'settings put global window_animation_scale / transition_animation_scale /
-       * animator_duration_scale'.
-       */
+
       @Override public boolean setAnimationsEnabled(boolean enabled) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -797,13 +631,7 @@ public interface IDeviceControlPlus extends android.os.IInterface
         }
         return _result;
       }
-      // ── Settings convenience ──────────────────────────────────────────────────
-      /**
-       * Write a single settings key.
-       * namespace: "system", "secure", or "global".
-       * Uses 'settings put <namespace> <key> <value>'.
-       * Shell has WRITE_SETTINGS + WRITE_SECURE_SETTINGS.
-       */
+
       @Override public boolean putSetting(java.lang.String namespace, java.lang.String key, java.lang.String value) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -824,12 +652,7 @@ public interface IDeviceControlPlus extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Read a single settings key.
-       * namespace: "system", "secure", or "global".
-       * Uses 'settings get <namespace> <key>'.
-       * Returns null if the key does not exist or the call fails.
-       */
+
       @Override public java.lang.String getSetting(java.lang.String namespace, java.lang.String key) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -869,116 +692,42 @@ public interface IDeviceControlPlus extends android.os.IInterface
     static final int TRANSACTION_putSetting = (android.os.IBinder.FIRST_CALL_TRANSACTION + 16);
     static final int TRANSACTION_getSetting = (android.os.IBinder.FIRST_CALL_TRANSACTION + 17);
   }
-  /** @hide */
+
   public static final java.lang.String DESCRIPTOR = "af.shizuku.server.IDeviceControlPlus";
-  // ── Connectivity ──────────────────────────────────────────────────────────
-  /**
-   * Enable or disable airplane mode.
-   * Uses 'settings put global airplane_mode_on' + broadcasts AIRPLANE_MODE intent.
-   */
+
   public boolean setAirplaneModeEnabled(boolean enabled) throws android.os.RemoteException;
-  /**
-   * Enable or disable WiFi radio.
-   * Uses 'svc wifi enable|disable'.
-   */
+
   public boolean setWifiEnabled(boolean enabled) throws android.os.RemoteException;
-  /**
-   * Enable or disable Bluetooth adapter.
-   * Uses 'svc bluetooth enable|disable'.
-   */
+
   public boolean setBluetoothEnabled(boolean enabled) throws android.os.RemoteException;
-  /**
-   * Enable or disable mobile data.
-   * Uses 'svc data enable|disable'.
-   */
+
   public boolean setMobileDataEnabled(boolean enabled) throws android.os.RemoteException;
-  /**
-   * Enable or disable NFC adapter.
-   * Uses 'svc nfc enable|disable'.
-   */
+
   public boolean setNfcEnabled(boolean enabled) throws android.os.RemoteException;
-  // ── USB ───────────────────────────────────────────────────────────────────
-  /**
-   * Switch the USB function.
-   * Valid values: "mtp", "adb", "charging", "none", "rndis", "midi".
-   * Uses 'svc usb setFunctions <function>'.
-   */
+
   public boolean setUsbFunction(java.lang.String function) throws android.os.RemoteException;
-  // ── Power ─────────────────────────────────────────────────────────────────
-  /**
-   * Reboot the device.
-   * reason: null = normal reboot; "recovery", "bootloader", "fastboot", "edl" for modes.
-   * Uses the 'reboot' binary or PowerManager binder.
-   */
+
   public boolean reboot(java.lang.String reason) throws android.os.RemoteException;
-  /**
-   * Shut down the device.
-   * Uses 'svc power shutdown'.
-   */
+
   public boolean shutdown() throws android.os.RemoteException;
-  // ── Display ───────────────────────────────────────────────────────────────
-  /**
-   * Set screen brightness level (0-255).
-   * Also disables auto-brightness to make the setting take immediate effect.
-   * Uses 'settings put system screen_brightness'.
-   */
+
   public boolean setScreenBrightness(int level) throws android.os.RemoteException;
-  /**
-   * Enable or disable adaptive (auto) brightness.
-   * Uses 'settings put system screen_brightness_mode 1|0'.
-   */
+
   public boolean setAutoBrightnessEnabled(boolean enabled) throws android.os.RemoteException;
-  /**
-   * Set screen-off timeout in milliseconds (e.g. 30000 = 30 s, -1 = never).
-   * Uses 'settings put system screen_off_timeout'.
-   */
+
   public boolean setScreenTimeout(int ms) throws android.os.RemoteException;
-  /**
-   * Enable or disable auto-rotate (accelerometer-based rotation).
-   * Uses 'settings put system accelerometer_rotation 1|0'.
-   */
+
   public boolean setAutoRotateEnabled(boolean enabled) throws android.os.RemoteException;
-  // ── Audio ─────────────────────────────────────────────────────────────────
-  /**
-   * Set the volume level for an audio stream.
-   * stream: AudioManager.STREAM_* (0=VOICE_CALL, 1=SYSTEM, 2=RING, 3=MUSIC,
-   *         4=ALARM, 5=NOTIFICATION).
-   * Uses 'media volume --stream <s> --set <level>'.
-   */
+
   public boolean setStreamVolume(int stream, int level) throws android.os.RemoteException;
-  /**
-   * Get the current volume level for an audio stream.
-   * Returns -1 on failure.
-   * Uses 'media volume --stream <s> --get'.
-   */
+
   public int getStreamVolume(int stream) throws android.os.RemoteException;
-  // ── System Appearance ─────────────────────────────────────────────────────
-  /**
-   * Override the system font scale (e.g. 0.85, 1.0, 1.15, 1.3).
-   * Uses 'settings put system font_scale'.
-   */
+
   public boolean setFontScale(float scale) throws android.os.RemoteException;
-  /**
-   * Enable or disable all animation scales (window, transition, animator).
-   * Disabling (false) sets all three global scales to 0 — matches what Developer
-   * Options "Disable animations" does. Enabling (true) restores them to 1.0.
-   * Uses 'settings put global window_animation_scale / transition_animation_scale /
-   * animator_duration_scale'.
-   */
+
   public boolean setAnimationsEnabled(boolean enabled) throws android.os.RemoteException;
-  // ── Settings convenience ──────────────────────────────────────────────────
-  /**
-   * Write a single settings key.
-   * namespace: "system", "secure", or "global".
-   * Uses 'settings put <namespace> <key> <value>'.
-   * Shell has WRITE_SETTINGS + WRITE_SECURE_SETTINGS.
-   */
+
   public boolean putSetting(java.lang.String namespace, java.lang.String key, java.lang.String value) throws android.os.RemoteException;
-  /**
-   * Read a single settings key.
-   * namespace: "system", "secure", or "global".
-   * Uses 'settings get <namespace> <key>'.
-   * Returns null if the key does not exist or the call fails.
-   */
+
   public java.lang.String getSetting(java.lang.String namespace, java.lang.String key) throws android.os.RemoteException;
 }
