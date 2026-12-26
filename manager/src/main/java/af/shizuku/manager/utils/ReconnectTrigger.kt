@@ -13,20 +13,10 @@ import android.os.UserManager
 import android.provider.Settings
 import timber.log.Timber
 
-/**
- * Re-attempts the startup connection when Wi-Fi comes back and Shizuku isn't running.
- *
- * Covers the common "phone booted without Wi-Fi, joined it a minute later" case, where the
- * boot-time attempt ran too early for Wireless Debugging. Strictly opt-in via the user's existing
- * "start on boot" choice, never after a deliberate stop ([UserStopFlag]), and it never replaces
- * work already in flight (the start is enqueued with KEEP, see [ShizukuReceiverStarter.start]).
- */
 object ReconnectTrigger {
     private const val TAG = "ReconnectTrigger"
     private const val DEBOUNCE_MS = 15_000L
 
-    // The callback reports the current network as soon as it is registered, during cold start,
-    // before a server that is already running has delivered its binder. Re-check once after this.
     private const val COLD_START_GRACE_MS = 5_000L
 
     @Volatile private var installedAt = 0L
@@ -39,7 +29,6 @@ object ReconnectTrigger {
 
     @Volatile private var registered = false
 
-    /** The Wi-Fi/Ethernet network last seen, so onLost can tell whether it was the LAN that dropped. */
     @Volatile private var lanNetwork: Network? = null
 
     @Volatile private var lastObservedWifiAdbEnabled: Boolean? = null
@@ -136,12 +125,6 @@ object ReconnectTrigger {
             .onFailure { Timber.tag(TAG).w(it, "Reconnect start failed") }
     }
 
-    /**
-     * Android resets adb_wifi_enabled to 0 when Wi-Fi drops. With a live server that is wanted over
-     * wireless debugging, put it back so the next start does not need the user to re-enable it.
-     * Skips every case where a 0 is deliberate: user stop, auto-disable, TCP mode, untrusted network.
-     * Writes only when the value is not already 1, and the caller's debounce bounds the rate.
-     */
     private fun restoreWirelessDebuggingIfDropped(context: Context) {
         if (context.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) !=
             android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -163,11 +146,11 @@ object ReconnectTrigger {
                     .getInt(context.contentResolver, WIFI_KEY, 0)
             }.getOrDefault(0)
         if (current == 1) return
-        // A refused write (Android 17 without Shizuku) must not be retried on every callback.
+
         val now = System.currentTimeMillis()
         if (now - lastRepairAt < DEBOUNCE_MS) return
         lastRepairAt = now
-        // Off the callback thread: the Android 17 fallback runs `settings put` through the shell.
+
         Thread {
             runCatching {
                 if (NetworkTrust.shouldBlockTcp(context)) return@runCatching
@@ -189,11 +172,6 @@ object ReconnectTrigger {
         stateProviderForTesting = null
     }
 
-    /**
-     * When the user switches Wireless debugging off on Wi-Fi (1 -> 0), count it as a user stop so
-     * Watchdog and AdbStartWorker don't turn it right back on (#353 in Shizuku-Next).
-     * Wi-Fi disconnects and Shizuku+'s own writes are ignored.
-     */
     internal fun onWifiAdbSettingChanged(
         context: Context,
         enabled: Boolean,
