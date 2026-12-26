@@ -15,10 +15,7 @@ public class ClientManager<ConfigMgr extends ConfigManager> {
     protected static final Logger LOGGER = new Logger("UserServiceRecord");
 
     private final ConfigMgr configManager;
-    // Read on every binder call (findClient), written only on attach / binder death. A
-    // synchronizedList was iterated without its lock, so a client attaching or dying on another
-    // binder thread could throw ConcurrentModificationException mid-lookup; copy-on-write gives
-    // lock-free, always-consistent reads for this read-heavy pattern.
+
     private final List<ClientRecord> clientRecords = new CopyOnWriteArrayList<>();
 
     public ClientManager(ConfigMgr configManager) {
@@ -80,13 +77,7 @@ public class ClientManager<ConfigMgr extends ConfigManager> {
     public ClientRecord requireClient(int callingUid, int callingPid, boolean requiresPermission) {
         ClientRecord clientRecord = findClient(callingUid, callingPid);
         if (clientRecord == null) {
-            // Delivery-order guard for Android 14 consent race (#387):
-            // ShellConsentActivity can call deliverBinder() and hand the Shizuku binder to rish
-            // before the server finishes processing rish's attachApplication() call on its own
-            // Binder thread.  rish then immediately makes API calls (checkSelfPermission /
-            // requestPermission) that arrive here before the ClientRecord exists.
-            // Retry with exponential-ish back-off up to ~2 s total, matching the window used in
-            // ShellBinderRequestHandler.deliverBinder() for the frozen-process case.
+
             final long[] retryDelaysMs = {50L, 100L, 100L, 200L, 200L, 300L, 500L};
             for (long delayMs : retryDelaysMs) {
                 try {
@@ -140,5 +131,3 @@ public class ClientManager<ConfigMgr extends ConfigManager> {
         }
     }
 }
-
-
