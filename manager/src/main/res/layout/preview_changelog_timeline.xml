@@ -7,10 +7,8 @@
     android:background="@drawable/bg_pv_panel"
     android:importantForAccessibility="no">
 
-    <!-- summary pill -->
     <View android:layout_width="match_parent" android:layout_height="18dp" android:background="@drawable/bg_pv_chip" />
 
-    <!-- release 1: open, node + section card -->
     <LinearLayout
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:layout_marginTop="8dp">
@@ -38,7 +36,6 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- release 2: folded -->
     <LinearLayout
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:layout_marginTop="8dp">
