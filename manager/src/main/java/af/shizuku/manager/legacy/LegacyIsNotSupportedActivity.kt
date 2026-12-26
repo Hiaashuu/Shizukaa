@@ -13,14 +13,9 @@ import rikka.html.text.HtmlCompat
 
 class LegacyIsNotSupportedActivity : AppActivity() {
     companion object {
-        /**
-         * Activity result: user denied request (only API pre-23).
-         */
+
         private inline val RESULT_CANCELED get() = Activity.RESULT_CANCELED
 
-        /**
-         * Activity result: error, such as manager app itself not authorized.
-         */
         private const val RESULT_ERROR = 1
     }
 
