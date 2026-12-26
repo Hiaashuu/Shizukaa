@@ -260,7 +260,6 @@ fun RootCompatibilityScreen(
                 }
             }
 
-            // SU Bridge Setup & Path Card
             item(key = "su_setup_card") {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -363,7 +362,6 @@ fun RootCompatibilityScreen(
                 }
             }
 
-            // Termux / Terminal PATH Card
             item(key = "termux_card") {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -418,7 +416,6 @@ fun RootCompatibilityScreen(
                 }
             }
 
-            // Device Identity Card
             item(key = "identity_card") {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -466,7 +463,6 @@ fun RootCompatibilityScreen(
                 }
             }
 
-            // Suggested & Detected Root Apps
             items(items, key = { item ->
                 when (item) {
                     is RootCompatListItem.Header -> "hdr_${item.title}"
