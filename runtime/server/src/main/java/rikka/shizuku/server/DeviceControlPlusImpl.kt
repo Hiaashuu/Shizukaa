@@ -6,13 +6,6 @@ import android.util.Log
 import af.shizuku.server.IDeviceControlPlus
 import rikka.shizuku.server.util.ShellExecutor
 
-/**
- * Implements IDeviceControlPlus using shell commands and Binder IPC available to uid 2000.
- *
- * Shell has WRITE_SETTINGS and WRITE_SECURE_SETTINGS as install-time grants, and is
- * authorised to call svc/media/reboot utilities without additional permissions.
- */
-/** @param allowed whether the calling app may use this binder right now (see [RiskyBinderGate]). */
 class DeviceControlPlusImpl(private val allowed: java.util.function.BooleanSupplier) : IDeviceControlPlus.Stub() {
 
     override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
@@ -24,9 +17,7 @@ class DeviceControlPlusImpl(private val allowed: java.util.function.BooleanSuppl
         private const val TAG = "DeviceControlPlus"
         private val VALID_NAMESPACES = setOf("system", "secure", "global")
         private val VALID_USB_FUNCTIONS = setOf("mtp", "adb", "charging", "none", "rndis", "midi", "ncm")
-        // "edl" (Emergency Download) is deliberately excluded: it drops the device into a
-        // vendor flash mode that most users can't exit without a PC + firmware, so exposing
-        // it across an untrusted Binder boundary is a bricking foot-gun.
+
         private val VALID_REBOOT_REASONS = setOf(null, "recovery", "bootloader", "fastboot", "quiescent")
         private val VALID_STREAMS = 0..5
     }
@@ -37,13 +28,11 @@ class DeviceControlPlusImpl(private val allowed: java.util.function.BooleanSuppl
         return ShellExecutor.execBool("settings", "put", namespace, key, value)
     }
 
-    // ── Connectivity ──────────────────────────────────────────────────────────
-
     override fun setAirplaneModeEnabled(enabled: Boolean): Boolean {
         val value = if (enabled) "1" else "0"
         val ok = settingsPut("global", "airplane_mode_on", value)
         if (ok) {
-            // Broadcast so telephony/WiFi radios react immediately
+
             val state = if (enabled) "true" else "false"
             ShellExecutor.exec("am", "broadcast", "-a", "android.intent.action.AIRPLANE_MODE", "--ez", "state", state)
         }
@@ -62,14 +51,10 @@ class DeviceControlPlusImpl(private val allowed: java.util.function.BooleanSuppl
     override fun setNfcEnabled(enabled: Boolean): Boolean =
         ShellExecutor.execBool("svc", "nfc", if (enabled) "enable" else "disable")
 
-    // ── USB ───────────────────────────────────────────────────────────────────
-
     override fun setUsbFunction(function: String?): Boolean {
         if (function == null || function !in VALID_USB_FUNCTIONS) return false
         return ShellExecutor.execBool("svc", "usb", "setFunctions", function)
     }
-
-    // ── Power ─────────────────────────────────────────────────────────────────
 
     override fun reboot(reason: String?): Boolean {
         if (reason != null && reason !in VALID_REBOOT_REASONS) return false
@@ -83,11 +68,9 @@ class DeviceControlPlusImpl(private val allowed: java.util.function.BooleanSuppl
     override fun shutdown(): Boolean =
         ShellExecutor.execBool("svc", "power", "shutdown")
 
-    // ── Display ───────────────────────────────────────────────────────────────
-
     override fun setScreenBrightness(level: Int): Boolean {
         val clamped = level.coerceIn(0, 255)
-        // Disable auto-brightness first so the manual level takes effect
+
         settingsPut("system", "screen_brightness_mode", "0")
         return settingsPut("system", "screen_brightness", clamped.toString())
     }
@@ -101,24 +84,22 @@ class DeviceControlPlusImpl(private val allowed: java.util.function.BooleanSuppl
     override fun setAutoRotateEnabled(enabled: Boolean): Boolean =
         settingsPut("system", "accelerometer_rotation", if (enabled) "1" else "0")
 
-    // ── Audio ─────────────────────────────────────────────────────────────────
-
     override fun setStreamVolume(stream: Int, level: Int): Boolean {
         if (stream !in VALID_STREAMS) return false
-        // Try AudioManager binder first (works even when media command not available)
+
         try {
             val binder = ServiceManager.getService("audio") ?: error("no audio service")
             val stub = Class.forName("android.media.IAudioService\$Stub")
                 .getDeclaredMethod("asInterface", IBinder::class.java)
                 .invoke(null, binder) ?: error("asInterface null")
-            // setStreamVolume(int streamType, int index, int flags, String callingPackage)
+
             stub.javaClass.getMethod("setStreamVolume", Int::class.java, Int::class.java, Int::class.java, String::class.java)
                 .invoke(stub, stream, level, 0, "com.android.shell")
             return true
         } catch (e: Exception) {
             Log.d(TAG, "setStreamVolume binder failed, trying media command", e)
         }
-        // Fallback: media volume command (Android 11+)
+
         return ShellExecutor.execBool("media", "volume", "--stream", stream.toString(), "--set", level.toString())
     }
 
@@ -135,11 +116,9 @@ class DeviceControlPlusImpl(private val allowed: java.util.function.BooleanSuppl
             Log.d(TAG, "getStreamVolume binder failed, trying media command", e)
         }
         val out = ShellExecutor.exec("media", "volume", "--stream", stream.toString(), "--get")
-        // Output: "volume is X" or "Current volume: X"
+
         return Regex("""(\d+)""").find(out)?.groupValues?.get(1)?.toIntOrNull() ?: -1
     }
-
-    // ── System Appearance ─────────────────────────────────────────────────────
 
     override fun setFontScale(scale: Float): Boolean {
         val clamped = scale.coerceIn(0.70f, 2.00f)
@@ -153,8 +132,6 @@ class DeviceControlPlusImpl(private val allowed: java.util.function.BooleanSuppl
         val c = settingsPut("global", "animator_duration_scale", v)
         return a && b && c
     }
-
-    // ── Settings convenience ──────────────────────────────────────────────────
 
     override fun putSetting(namespace: String?, key: String?, value: String?): Boolean {
         if (namespace == null || key == null || value == null) return false
