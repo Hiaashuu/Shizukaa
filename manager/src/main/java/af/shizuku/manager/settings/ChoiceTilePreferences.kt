@@ -45,10 +45,6 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
 import com.google.android.material.color.MaterialColors
 
-/**
- * M3E 2.6: categorical choices (accent, shape style) as a row of tiles with radio semantics,
- * instead of a slider that implied an order. Stores a String like ListPreference.
- */
 abstract class ChoiceTilePreference(
     context: Context,
     attrs: AttributeSet?,
@@ -76,14 +72,12 @@ abstract class ChoiceTilePreference(
         selected.value = getPersistedString(defaultValue as? String)
     }
 
-    /** Draws one tile's preview (40dp canvas); [fill] is the selected/unselected colour. */
     protected abstract fun DrawScope.drawTile(
         value: String,
         index: Int,
         fill: Color,
     )
 
-    /** Colour of a tile when not selected (accents show their own colour either way). */
     protected open fun tileColor(
         index: Int,
         isSelected: Boolean,
@@ -143,8 +137,7 @@ abstract class ChoiceTilePreference(
                 ) {
                     Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                         Canvas(Modifier.size(48.dp)) {
-                            // Selection ring, so a tile that keeps its own colour (accents) still
-                            // shows which one is chosen.
+
                             if (isSelected) {
                                 drawRoundRect(ring, style = Stroke(width = 2.dp.toPx()), cornerRadius = CornerRadius(14.dp.toPx()))
                             }
@@ -165,7 +158,6 @@ abstract class ChoiceTilePreference(
     }
 }
 
-/** Shape style tiles: each draws the container corner its style gives icons. */
 class ShapeStylePickerPreference
     @JvmOverloads
     constructor(
@@ -198,7 +190,7 @@ class ShapeStylePickerPreference
                     drawPath(p, fill)
                 }
                 "zen" -> {
-                    // Leaf: two opposite corners full, the other two square.
+
                     val r = w / 2
                     val p =
                         Path().apply {
@@ -213,15 +205,11 @@ class ShapeStylePickerPreference
                         }
                     drawPath(p, fill)
                 }
-                else -> drawRoundRect(fill, cornerRadius = CornerRadius(w * 0.3f)) // modern
+                else -> drawRoundRect(fill, cornerRadius = CornerRadius(w * 0.3f))
             }
         }
     }
 
-/**
- * Accent swatches in each accent's real primary - read through the same overlay ThemeDelegateImpl
- * would apply (released or generated schemes, light or dark), so the swatch matches the result.
- */
 class AccentPickerPreference
     @JvmOverloads
     constructor(
@@ -277,7 +265,7 @@ class AccentPickerPreference
                 styles.recycle()
                 if (style != 0) base.theme.applyStyle(style, true)
             } else if (array != 0) {
-                // Generated arrays: light std/med/high then dark; classic arrays: light, dark.
+
                 val index = if (dark) (if (generated) 3 else 1) else 0
                 val styles = context.resources.obtainTypedArray(array)
                 val style = styles.getResourceId(index, 0)
