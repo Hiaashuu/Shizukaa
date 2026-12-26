@@ -210,22 +210,47 @@ object AppDebloaterEngine {
             return CommandResult(false, "Protected core package cannot be disabled.")
         }
         val out = runShellOutput("pm disable-user --user 0 ${app.packageName}")
-        val ok = out != null && (out.contains("disabled", ignoreCase = true) || out.isBlank())
+        val ok = out != null &&
+            (out.contains("new state: disabled", ignoreCase = true) ||
+                (out.contains("disabled", ignoreCase = true) && !out.contains("Exception", ignoreCase = true)) ||
+                out.isBlank())
         if (ok) {
             recordHistory(context, app.packageName, app.label, DebloatAction.DISABLED)
             return CommandResult(true, "Disabled ${app.label}")
         }
-        return CommandResult(false, out?.ifBlank { "Failed to disable ${app.label}" } ?: "Shizukaa service unavailable")
+
+        val hideOut = runShellOutput("pm hide ${app.packageName}")
+        if (hideOut != null &&
+            ((hideOut.contains("true", ignoreCase = true) && !hideOut.contains("Exception", ignoreCase = true)) ||
+                hideOut.contains("hidden", ignoreCase = true))
+        ) {
+            recordHistory(context, app.packageName, app.label, DebloatAction.DISABLED)
+            return CommandResult(true, "Hid ${app.label}")
+        }
+
+        val suspendOut = runShellOutput("pm suspend --user 0 ${app.packageName}")
+        if (suspendOut != null &&
+            (suspendOut.contains("suspended", ignoreCase = true) && !suspendOut.contains("Exception", ignoreCase = true))
+        ) {
+            recordHistory(context, app.packageName, app.label, DebloatAction.DISABLED)
+            return CommandResult(true, "Suspended ${app.label}")
+        }
+
+        return CommandResult(false, out?.trim()?.ifBlank { "Failed to disable ${app.label}" } ?: "Shizukaa service unavailable")
     }
 
     fun enableApp(context: Context, app: DebloatApp): CommandResult {
         val out = runShellOutput("pm enable ${app.packageName}")
-        val ok = out != null && (out.contains("enabled", ignoreCase = true) || out.isBlank())
+        val unhideOut = runShellOutput("pm unhide ${app.packageName}")
+        val unsuspendOut = runShellOutput("pm unsuspend --user 0 ${app.packageName}")
+        val ok = (out != null && (out.contains("enabled", ignoreCase = true) || out.isBlank())) ||
+            (unhideOut != null && unhideOut.contains("false", ignoreCase = true)) ||
+            (unsuspendOut != null && unsuspendOut.contains("unsuspended", ignoreCase = true))
         if (ok) {
             removeHistory(context, app.packageName)
-            return CommandResult(true, "Enabled ${app.label}")
+            return CommandResult(true, "Restored ${app.label}")
         }
-        return CommandResult(false, out?.ifBlank { "Failed to enable ${app.label}" } ?: "Shizukaa service unavailable")
+        return CommandResult(false, out?.trim()?.ifBlank { "Failed to enable ${app.label}" } ?: "Shizukaa service unavailable")
     }
 
     fun uninstallForUser(context: Context, app: DebloatApp): CommandResult {
@@ -254,13 +279,40 @@ object AppDebloaterEngine {
             return CommandResult(true, "Uninstalled ${app.label} for user 0")
         }
 
-        if (app.isSystemApp && out != null && out.contains("only root", ignoreCase = true)) {
+        if (app.isSystemApp && out != null &&
+            (out.contains("only root", ignoreCase = true) ||
+                out.contains("not allowed", ignoreCase = true) ||
+                out.contains("SecurityException", ignoreCase = true) ||
+                out.contains("DELETE_FAILED", ignoreCase = true))
+        ) {
             val disableOut = runShellOutput("pm disable-user --user 0 ${app.packageName}")
-            val disabled = disableOut != null && (disableOut.contains("disabled", ignoreCase = true) || disableOut.isBlank())
-            if (disabled) {
+            if (disableOut != null &&
+                (disableOut.contains("new state: disabled", ignoreCase = true) ||
+                    (disableOut.contains("disabled", ignoreCase = true) && !disableOut.contains("Exception", ignoreCase = true)) ||
+                    disableOut.isBlank())
+            ) {
                 recordHistory(context, app.packageName, app.label, DebloatAction.DISABLED)
-                return CommandResult(true, "System protected from shell uninstall — disabled ${app.label} instead")
+                return CommandResult(true, "Protected from uninstall — disabled ${app.label} instead")
             }
+
+            val hideOut = runShellOutput("pm hide ${app.packageName}")
+            if (hideOut != null &&
+                ((hideOut.contains("true", ignoreCase = true) && !hideOut.contains("Exception", ignoreCase = true)) ||
+                    hideOut.contains("hidden", ignoreCase = true))
+            ) {
+                recordHistory(context, app.packageName, app.label, DebloatAction.DISABLED)
+                return CommandResult(true, "Protected from uninstall — hid ${app.label} instead")
+            }
+
+            val suspendOut = runShellOutput("pm suspend --user 0 ${app.packageName}")
+            if (suspendOut != null &&
+                (suspendOut.contains("suspended", ignoreCase = true) && !suspendOut.contains("Exception", ignoreCase = true))
+            ) {
+                recordHistory(context, app.packageName, app.label, DebloatAction.DISABLED)
+                return CommandResult(true, "Protected from uninstall — suspended ${app.label} instead")
+            }
+
+            return CommandResult(false, "Protected by OEM/Android — Root required to remove ${app.label}")
         }
 
         return CommandResult(false, out?.trim()?.ifBlank { "Failed to uninstall ${app.label}" } ?: "Shizukaa service unavailable")
