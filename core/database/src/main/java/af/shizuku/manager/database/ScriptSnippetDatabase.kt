@@ -8,9 +8,6 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
-/**
- * Room database for saved script snippets (Scripting & Snippets, #11).
- */
 @Database(
     entities = [ScriptSnippetRoom::class],
     version = 2,
