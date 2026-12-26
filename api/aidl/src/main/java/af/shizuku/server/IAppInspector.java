@@ -1,118 +1,56 @@
-/*
- * This file is auto-generated.  DO NOT MODIFY.
- * Using: aidl -p/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/framework.aidl -o/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/out_aidl -I/storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl /storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl/af/shizuku/server/IAppInspector.aidl
- *
- * DO NOT CHECK THIS FILE INTO A CODE TREE (e.g. git, etc..).
- * ALWAYS GENERATE THIS FILE FROM UPDATED AIDL COMPILER
- * AS A BUILD INTERMEDIATE ONLY. THIS IS NOT SOURCE CODE.
- */
 package af.shizuku.server;
-/**
- * Non-obvious privileged observation and data-access capabilities available to uid 2000 (shell).
- * Each method here represents something developers assume requires root, but doesn't on some
- * Android versions or configurations. All methods are side-effect-free (read-only).
- */
+
 public interface IAppInspector extends android.os.IInterface
 {
-  /** Default implementation for IAppInspector. */
+
   public static class Default implements af.shizuku.server.IAppInspector
   {
-    /**
-     * Stream an app's backup data using the system 'bu backup' command.
-     * On Android ≤ 11, shell uid can call this without the BACKUP permission — it was
-     * the original mechanism for 'adb backup' and bypasses normal permission enforcement.
-     * On Android 12+, this returns null because the permission gate was tightened.
-     * The returned PFD carries a raw ADB backup stream (gzip + tar, parseable with Android Backup Extractor).
-     * Requires allowBackup=true in the target app's manifest.
-     */
+
     @Override public android.os.ParcelFileDescriptor backupViaSystemAgent(java.lang.String packageName) throws android.os.RemoteException
     {
       return null;
     }
-    /**
-     * Dump the JVM heap of a running process to a local file (HPROF format).
-     * On standard AOSP, 'am dumpheap <pid>' from shell succeeds for processes where the caller
-     * is in the same package — but on several Samsung/Xiaomi/OEM builds with relaxed policy,
-     * shell can heap-dump ANY running user process. Returns false if SELinux blocks it.
-     */
+
     @Override public boolean dumpHeap(int pid, java.lang.String destPath) throws android.os.RemoteException
     {
       return false;
     }
-    /**
-     * Capture recent logcat lines, optionally filtered to a package's process(es).
-     * Shell uid 2000 has implicit READ_LOGS access — no runtime permission needed.
-     * This captures everything an app has written to logcat including production releases
-     * that accidentally log sensitive data (tokens, SQL queries, API payloads).
-     * Returns at most maxLines lines (clamped to 10,000).
-     */
+
     @Override public java.lang.String readLogcat(java.lang.String packageName, int maxLines) throws android.os.RemoteException
     {
       return null;
     }
-    /**
-     * List all file paths currently open by a process, resolved from /proc/<pid>/fd/ symlinks.
-     * Shell can traverse /proc/<pid>/fd/ for any user process (SELinux allows this in all
-     * stock AOSP builds). This reveals: open SQLite databases, SharedPreferences XML files,
-     * OAT files, open sockets — the exact file paths, even for paths we can't open directly.
-     */
+
     @Override public java.util.List<java.lang.String> getOpenFiles(int pid) throws android.os.RemoteException
     {
       return null;
     }
-    /**
-     * List exported content provider authorities for a package.
-     * Exported providers are accessible to any caller including shell — discovering them
-     * via 'pm dump' lets backup apps know what data is systematically queryable.
-     */
+
     @Override public java.util.List<java.lang.String> getExportedProviders(java.lang.String packageName) throws android.os.RemoteException
     {
       return null;
     }
-    /**
-     * Invoke an arbitrary method on an exported content provider via 'content call'.
-     * Many apps implement undocumented provider methods for inter-process communication
-     * within their app suite — these respond to method calls from any uid including shell.
-     * Returns the result Bundle, or an empty Bundle on failure.
-     */
+
     @Override public android.os.Bundle callContentProvider(java.lang.String uri, java.lang.String method, java.lang.String arg) throws android.os.RemoteException
     {
       return null;
     }
-    /**
-     * Query an exported content provider and return rows as Bundles.
-     * Equivalent to 'content query --uri <uri> [--projection <cols>]'.
-     * Projection is a comma-separated list of column names, or null for all columns.
-     */
+
     @Override public java.util.List<android.os.Bundle> queryContentProvider(java.lang.String uri, java.lang.String projection) throws android.os.RemoteException
     {
       return null;
     }
-    /**
-     * Get the full dumpsys output for a named system service.
-     * Shell can call 'dumpsys <service>' for most services. Particularly useful:
-     * 'package', 'activity', 'meminfo', 'netstats', 'alarm', 'account', 'location', 'dropbox'.
-     * Service name must be alphanumeric to prevent injection.
-     */
+
     @Override public java.lang.String getDumpsys(java.lang.String serviceName) throws android.os.RemoteException
     {
       return null;
     }
-    /**
-     * Read a specific file from /proc/<pid>/ using a whitelist of safe filenames.
-     * Allowed: maps, status, cmdline, comm, oom_score, net/tcp, net/tcp6, net/unix, smaps_rollup.
-     * '/proc/<pid>/maps' reveals all memory-mapped files (databases, open libraries) by path.
-     * '/proc/<pid>/net/tcp6' shows active TCP connections (IP:port) without packet contents.
-     */
+
     @Override public java.lang.String readProcFile(int pid, java.lang.String filename) throws android.os.RemoteException
     {
       return null;
     }
-    /**
-     * Return a Bundle mapping running app package names to their primary PID.
-     * Parsed from 'ps -A -o PID,NAME'. Only entries with dots in the name (package names)
-     * are included. Use alongside getOpenFiles() to discover what a specific app has open.
-     */
+
     @Override public android.os.Bundle getRunningAppPids() throws android.os.RemoteException
     {
       return null;
@@ -122,19 +60,16 @@ public interface IAppInspector extends android.os.IInterface
       return null;
     }
   }
-  /** Local-side IPC implementation stub class. */
+
   public static abstract class Stub extends android.os.Binder implements af.shizuku.server.IAppInspector
   {
-    /** Construct the stub and attach it to the interface. */
+
     @SuppressWarnings("this-escape")
     public Stub()
     {
       this.attachInterface(this, DESCRIPTOR);
     }
-    /**
-     * Cast an IBinder object into an af.shizuku.server.IAppInspector interface,
-     * generating a proxy if needed.
-     */
+
     public static af.shizuku.server.IAppInspector asInterface(android.os.IBinder obj)
     {
       if ((obj==null)) {
@@ -284,14 +219,7 @@ public interface IAppInspector extends android.os.IInterface
       {
         return DESCRIPTOR;
       }
-      /**
-       * Stream an app's backup data using the system 'bu backup' command.
-       * On Android ≤ 11, shell uid can call this without the BACKUP permission — it was
-       * the original mechanism for 'adb backup' and bypasses normal permission enforcement.
-       * On Android 12+, this returns null because the permission gate was tightened.
-       * The returned PFD carries a raw ADB backup stream (gzip + tar, parseable with Android Backup Extractor).
-       * Requires allowBackup=true in the target app's manifest.
-       */
+
       @Override public android.os.ParcelFileDescriptor backupViaSystemAgent(java.lang.String packageName) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -310,12 +238,7 @@ public interface IAppInspector extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Dump the JVM heap of a running process to a local file (HPROF format).
-       * On standard AOSP, 'am dumpheap <pid>' from shell succeeds for processes where the caller
-       * is in the same package — but on several Samsung/Xiaomi/OEM builds with relaxed policy,
-       * shell can heap-dump ANY running user process. Returns false if SELinux blocks it.
-       */
+
       @Override public boolean dumpHeap(int pid, java.lang.String destPath) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -335,13 +258,7 @@ public interface IAppInspector extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Capture recent logcat lines, optionally filtered to a package's process(es).
-       * Shell uid 2000 has implicit READ_LOGS access — no runtime permission needed.
-       * This captures everything an app has written to logcat including production releases
-       * that accidentally log sensitive data (tokens, SQL queries, API payloads).
-       * Returns at most maxLines lines (clamped to 10,000).
-       */
+
       @Override public java.lang.String readLogcat(java.lang.String packageName, int maxLines) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -361,12 +278,7 @@ public interface IAppInspector extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * List all file paths currently open by a process, resolved from /proc/<pid>/fd/ symlinks.
-       * Shell can traverse /proc/<pid>/fd/ for any user process (SELinux allows this in all
-       * stock AOSP builds). This reveals: open SQLite databases, SharedPreferences XML files,
-       * OAT files, open sockets — the exact file paths, even for paths we can't open directly.
-       */
+
       @Override public java.util.List<java.lang.String> getOpenFiles(int pid) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -385,11 +297,7 @@ public interface IAppInspector extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * List exported content provider authorities for a package.
-       * Exported providers are accessible to any caller including shell — discovering them
-       * via 'pm dump' lets backup apps know what data is systematically queryable.
-       */
+
       @Override public java.util.List<java.lang.String> getExportedProviders(java.lang.String packageName) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -408,12 +316,7 @@ public interface IAppInspector extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Invoke an arbitrary method on an exported content provider via 'content call'.
-       * Many apps implement undocumented provider methods for inter-process communication
-       * within their app suite — these respond to method calls from any uid including shell.
-       * Returns the result Bundle, or an empty Bundle on failure.
-       */
+
       @Override public android.os.Bundle callContentProvider(java.lang.String uri, java.lang.String method, java.lang.String arg) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -434,11 +337,7 @@ public interface IAppInspector extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Query an exported content provider and return rows as Bundles.
-       * Equivalent to 'content query --uri <uri> [--projection <cols>]'.
-       * Projection is a comma-separated list of column names, or null for all columns.
-       */
+
       @Override public java.util.List<android.os.Bundle> queryContentProvider(java.lang.String uri, java.lang.String projection) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -458,12 +357,7 @@ public interface IAppInspector extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Get the full dumpsys output for a named system service.
-       * Shell can call 'dumpsys <service>' for most services. Particularly useful:
-       * 'package', 'activity', 'meminfo', 'netstats', 'alarm', 'account', 'location', 'dropbox'.
-       * Service name must be alphanumeric to prevent injection.
-       */
+
       @Override public java.lang.String getDumpsys(java.lang.String serviceName) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -482,12 +376,7 @@ public interface IAppInspector extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Read a specific file from /proc/<pid>/ using a whitelist of safe filenames.
-       * Allowed: maps, status, cmdline, comm, oom_score, net/tcp, net/tcp6, net/unix, smaps_rollup.
-       * '/proc/<pid>/maps' reveals all memory-mapped files (databases, open libraries) by path.
-       * '/proc/<pid>/net/tcp6' shows active TCP connections (IP:port) without packet contents.
-       */
+
       @Override public java.lang.String readProcFile(int pid, java.lang.String filename) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -507,11 +396,7 @@ public interface IAppInspector extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Return a Bundle mapping running app package names to their primary PID.
-       * Parsed from 'ps -A -o PID,NAME'. Only entries with dots in the name (package names)
-       * are included. Use alongside getOpenFiles() to discover what a specific app has open.
-       */
+
       @Override public android.os.Bundle getRunningAppPids() throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -541,79 +426,29 @@ public interface IAppInspector extends android.os.IInterface
     static final int TRANSACTION_readProcFile = (android.os.IBinder.FIRST_CALL_TRANSACTION + 8);
     static final int TRANSACTION_getRunningAppPids = (android.os.IBinder.FIRST_CALL_TRANSACTION + 9);
   }
-  /** @hide */
+
   public static final java.lang.String DESCRIPTOR = "af.shizuku.server.IAppInspector";
-  /**
-   * Stream an app's backup data using the system 'bu backup' command.
-   * On Android ≤ 11, shell uid can call this without the BACKUP permission — it was
-   * the original mechanism for 'adb backup' and bypasses normal permission enforcement.
-   * On Android 12+, this returns null because the permission gate was tightened.
-   * The returned PFD carries a raw ADB backup stream (gzip + tar, parseable with Android Backup Extractor).
-   * Requires allowBackup=true in the target app's manifest.
-   */
+
   public android.os.ParcelFileDescriptor backupViaSystemAgent(java.lang.String packageName) throws android.os.RemoteException;
-  /**
-   * Dump the JVM heap of a running process to a local file (HPROF format).
-   * On standard AOSP, 'am dumpheap <pid>' from shell succeeds for processes where the caller
-   * is in the same package — but on several Samsung/Xiaomi/OEM builds with relaxed policy,
-   * shell can heap-dump ANY running user process. Returns false if SELinux blocks it.
-   */
+
   public boolean dumpHeap(int pid, java.lang.String destPath) throws android.os.RemoteException;
-  /**
-   * Capture recent logcat lines, optionally filtered to a package's process(es).
-   * Shell uid 2000 has implicit READ_LOGS access — no runtime permission needed.
-   * This captures everything an app has written to logcat including production releases
-   * that accidentally log sensitive data (tokens, SQL queries, API payloads).
-   * Returns at most maxLines lines (clamped to 10,000).
-   */
+
   public java.lang.String readLogcat(java.lang.String packageName, int maxLines) throws android.os.RemoteException;
-  /**
-   * List all file paths currently open by a process, resolved from /proc/<pid>/fd/ symlinks.
-   * Shell can traverse /proc/<pid>/fd/ for any user process (SELinux allows this in all
-   * stock AOSP builds). This reveals: open SQLite databases, SharedPreferences XML files,
-   * OAT files, open sockets — the exact file paths, even for paths we can't open directly.
-   */
+
   public java.util.List<java.lang.String> getOpenFiles(int pid) throws android.os.RemoteException;
-  /**
-   * List exported content provider authorities for a package.
-   * Exported providers are accessible to any caller including shell — discovering them
-   * via 'pm dump' lets backup apps know what data is systematically queryable.
-   */
+
   public java.util.List<java.lang.String> getExportedProviders(java.lang.String packageName) throws android.os.RemoteException;
-  /**
-   * Invoke an arbitrary method on an exported content provider via 'content call'.
-   * Many apps implement undocumented provider methods for inter-process communication
-   * within their app suite — these respond to method calls from any uid including shell.
-   * Returns the result Bundle, or an empty Bundle on failure.
-   */
+
   public android.os.Bundle callContentProvider(java.lang.String uri, java.lang.String method, java.lang.String arg) throws android.os.RemoteException;
-  /**
-   * Query an exported content provider and return rows as Bundles.
-   * Equivalent to 'content query --uri <uri> [--projection <cols>]'.
-   * Projection is a comma-separated list of column names, or null for all columns.
-   */
+
   public java.util.List<android.os.Bundle> queryContentProvider(java.lang.String uri, java.lang.String projection) throws android.os.RemoteException;
-  /**
-   * Get the full dumpsys output for a named system service.
-   * Shell can call 'dumpsys <service>' for most services. Particularly useful:
-   * 'package', 'activity', 'meminfo', 'netstats', 'alarm', 'account', 'location', 'dropbox'.
-   * Service name must be alphanumeric to prevent injection.
-   */
+
   public java.lang.String getDumpsys(java.lang.String serviceName) throws android.os.RemoteException;
-  /**
-   * Read a specific file from /proc/<pid>/ using a whitelist of safe filenames.
-   * Allowed: maps, status, cmdline, comm, oom_score, net/tcp, net/tcp6, net/unix, smaps_rollup.
-   * '/proc/<pid>/maps' reveals all memory-mapped files (databases, open libraries) by path.
-   * '/proc/<pid>/net/tcp6' shows active TCP connections (IP:port) without packet contents.
-   */
+
   public java.lang.String readProcFile(int pid, java.lang.String filename) throws android.os.RemoteException;
-  /**
-   * Return a Bundle mapping running app package names to their primary PID.
-   * Parsed from 'ps -A -o PID,NAME'. Only entries with dots in the name (package names)
-   * are included. Use alongside getOpenFiles() to discover what a specific app has open.
-   */
+
   public android.os.Bundle getRunningAppPids() throws android.os.RemoteException;
-  /** @hide */
+
   static class _Parcel {
     static private <T> T readTypedObject(
         android.os.Parcel parcel,
