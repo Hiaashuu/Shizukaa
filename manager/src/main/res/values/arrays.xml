@@ -67,9 +67,6 @@
         <item>tcl_50_pro</item>
     </string-array>
 
-
-
-
     <string-array name="corner_rounding_entries">
         <item>@string/corner_style_sharp</item>
         <item>Compact — 8dp</item>
@@ -171,7 +168,6 @@
         <item>labeled</item>
         <item>unlabeled</item>
     </string-array>
-
 
     <string-array name="changelog_styles">
         <item>@string/changelog_style_classic</item>
