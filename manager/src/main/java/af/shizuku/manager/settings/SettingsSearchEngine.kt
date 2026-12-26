@@ -18,7 +18,6 @@ object SettingsSearchEngine {
         val categoryKey: String? = null,
     )
 
-    /** A keyed category on one of the settings pages, as a target for "Move to". */
     data class PageCategory(
         val fragmentClass: String,
         val key: String,
@@ -33,7 +32,6 @@ object SettingsSearchEngine {
         return indexedCategories
     }
 
-    /** "PersonalizationSettingsFragment" -> "Personalization". */
     fun pageName(fragmentClass: String): String =
         fragmentClass
             .substringAfterLast('.')
@@ -159,7 +157,6 @@ object SettingsSearchEngine {
         }
     }
 
-    /** Shows a row the way the user's layout does: renamed, re-iconed, and on the page it was moved to. */
     private fun applyLayout(
         item: SettingItem,
         layout: SettingsLayout?,
@@ -193,11 +190,11 @@ object SettingsSearchEngine {
     ): Boolean =
         run {
             if (!devUnlocked && item.fragmentClass == "af.shizuku.manager.settings.DeveloperOptionsFragment") return@run false
-            // Experimental > Developer previews is hidden until Developer options are unlocked.
+
             if (!devUnlocked && item.categoryKey == DEV_PREVIEWS_CATEGORY) return@run false
-            // Experimental app identity rows stay out of search while the dev toggle is off.
+
             if (!appIdentityOn && item.key in APP_IDENTITY_KEYS) return@run false
-            // Toggle button groups only exists with the expressive controls preview on.
+
             if (!expressivePreview && item.key in TOGGLE_GROUP_KEYS) return@run false
             val custom = item.key?.let { layout?.titles?.get(it) }
             (custom != null && custom.lowercase().contains(q)) ||
