@@ -9,27 +9,6 @@ import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Android 17 (SDK 37) reworked IPackageManager#getInstalledPackages: the hidden method now takes a
- * {@code long} flags argument and returns a new {@code PackageInfoList} type instead of the legacy
- * {@code ParceledListSlice}. rikka's {@code PackageManagerApis.getInstalledPackages} compiles the
- * old signature, so on Android 17 it throws {@code NoSuchMethodError}/casts fail and the manager
- * shows "no authorized apps" while the privileged server can't enumerate packages for its config.
- *
- * <p>This shim (ported from thedjchi's fork, whose Android 17 build is field-verified) resolves the
- * package list reflectively so it works across API levels and process contexts:
- * <ul>
- *   <li>In the <b>manager</b> process it first tries the context {@code PackageManager}
- *       ({@code getInstalledPackagesAsUser}); the manager holds {@code QUERY_ALL_PACKAGES}, so this
- *       returns the full list without any hidden API.</li>
- *   <li>In the <b>privileged server</b> (app_process, no application context) it falls back to
- *       rikka's {@code Services.packageManager} binder and reflectively picks the {@code long}-flag
- *       overload on API 33+, unwrapping either {@code ParceledListSlice} or the new
- *       {@code PackageInfoList} via {@code getList()}.</li>
- * </ul>
- * Lives in {@code af.shizuku.common.compat} (the one module the manager, server and server-shared
- * all depend on) so a single copy serves every call site.
- */
 public final class InstalledPackagesCompat {
 
     private static final String TAG = "InstalledPackagesCompat";
