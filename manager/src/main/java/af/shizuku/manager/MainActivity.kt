@@ -20,8 +20,6 @@ class MainActivity : HomeActivity() {
             Sentry.addBreadcrumb(Breadcrumb("Calling super.onCreate"))
             super.onCreate(savedInstanceState)
 
-            // Check for previous crashes and offer to report — only for developers if Sentry is disabled.
-            // Take manual reporting out of the general purpose UI for end users.
             if (af.shizuku.manager.utils.CrashHandler
                     .getLastCrashReport(this) != null
             ) {
@@ -30,7 +28,6 @@ class MainActivity : HomeActivity() {
                 }
             }
 
-            // Auto-restore settings if a force-update or migration backup exists before checking onboarding
             markRestoreCheckedForExistingInstall()
 
             val currentCode =
@@ -43,10 +40,7 @@ class MainActivity : HomeActivity() {
 
             Timber.d("Checking onboarding status: lastSeen=$lastSeenOnboardingVersion, current=$currentCode")
             Sentry.addBreadcrumb(Breadcrumb("Checking onboarding status: lastSeen=$lastSeenOnboardingVersion, current=$currentCode"))
-            // Onboarding is for new installs only. People updating get What's New below instead:
-            // sending them through onboarding's "new features" pages on every update finished this
-            // activity before the changelog could show, and marked that version's changelog seen.
-            // The feature tour stays reachable from What's New and About.
+
             val isExistingUser =
                 ShizukuSettings.isOnboardingSeen() ||
                     ShizukuSettings.isReturningUser() ||
@@ -61,9 +55,6 @@ class MainActivity : HomeActivity() {
             if (!ShizukuSettings.isOnboardingSeen()) ShizukuSettings.setOnboardingSeen()
             if (lastSeenOnboardingVersion < currentCode) ShizukuSettings.setLastSeenOnboardingVersion(currentCode)
 
-            // Show what's new after an update. Separate from the Sentry-quota-reset version
-            // tracking in ShizukuApplication.onCreate() — that one bumps its own flag before any
-            // Activity runs, so this needs its own last-seen key or it would never see an advance.
             maybePromptChangelogStyle()
 
             Timber.d("MainActivity onCreate complete")
@@ -79,10 +70,9 @@ class MainActivity : HomeActivity() {
     override fun onStart() {
         try {
             super.onStart()
-            // Update state machine on app start
+
             ShizukuStateMachine.update()
-            // Self-heal the AICore+ accessibility service if an OEM power manager disabled it
-            // while the app was backgrounded but the user still has the feature on (#320).
+
             af.shizuku.manager.automation.AICoreAccessibilityHealer
                 .reenableIfNeeded(this)
         } catch (e: Exception) {
@@ -92,8 +82,6 @@ class MainActivity : HomeActivity() {
         }
     }
 
-    // Restoring a backup is the user's choice, made on the onboarding welcome page. An install
-    // past onboarding already has its own settings: mark it so its reinstall copy is kept current.
     private fun markRestoreCheckedForExistingInstall() {
         if (ShizukuSettings.isOnboardingSeen() &&
             !af.shizuku.manager.utils.SettingsBackupManager
@@ -106,17 +94,6 @@ class MainActivity : HomeActivity() {
         }
     }
 
-    /**
-     * Shows "What's New" once per version bump. Fetches every release since the user's previous
-     * install so they never miss features — if they skipped 10 builds, they see all 10.
-     *
-     * Supports both the new "r{N}" tag format and the legacy "v{semver}.r{N}" format.
-     */
-
-    /**
-     * Returning users see the style chooser inside What's New once (forcing the dialog open even
-     * without a version bump); fresh installs just get the default.
-     */
     private fun maybePromptChangelogStyle() {
         return
     }
@@ -134,13 +111,11 @@ class MainActivity : HomeActivity() {
         val versionSuffix = BuildConfig.VERSION_NAME.removePrefix("Shizukaa ").trim()
         val tagName =
             when {
-                // Current format: "Shizuku+ 13.7.0.r2700" → tag is "13.7.0.r2700"
+
                 Regex("""^\d+\.\d+\.\d+\.r\d+$""").matches(versionSuffix) -> versionSuffix
-                // Transitional format: "Shizuku+ r2673" → tag is "r2673"
+
                 versionSuffix.matches(Regex("""r\d+""")) -> versionSuffix
-                // Legacy: builds r2663–r2668 were incorrectly tagged "v14.0.0.r{N}" (now
-                // corrected to "13.7.0.r{N}" scheme). Map them to their published GitHub tags
-                // so existing installs can still fetch their changelog entry.
+
                 Regex("""14\.\d+\.\d+\.r\d+""").containsMatchIn(versionSuffix) ->
                     "v${Regex("""\d+\.\d+\.\d+\.r\d+""").find(versionSuffix)!!.value}"
                 else -> {
