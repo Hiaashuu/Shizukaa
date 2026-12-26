@@ -21,10 +21,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 
-/**
- * Reusable Material 3 Compose BottomSheetDialogFragment for single-choice lists.
- * Uses BottomSheetDialogFragment so ViewTreeLifecycleOwner / SavedStateRegistryOwner are always present.
- */
 class ComposeListBottomSheet : BottomSheetDialogFragment() {
     var onSelected: ((String) -> Unit)? = null
 
