@@ -38,9 +38,6 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
             }
         }
 
-    // Change listeners run before the new value is saved (they return true to accept it), so
-    // anything that reads the setting back must run on a post. Applied inline, the icon style and
-    // header refresh showed the previous choice, one change behind.
     private fun applyTheme(requiresRecreate: Boolean = false) {
         val v = view
         val apply = {
@@ -82,7 +79,6 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
         setPreferencesFromResource(R.xml.settings_personalization, rootKey)
         val context = requireContext()
 
-        // One control over the two Apps list switches (hints only show with descriptions).
         findPreference<ConnectedButtonGroupPreference>("app_details_mode")?.apply {
             value =
                 when {
@@ -97,7 +93,6 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
             }
         }
 
-        // 1. Theme and Color Controls
         nightModePreference = requireNotNull(findPreference(KEY_NIGHT_MODE))
         darkStylePreference = requireNotNull(findPreference("dark_style"))
         useSystemColorPreference = requireNotNull(findPreference(KEY_USE_SYSTEM_COLOR))
@@ -118,8 +113,6 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
             }
         }
 
-        // One "Dark style" choice replaces the Black night theme + AMOLED+ switch pair (AMOLED+
-        // only ever made sense on top of Black). Same two keys underneath, so nothing resets.
         setChildAvailable(darkStylePreference, ShizukuSettings.getNightMode() != AppCompatDelegate.MODE_NIGHT_NO)
         darkStylePreference.value = currentDarkStyle()
         darkStylePreference.setOnPreferenceChangeListener { _, newValue ->
@@ -144,8 +137,7 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
                 setOnPreferenceChangeListener { _, value ->
                     if (value is Boolean) {
                         if (ThemeHelper.isUsingSystemColor() != value) {
-                            // Hide (not grey out) the accent picker while system colors win:
-                            // a disabled slider still showed a stale accent name.
+
                             setChildAvailable(customAccentPreference, !value)
                             paletteStylePreference.isEnabled = !value
                             applyTheme(requiresRecreate = false)
@@ -165,8 +157,7 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
                     if (prefs.getString("custom_accent", "DEFAULT") != newValue) {
                         prefs.edit().putString("custom_accent", newValue).apply()
                         setCustomSummary(getCustomAccentSummary(newValue))
-                        // An accent changes every colour role: recreate so it shows now, not on
-                        // the next resume.
+
                         view?.post { applyTheme(requiresRecreate = true) }
                     }
                 }
@@ -174,12 +165,10 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
             }
         }
 
-        // Greyed (not hidden) while system colours win; its summary says why. isEnabled is
-        // inverted from use_system_color, so android:dependency can't express it.
         paletteStylePreference.apply {
             isEnabled = !ThemeHelper.isUsingSystemColor()
             setOnPreferenceChangeListener { _, newValue ->
-                // The palette style changes every colour role: recreate, as for the accent.
+
                 if (newValue is String && ShizukuSettings.getPaletteStyle() != newValue) {
                     view?.post { applyTheme(requiresRecreate = true) }
                 }
@@ -187,10 +176,8 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
             }
         }
 
-        // High contrast swaps the whole colour scheme (or the outlines with system colours), which
-        // only a recreate re-applies.
         findPreference<Preference>(ShizukuSettings.Keys.KEY_HIGH_CONTRAST)?.apply {
-            // With Full colour schemes (experimental) High contrast swaps the whole scheme.
+
             if (ShizukuSettings.isExperimentalColorSchemesEnabled() && !ThemeHelper.isUsingSystemColor()) {
                 setCustomSummary(getString(R.string.settings_high_contrast_summary_full))
             }
@@ -200,20 +187,15 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
             }
         }
 
-        // 2. M3 Expressive Controls
         expressiveShapesPreference = requireNotNull(findPreference(KEY_EXPRESSIVE_SHAPES))
         iconStylePreference = requireNotNull(findPreference(KEY_ICON_STYLE))
         iconColorModePreference = requireNotNull(findPreference(KEY_ICON_COLOR_MODE))
         shapeStylePreference = requireNotNull(findPreference(KEY_SHAPE_STYLE))
         animationIntensityPreference = findPreference(KEY_ANIMATION_INTENSITY)
 
-        // Only meaningful for the Two-Tone icon style — updated dynamically below so the
-        // color-mode row appears/disappears without requiring a fragment recreate.
         setChildAvailable(iconColorModePreference, iconStylePreference.value == "twotone")
         setChildAvailable(shapeStylePreference, expressiveShapesPreference.isChecked)
 
-        // M3E morph shapes: only meaningful with expressive shapes on. The toggle morph works with
-        // a picked shape or any rounded Shape style; Zen's leaf and Cut's octagon don't morph.
         val morphShapePreference = findPreference<Preference>("icon_morph_shape")
         val morphTogglePreference = findPreference<androidx.preference.TwoStatePreference>("icon_morph_on_toggle")
         val morphOffShapePreference = findPreference<Preference>("icon_morph_off_shape")
@@ -245,7 +227,7 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
         morphShapePreference?.setOnPreferenceChangeListener { _, newValue ->
             val shape = newValue as? String ?: return@setOnPreferenceChangeListener false
             syncMorphAvailability(shape = shape)
-            // Restyle once the new value has been persisted.
+
             view?.post {
                 postRefreshIconStyles()
             }
@@ -257,7 +239,7 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
             true
         }
         morphOffShapePreference?.setOnPreferenceChangeListener { _, _ ->
-            // Containers are built with their off shape: restyle once the new value is saved.
+
             view?.post {
                 postRefreshIconStyles()
             }
@@ -269,13 +251,13 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
         }
 
         shapeStylePreference.setOnPreferenceChangeListener { _, _ ->
-            // The style is a theme overlay (every corner token): recreate once it's saved.
+
             view?.post { applyTheme(requiresRecreate = true) }
             true
         }
 
         iconStylePreference.setOnPreferenceChangeListener { _, newValue ->
-            // Show/hide the color-mode sub-option immediately rather than on next recreate.
+
             setChildAvailable(iconColorModePreference, newValue == "twotone")
             postRefreshIconStyles()
             true
@@ -287,8 +269,6 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
             true
         }
 
-        // One corner control (Sharp ... Maximum): Sharp swaps every shape token, which only a
-        // recreate re-applies; post so the new value is saved first.
         val cornerPref = findPreference<SliderPreference>("corner_rounding_override")
         val homeCornerPref = findPreference<androidx.preference.TwoStatePreference>("apply_corner_rounding_to_home")
 
@@ -313,7 +293,6 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
             true
         }
 
-        // Bold type and header size are read when the views are built: recreate once saved.
         listOf(KEY_BOLD_TYPOGRAPHY, KEY_EXPANDED_HEADERS).forEach { key ->
             findPreference<Preference>(key)?.setOnPreferenceChangeListener { _, _ ->
                 applyTheme(requiresRecreate = true)
@@ -321,8 +300,6 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
             }
         }
 
-        // Off / Follow system / Custom stands in for the "Expressive animations" and "Follow system
-        // animations" switches; writes the same two keys.
         animationsModePreference =
             findPreference<ConnectedButtonGroupPreference>("animations_mode")?.apply {
                 value =
@@ -345,8 +322,6 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
                 }
             }
 
-        // Stored as a String "0".."3" (older versions may have stored an Integer, which
-        // getAnimationIntensity() still reads), so the row isn't persisted itself.
         animationIntensityPreference?.apply {
             value = ShizukuSettings.getAnimationIntensity().coerceIn(0, 3).toString()
             setOnPreferenceChangeListener { _, newValue ->
@@ -360,24 +335,20 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
                 true
             }
         }
-        // View indicators take their style from the theme overlay, so rebuild the screens.
+
         findPreference<Preference>(ShizukuSettings.Keys.KEY_WAVY_PROGRESS)?.setOnPreferenceChangeListener { _, _ ->
             applyTheme(requiresRecreate = true)
             true
         }
 
-        // Springy vs Standard scheme: Compose screens pick it up live via onThemeChanged; View
-        // components read it when the next screen is created.
         findPreference<Preference>(ShizukuSettings.Keys.KEY_EXPRESSIVE_MOTION_SCHEME)?.setOnPreferenceChangeListener { _, _ ->
             applyTheme(requiresRecreate = false)
             true
         }
         syncIntensityAvailability()
 
-        // Off / Theme / Status color stands in for the status card outline switch + its style.
         findPreference<ConnectedButtonGroupPreference>("status_outline_mode")?.apply {
-            // Each option wears the outline it would give the status card now; picking one runs
-            // through its running and stopped colours, then settles on the current state.
+
             optionColors = { mode ->
                 if (mode == "off") {
                     null
@@ -406,8 +377,6 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
             }
         }
 
-        // Off / Follow system / Always on replaces "Haptic feedback" + its dependent
-        // "Follow system haptics" switch; writes the same two keys.
         findPreference<ConnectedButtonGroupPreference>("haptics_mode")?.apply {
             val prefs = ShizukuSettings.getPreferences()
             value =
@@ -427,7 +396,6 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
             }
         }
 
-        // One UI and one-handed mode always use expanded headers, so the switch does nothing there.
         findPreference<Preference>("expanded_headers_enabled")?.let {
             setChildAvailable(it, !ShizukuSettings.isOneUiThemeEnabled() && !ShizukuSettings.isOneHandedModeEnabled())
         }
@@ -443,14 +411,9 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
             true
         }
 
-        // Experimental features: hide the whole App icon & name section unless enabled there.
         findPreference<Preference>("category_app_identity")?.isVisible =
             ShizukuSettings.isExperimentalAppIdentityEnabled()
 
-        // The manifest's namespace (af.shizuku.manager) differs from the per-flavor applicationId
-        // (context.packageName), so ".LauncherAlias" must resolve against the namespace, not the
-        // package name, or ComponentName construction throws "Component class ... does not exist"
-        // (SHIZUKUPLUS-7R).
         findPreference<TwoStatePreference>("hide_launcher_icon")?.apply {
             isChecked = ShizukuSettings.isHideLauncherIconEnabled()
             setOnPreferenceChangeListener { pref, newValue ->
@@ -478,9 +441,7 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
         }
 
         findPreference<EditTextPreference>("custom_app_name")?.apply {
-            // Don't seed `text`: EditTextPreference.setText() persists, which would save this
-            // flavor's own name as a "custom" one and peer sync would copy it to the other flavor.
-            // Show the effective name in the summary and the dialog instead.
+
             summaryProvider =
                 Preference.SummaryProvider<EditTextPreference> {
                     ShizukuSettings.getCustomAppName(requireContext())
@@ -491,13 +452,13 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
             }
             setOnPreferenceChangeListener { pref, newValue ->
                 if (newValue is String) {
-                    // Entering the default name (or nothing) clears the custom name.
+
                     val name = newValue.trim()
                     ShizukuSettings.setCustomAppName(if (name == getString(R.string.app_name)) "" else name)
-                    // Re-setting the provider is the public way to refresh a provider summary.
+
                     pref.summaryProvider = pref.summaryProvider
                 }
-                // Already persisted above; returning true would write the raw value again.
+
                 false
             }
         }
@@ -521,12 +482,10 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
             }
         }
 
-        // 3. Display settings (edge-to-edge, blur)
         edgeToEdgePreference = findPreference(KEY_EDGE_TO_EDGE)
         edgeToEdgePreference?.let { pref ->
             pref.isChecked = ShizukuSettings.isEdgeToEdgeEnabled()
-            // Android 15+ (API 35) enforces E2E for targetSdk-35 apps — the toggle has no effect
-            // there, so hide it to avoid confusing users (#483).
+
             setChildAvailable(pref, Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM)
             pref.setOnPreferenceChangeListener { _, _ ->
                 applyTheme(requiresRecreate = false)
@@ -539,8 +498,7 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
             pref.isChecked = ShizukuSettings.isBlurUiEnabled()
             setChildAvailable(pref, Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
             pref.setOnPreferenceChangeListener { _, _ ->
-                // window.setBackgroundBlurRadius is set in onCreate; a recreate is needed for it to take
-                // effect. The AppBar translucency also needs onPostCreate to re-run (#449).
+
                 view?.post { applyTheme(requiresRecreate = true) }
                 true
             }
@@ -548,7 +506,7 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
 
         findPreference<TwoStatePreference>(ShizukuSettings.Keys.KEY_EXPRESSIVE_DIALOGS)?.let { pref ->
             pref.isChecked = ShizukuSettings.isExpressiveDialogsEnabled()
-            // Dialog styles resolve from the activity theme, so the overlay needs a recreate.
+
             pref.setOnPreferenceChangeListener { _, _ ->
                 view?.post { applyTheme(requiresRecreate = true) }
                 true
@@ -598,7 +556,6 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
             }
         }
 
-        // 4. Language & System
         languagePreference = requireNotNull(findPreference(KEY_LANGUAGE))
 
         languagePreference.setOnPreferenceChangeListener { _, newValue ->
@@ -609,16 +566,9 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
                     } else {
                         Locale.forLanguageTag(newValue)
                     }
-                // Immediate fallback in case setApplicationLocales() below doesn't trigger a
-                // recreate for some reason; AppActivity.attachBaseContext() re-syncs this from
-                // AppCompatDelegate on every activity creation regardless (#429), so this is
-                // belt-and-suspenders, not the actual mechanism.
+
                 LocaleDelegate.defaultLocale = locale
 
-                // #429: setApplicationLocales() triggers its own recreate on API <33 (and a
-                // config-change/recreate on 33+), so we must NOT also call
-                // applyTheme(requiresRecreate = true) here — that would double-recreate the
-                // activity or risk a recreate loop.
                 val requested =
                     if ("SYSTEM" == newValue) {
                         LocaleListCompat.getEmptyLocaleList()
@@ -628,8 +578,7 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
                 if (AppCompatDelegate.getApplicationLocales() != requested) {
                     AppCompatDelegate.setApplicationLocales(requested)
                 } else {
-                    // No-op locale change (e.g. re-selecting current language) —
-                    // still apply any pending theme-only changes normally.
+
                     applyTheme(requiresRecreate = false)
                 }
             }
@@ -639,7 +588,6 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
         setupLocalePreference(languagePreference)
     }
 
-    /** Intensity needs animations on and isn't used while following the system speed. */
     private fun syncIntensityAvailability(mode: String? = animationsModePreference?.value) {
         animationIntensityPreference?.let { setChildAvailable(it, mode == "custom") }
     }
@@ -651,7 +599,6 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
             else -> DARK_STYLE_STANDARD
         }
 
-    /** Groups that only matter while their switch is on: hidden, not just greyed, to keep the page short. */
     private val groupVisibilityListener =
         android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == "floating_nav_enabled" || key == ShizukuSettings.Keys.KEY_SWIPE_GESTURES_ENABLED) syncGroupVisibility()
@@ -686,11 +633,6 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
         setChildAvailable(darkStylePreference, nightOn)
     }
 
-    /**
-     * Toggle a child's availability through its collapsible category when possible, so the
-     * category's expand/collapse toggle doesn't override the condition. Falls back to a plain
-     * visibility change if the child isn't inside a [CollapsiblePreferenceCategory].
-     */
     private fun setChildAvailable(
         pref: Preference,
         available: Boolean,
@@ -792,7 +734,7 @@ class PersonalizationSettingsFragment : BaseSettingsFragment() {
             "ROSE" -> getString(R.string.settings_accent_rose_applied)
             "SLATE" -> getString(R.string.settings_accent_slate_applied)
             "DEFAULT", null -> getString(R.string.settings_accent_default_applied)
-            // No "... applied" string for the newer accents (Cyan, Neon): use the accent's name.
+
             else -> {
                 val values = resources.getStringArray(R.array.custom_accents_values)
                 resources.getStringArray(R.array.custom_accents).getOrNull(values.indexOf(currentValue))
