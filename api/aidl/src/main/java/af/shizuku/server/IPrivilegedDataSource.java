@@ -1,197 +1,106 @@
-/*
- * This file is auto-generated.  DO NOT MODIFY.
- * Using: aidl -p/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/framework.aidl -o/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/out_aidl -I/storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl /storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl/af/shizuku/server/IPrivilegedDataSource.aidl
- *
- * DO NOT CHECK THIS FILE INTO A CODE TREE (e.g. git, etc..).
- * ALWAYS GENERATE THIS FILE FROM UPDATED AIDL COMPILER
- * AS A BUILD INTERMEDIATE ONLY. THIS IS NOT SOURCE CODE.
- */
 package af.shizuku.server;
-/**
- * Privileged data and control APIs that work from uid 2000 because com.android.shell
- * has them granted as SYSTEM_FIXED — meaning the user cannot revoke them.
- * 
- * Install-time grants (signature-level, always active):
- *   CONTROL_KEYGUARD, READ_WIFI_CREDENTIAL, READ_FRAME_BUFFER, INJECT_EVENTS,
- *   MANAGE_APP_OPS_MODES, CAPTURE_VIDEO_OUTPUT, READ_CLIPBOARD_IN_BACKGROUND,
- *   MODIFY_PHONE_STATE, DUMP, INSTALL_PACKAGES, DELETE_PACKAGES
- * 
- * Runtime grants (SYSTEM_FIXED, cannot be revoked):
- *   READ_SMS, SEND_SMS, READ_CONTACTS, READ_CALL_LOG, CALL_PHONE, READ_PHONE_STATE,
- *   READ_PHONE_NUMBERS, ACCESS_FINE_LOCATION, READ_CALENDAR, GET_ACCOUNTS,
- *   CAMERA, RECORD_AUDIO, WRITE_CONTACTS, WRITE_CALENDAR, WRITE_CALL_LOG
- */
+
 public interface IPrivilegedDataSource extends android.os.IInterface
 {
-  /** Default implementation for IPrivilegedDataSource. */
+
   public static class Default implements af.shizuku.server.IPrivilegedDataSource
   {
-    // ── Screen / Input (READ_FRAME_BUFFER + INJECT_EVENTS) ───────────────────
-    /** Capture the screen as a PNG byte stream. Shell has READ_FRAME_BUFFER. */
+
     @Override public android.os.ParcelFileDescriptor screenshotAsPfd() throws android.os.RemoteException
     {
       return null;
     }
-    /** Synthesize a tap at device coordinates. Shell has INJECT_EVENTS. */
+
     @Override public boolean injectTap(int x, int y) throws android.os.RemoteException
     {
       return false;
     }
-    /** Type text by injecting individual key events. Shell has INJECT_EVENTS. */
+
     @Override public boolean injectText(java.lang.String text) throws android.os.RemoteException
     {
       return false;
     }
-    /** Perform a swipe gesture. Shell has INJECT_EVENTS. */
+
     @Override public boolean injectSwipe(int startX, int startY, int endX, int endY, int durationMs) throws android.os.RemoteException
     {
       return false;
     }
-    /** Press a key by keycode (e.g. 3=Home, 4=Back, 66=Enter). Shell has INJECT_EVENTS. */
+
     @Override public boolean injectKeyEvent(int keyCode) throws android.os.RemoteException
     {
       return false;
     }
-    // ── Messaging (READ_SMS / SEND_SMS — SYSTEM_FIXED runtime) ───────────────
-    /**
-     * Query the SMS content provider. folder: inbox, sent, draft, outbox, all.
-     * Works because uid 2000 has READ_SMS SYSTEM_FIXED — it can never be revoked.
-     */
+
     @Override public java.util.List<android.os.Bundle> getSmsMessages(java.lang.String folder, int maxCount) throws android.os.RemoteException
     {
       return null;
     }
-    /**
-     * Send an SMS directly via the system SMS send API.
-     * Shell has SEND_SMS SYSTEM_FIXED. Returns false on failure.
-     */
+
     @Override public boolean sendSms(java.lang.String recipient, java.lang.String body) throws android.os.RemoteException
     {
       return false;
     }
-    // ── Contacts (READ_CONTACTS — SYSTEM_FIXED runtime) ──────────────────────
-    /**
-     * Query the Contacts content provider for contact display names, phones, and emails.
-     * uid 2000 has READ_CONTACTS SYSTEM_FIXED.
-     */
+
     @Override public java.util.List<android.os.Bundle> getContacts(int maxCount) throws android.os.RemoteException
     {
       return null;
     }
-    // ── Call Log (READ_CALL_LOG — SYSTEM_FIXED runtime) ──────────────────────
-    /**
-     * Query call log entries (type, number, duration, date).
-     * uid 2000 has READ_CALL_LOG SYSTEM_FIXED.
-     */
+
     @Override public java.util.List<android.os.Bundle> getCallLog(int maxCount) throws android.os.RemoteException
     {
       return null;
     }
-    // ── Telephony (READ_PHONE_STATE + READ_PHONE_NUMBERS — SYSTEM_FIXED) ─────
-    /**
-     * Return IMEI, MEID, phone number, network operator, and SIM serial number.
-     * uid 2000 has READ_PHONE_STATE + READ_PHONE_NUMBERS SYSTEM_FIXED.
-     */
+
     @Override public android.os.Bundle getPhoneInfo() throws android.os.RemoteException
     {
       return null;
     }
-    // ── Calendar (READ_CALENDAR — SYSTEM_FIXED runtime) ──────────────────────
-    /**
-     * Query calendar events: title, description, start/end time, location.
-     * uid 2000 has READ_CALENDAR SYSTEM_FIXED.
-     */
+
     @Override public java.util.List<android.os.Bundle> getCalendarEvents(int maxCount) throws android.os.RemoteException
     {
       return null;
     }
-    // ── Accounts (GET_ACCOUNTS — SYSTEM_FIXED runtime) ───────────────────────
-    /**
-     * List all accounts registered with AccountManager (type + name).
-     * uid 2000 has GET_ACCOUNTS SYSTEM_FIXED. Reveals Google, Samsung, app accounts.
-     */
+
     @Override public java.util.List<android.os.Bundle> getAccounts() throws android.os.RemoteException
     {
       return null;
     }
-    // ── Location (ACCESS_FINE_LOCATION — SYSTEM_FIXED runtime) ───────────────
-    /**
-     * Get the last known GPS fix from the location service.
-     * uid 2000 has ACCESS_FINE_LOCATION SYSTEM_FIXED.
-     * Bundle keys: provider, latitude, longitude, accuracy, altitude, speed, bearing, time.
-     */
+
     @Override public android.os.Bundle getLastKnownLocation() throws android.os.RemoteException
     {
       return null;
     }
-    // ── AppOps (MANAGE_APP_OPS_MODES — install permission) ───────────────────
-    /**
-     * Set the AppOps mode for a specific operation on a package.
-     * Mode: "allow", "deny", "ignore", "default".
-     * With MANAGE_APP_OPS_MODES, shell can grant any app access to any AppOps-gated
-     * capability (camera, microphone, SMS, location, etc.) without user confirmation.
-     * This is MORE powerful than pm grant for restricted permissions.
-     */
+
     @Override public boolean setAppOpsMode(java.lang.String packageName, java.lang.String op, java.lang.String mode) throws android.os.RemoteException
     {
       return false;
     }
-    /**
-     * Get the current AppOps mode for a package/op pair.
-     * Returns "allow", "deny", "ignore", "default", or "" on failure.
-     */
+
     @Override public java.lang.String getAppOpsMode(java.lang.String packageName, java.lang.String op) throws android.os.RemoteException
     {
       return null;
     }
-    // ── Keyguard (CONTROL_KEYGUARD — install permission) ─────────────────────
-    /**
-     * Dismiss the keyguard. On non-secure devices: fully unlocks. On secure devices
-     * (PIN/pattern): transitions to the credential entry screen, bypassing swipe-only lock.
-     * Shell has CONTROL_KEYGUARD as an install-time grant.
-     */
+
     @Override public boolean dismissKeyguard() throws android.os.RemoteException
     {
       return false;
     }
-    // ── WiFi (READ_WIFI_CREDENTIAL — install permission) ─────────────────────
-    /**
-     * List saved WiFi networks including pre-shared keys (passwords).
-     * Shell has READ_WIFI_CREDENTIAL as an install-time grant — this was specifically
-     * added to allow ADB to read credentials for testing automation.
-     * Bundle keys: ssid, bssid, key_mgmt, psk (password), frequency.
-     */
+
     @Override public java.util.List<android.os.Bundle> getSavedWifiNetworks() throws android.os.RemoteException
     {
       return null;
     }
-    // ── Clipboard (READ_CLIPBOARD_IN_BACKGROUND — install permission) ─────────
-    /**
-     * Read the current system clipboard content.
-     * Shell has READ_CLIPBOARD_IN_BACKGROUND — bypasses the Android 12+ foreground
-     * restriction that prevents background apps from reading the clipboard.
-     */
+
     @Override public java.lang.String getClipboard() throws android.os.RemoteException
     {
       return null;
     }
-    /**
-     * Write plain text to the system clipboard.
-     * Uses direct IClipboard binder IPC — no Context required.
-     * Shell's uid 2000 is always permitted to write to the clipboard without
-     * being in the foreground (it is in the shell package whitelist).
-     * Returns false if the IClipboard service is unavailable.
-     */
+
     @Override public boolean setClipboard(java.lang.String text) throws android.os.RemoteException
     {
       return false;
     }
-    // ── Notifications (DUMP — install permission) ─────────────────────────────
-    /**
-     * Get all current notifications with full content via 'dumpsys notification --noredact'.
-     * The --noredact flag suppresses the normally-applied content masking.
-     * Shell has DUMP as an install-time grant.
-     */
+
     @Override public java.lang.String getNotifications() throws android.os.RemoteException
     {
       return null;
@@ -201,19 +110,16 @@ public interface IPrivilegedDataSource extends android.os.IInterface
       return null;
     }
   }
-  /** Local-side IPC implementation stub class. */
+
   public static abstract class Stub extends android.os.Binder implements af.shizuku.server.IPrivilegedDataSource
   {
-    /** Construct the stub and attach it to the interface. */
+
     @SuppressWarnings("this-escape")
     public Stub()
     {
       this.attachInterface(this, DESCRIPTOR);
     }
-    /**
-     * Cast an IBinder object into an af.shizuku.server.IPrivilegedDataSource interface,
-     * generating a proxy if needed.
-     */
+
     public static af.shizuku.server.IPrivilegedDataSource asInterface(android.os.IBinder obj)
     {
       if ((obj==null)) {
@@ -447,8 +353,7 @@ public interface IPrivilegedDataSource extends android.os.IInterface
       {
         return DESCRIPTOR;
       }
-      // ── Screen / Input (READ_FRAME_BUFFER + INJECT_EVENTS) ───────────────────
-      /** Capture the screen as a PNG byte stream. Shell has READ_FRAME_BUFFER. */
+
       @Override public android.os.ParcelFileDescriptor screenshotAsPfd() throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -466,7 +371,7 @@ public interface IPrivilegedDataSource extends android.os.IInterface
         }
         return _result;
       }
-      /** Synthesize a tap at device coordinates. Shell has INJECT_EVENTS. */
+
       @Override public boolean injectTap(int x, int y) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -486,7 +391,7 @@ public interface IPrivilegedDataSource extends android.os.IInterface
         }
         return _result;
       }
-      /** Type text by injecting individual key events. Shell has INJECT_EVENTS. */
+
       @Override public boolean injectText(java.lang.String text) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -505,7 +410,7 @@ public interface IPrivilegedDataSource extends android.os.IInterface
         }
         return _result;
       }
-      /** Perform a swipe gesture. Shell has INJECT_EVENTS. */
+
       @Override public boolean injectSwipe(int startX, int startY, int endX, int endY, int durationMs) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -528,7 +433,7 @@ public interface IPrivilegedDataSource extends android.os.IInterface
         }
         return _result;
       }
-      /** Press a key by keycode (e.g. 3=Home, 4=Back, 66=Enter). Shell has INJECT_EVENTS. */
+
       @Override public boolean injectKeyEvent(int keyCode) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -547,11 +452,7 @@ public interface IPrivilegedDataSource extends android.os.IInterface
         }
         return _result;
       }
-      // ── Messaging (READ_SMS / SEND_SMS — SYSTEM_FIXED runtime) ───────────────
-      /**
-       * Query the SMS content provider. folder: inbox, sent, draft, outbox, all.
-       * Works because uid 2000 has READ_SMS SYSTEM_FIXED — it can never be revoked.
-       */
+
       @Override public java.util.List<android.os.Bundle> getSmsMessages(java.lang.String folder, int maxCount) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -571,10 +472,7 @@ public interface IPrivilegedDataSource extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Send an SMS directly via the system SMS send API.
-       * Shell has SEND_SMS SYSTEM_FIXED. Returns false on failure.
-       */
+
       @Override public boolean sendSms(java.lang.String recipient, java.lang.String body) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -594,11 +492,7 @@ public interface IPrivilegedDataSource extends android.os.IInterface
         }
         return _result;
       }
-      // ── Contacts (READ_CONTACTS — SYSTEM_FIXED runtime) ──────────────────────
-      /**
-       * Query the Contacts content provider for contact display names, phones, and emails.
-       * uid 2000 has READ_CONTACTS SYSTEM_FIXED.
-       */
+
       @Override public java.util.List<android.os.Bundle> getContacts(int maxCount) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -617,11 +511,7 @@ public interface IPrivilegedDataSource extends android.os.IInterface
         }
         return _result;
       }
-      // ── Call Log (READ_CALL_LOG — SYSTEM_FIXED runtime) ──────────────────────
-      /**
-       * Query call log entries (type, number, duration, date).
-       * uid 2000 has READ_CALL_LOG SYSTEM_FIXED.
-       */
+
       @Override public java.util.List<android.os.Bundle> getCallLog(int maxCount) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -640,11 +530,7 @@ public interface IPrivilegedDataSource extends android.os.IInterface
         }
         return _result;
       }
-      // ── Telephony (READ_PHONE_STATE + READ_PHONE_NUMBERS — SYSTEM_FIXED) ─────
-      /**
-       * Return IMEI, MEID, phone number, network operator, and SIM serial number.
-       * uid 2000 has READ_PHONE_STATE + READ_PHONE_NUMBERS SYSTEM_FIXED.
-       */
+
       @Override public android.os.Bundle getPhoneInfo() throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -662,11 +548,7 @@ public interface IPrivilegedDataSource extends android.os.IInterface
         }
         return _result;
       }
-      // ── Calendar (READ_CALENDAR — SYSTEM_FIXED runtime) ──────────────────────
-      /**
-       * Query calendar events: title, description, start/end time, location.
-       * uid 2000 has READ_CALENDAR SYSTEM_FIXED.
-       */
+
       @Override public java.util.List<android.os.Bundle> getCalendarEvents(int maxCount) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -685,11 +567,7 @@ public interface IPrivilegedDataSource extends android.os.IInterface
         }
         return _result;
       }
-      // ── Accounts (GET_ACCOUNTS — SYSTEM_FIXED runtime) ───────────────────────
-      /**
-       * List all accounts registered with AccountManager (type + name).
-       * uid 2000 has GET_ACCOUNTS SYSTEM_FIXED. Reveals Google, Samsung, app accounts.
-       */
+
       @Override public java.util.List<android.os.Bundle> getAccounts() throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -707,12 +585,7 @@ public interface IPrivilegedDataSource extends android.os.IInterface
         }
         return _result;
       }
-      // ── Location (ACCESS_FINE_LOCATION — SYSTEM_FIXED runtime) ───────────────
-      /**
-       * Get the last known GPS fix from the location service.
-       * uid 2000 has ACCESS_FINE_LOCATION SYSTEM_FIXED.
-       * Bundle keys: provider, latitude, longitude, accuracy, altitude, speed, bearing, time.
-       */
+
       @Override public android.os.Bundle getLastKnownLocation() throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -730,14 +603,7 @@ public interface IPrivilegedDataSource extends android.os.IInterface
         }
         return _result;
       }
-      // ── AppOps (MANAGE_APP_OPS_MODES — install permission) ───────────────────
-      /**
-       * Set the AppOps mode for a specific operation on a package.
-       * Mode: "allow", "deny", "ignore", "default".
-       * With MANAGE_APP_OPS_MODES, shell can grant any app access to any AppOps-gated
-       * capability (camera, microphone, SMS, location, etc.) without user confirmation.
-       * This is MORE powerful than pm grant for restricted permissions.
-       */
+
       @Override public boolean setAppOpsMode(java.lang.String packageName, java.lang.String op, java.lang.String mode) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -758,10 +624,7 @@ public interface IPrivilegedDataSource extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Get the current AppOps mode for a package/op pair.
-       * Returns "allow", "deny", "ignore", "default", or "" on failure.
-       */
+
       @Override public java.lang.String getAppOpsMode(java.lang.String packageName, java.lang.String op) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -781,12 +644,7 @@ public interface IPrivilegedDataSource extends android.os.IInterface
         }
         return _result;
       }
-      // ── Keyguard (CONTROL_KEYGUARD — install permission) ─────────────────────
-      /**
-       * Dismiss the keyguard. On non-secure devices: fully unlocks. On secure devices
-       * (PIN/pattern): transitions to the credential entry screen, bypassing swipe-only lock.
-       * Shell has CONTROL_KEYGUARD as an install-time grant.
-       */
+
       @Override public boolean dismissKeyguard() throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -804,13 +662,7 @@ public interface IPrivilegedDataSource extends android.os.IInterface
         }
         return _result;
       }
-      // ── WiFi (READ_WIFI_CREDENTIAL — install permission) ─────────────────────
-      /**
-       * List saved WiFi networks including pre-shared keys (passwords).
-       * Shell has READ_WIFI_CREDENTIAL as an install-time grant — this was specifically
-       * added to allow ADB to read credentials for testing automation.
-       * Bundle keys: ssid, bssid, key_mgmt, psk (password), frequency.
-       */
+
       @Override public java.util.List<android.os.Bundle> getSavedWifiNetworks() throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -828,12 +680,7 @@ public interface IPrivilegedDataSource extends android.os.IInterface
         }
         return _result;
       }
-      // ── Clipboard (READ_CLIPBOARD_IN_BACKGROUND — install permission) ─────────
-      /**
-       * Read the current system clipboard content.
-       * Shell has READ_CLIPBOARD_IN_BACKGROUND — bypasses the Android 12+ foreground
-       * restriction that prevents background apps from reading the clipboard.
-       */
+
       @Override public java.lang.String getClipboard() throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -851,13 +698,7 @@ public interface IPrivilegedDataSource extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Write plain text to the system clipboard.
-       * Uses direct IClipboard binder IPC — no Context required.
-       * Shell's uid 2000 is always permitted to write to the clipboard without
-       * being in the foreground (it is in the shell package whitelist).
-       * Returns false if the IClipboard service is unavailable.
-       */
+
       @Override public boolean setClipboard(java.lang.String text) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -876,12 +717,7 @@ public interface IPrivilegedDataSource extends android.os.IInterface
         }
         return _result;
       }
-      // ── Notifications (DUMP — install permission) ─────────────────────────────
-      /**
-       * Get all current notifications with full content via 'dumpsys notification --noredact'.
-       * The --noredact flag suppresses the normally-applied content masking.
-       * Shell has DUMP as an install-time grant.
-       */
+
       @Override public java.lang.String getNotifications() throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -921,119 +757,49 @@ public interface IPrivilegedDataSource extends android.os.IInterface
     static final int TRANSACTION_setClipboard = (android.os.IBinder.FIRST_CALL_TRANSACTION + 18);
     static final int TRANSACTION_getNotifications = (android.os.IBinder.FIRST_CALL_TRANSACTION + 19);
   }
-  /** @hide */
+
   public static final java.lang.String DESCRIPTOR = "af.shizuku.server.IPrivilegedDataSource";
-  // ── Screen / Input (READ_FRAME_BUFFER + INJECT_EVENTS) ───────────────────
-  /** Capture the screen as a PNG byte stream. Shell has READ_FRAME_BUFFER. */
+
   public android.os.ParcelFileDescriptor screenshotAsPfd() throws android.os.RemoteException;
-  /** Synthesize a tap at device coordinates. Shell has INJECT_EVENTS. */
+
   public boolean injectTap(int x, int y) throws android.os.RemoteException;
-  /** Type text by injecting individual key events. Shell has INJECT_EVENTS. */
+
   public boolean injectText(java.lang.String text) throws android.os.RemoteException;
-  /** Perform a swipe gesture. Shell has INJECT_EVENTS. */
+
   public boolean injectSwipe(int startX, int startY, int endX, int endY, int durationMs) throws android.os.RemoteException;
-  /** Press a key by keycode (e.g. 3=Home, 4=Back, 66=Enter). Shell has INJECT_EVENTS. */
+
   public boolean injectKeyEvent(int keyCode) throws android.os.RemoteException;
-  // ── Messaging (READ_SMS / SEND_SMS — SYSTEM_FIXED runtime) ───────────────
-  /**
-   * Query the SMS content provider. folder: inbox, sent, draft, outbox, all.
-   * Works because uid 2000 has READ_SMS SYSTEM_FIXED — it can never be revoked.
-   */
+
   public java.util.List<android.os.Bundle> getSmsMessages(java.lang.String folder, int maxCount) throws android.os.RemoteException;
-  /**
-   * Send an SMS directly via the system SMS send API.
-   * Shell has SEND_SMS SYSTEM_FIXED. Returns false on failure.
-   */
+
   public boolean sendSms(java.lang.String recipient, java.lang.String body) throws android.os.RemoteException;
-  // ── Contacts (READ_CONTACTS — SYSTEM_FIXED runtime) ──────────────────────
-  /**
-   * Query the Contacts content provider for contact display names, phones, and emails.
-   * uid 2000 has READ_CONTACTS SYSTEM_FIXED.
-   */
+
   public java.util.List<android.os.Bundle> getContacts(int maxCount) throws android.os.RemoteException;
-  // ── Call Log (READ_CALL_LOG — SYSTEM_FIXED runtime) ──────────────────────
-  /**
-   * Query call log entries (type, number, duration, date).
-   * uid 2000 has READ_CALL_LOG SYSTEM_FIXED.
-   */
+
   public java.util.List<android.os.Bundle> getCallLog(int maxCount) throws android.os.RemoteException;
-  // ── Telephony (READ_PHONE_STATE + READ_PHONE_NUMBERS — SYSTEM_FIXED) ─────
-  /**
-   * Return IMEI, MEID, phone number, network operator, and SIM serial number.
-   * uid 2000 has READ_PHONE_STATE + READ_PHONE_NUMBERS SYSTEM_FIXED.
-   */
+
   public android.os.Bundle getPhoneInfo() throws android.os.RemoteException;
-  // ── Calendar (READ_CALENDAR — SYSTEM_FIXED runtime) ──────────────────────
-  /**
-   * Query calendar events: title, description, start/end time, location.
-   * uid 2000 has READ_CALENDAR SYSTEM_FIXED.
-   */
+
   public java.util.List<android.os.Bundle> getCalendarEvents(int maxCount) throws android.os.RemoteException;
-  // ── Accounts (GET_ACCOUNTS — SYSTEM_FIXED runtime) ───────────────────────
-  /**
-   * List all accounts registered with AccountManager (type + name).
-   * uid 2000 has GET_ACCOUNTS SYSTEM_FIXED. Reveals Google, Samsung, app accounts.
-   */
+
   public java.util.List<android.os.Bundle> getAccounts() throws android.os.RemoteException;
-  // ── Location (ACCESS_FINE_LOCATION — SYSTEM_FIXED runtime) ───────────────
-  /**
-   * Get the last known GPS fix from the location service.
-   * uid 2000 has ACCESS_FINE_LOCATION SYSTEM_FIXED.
-   * Bundle keys: provider, latitude, longitude, accuracy, altitude, speed, bearing, time.
-   */
+
   public android.os.Bundle getLastKnownLocation() throws android.os.RemoteException;
-  // ── AppOps (MANAGE_APP_OPS_MODES — install permission) ───────────────────
-  /**
-   * Set the AppOps mode for a specific operation on a package.
-   * Mode: "allow", "deny", "ignore", "default".
-   * With MANAGE_APP_OPS_MODES, shell can grant any app access to any AppOps-gated
-   * capability (camera, microphone, SMS, location, etc.) without user confirmation.
-   * This is MORE powerful than pm grant for restricted permissions.
-   */
+
   public boolean setAppOpsMode(java.lang.String packageName, java.lang.String op, java.lang.String mode) throws android.os.RemoteException;
-  /**
-   * Get the current AppOps mode for a package/op pair.
-   * Returns "allow", "deny", "ignore", "default", or "" on failure.
-   */
+
   public java.lang.String getAppOpsMode(java.lang.String packageName, java.lang.String op) throws android.os.RemoteException;
-  // ── Keyguard (CONTROL_KEYGUARD — install permission) ─────────────────────
-  /**
-   * Dismiss the keyguard. On non-secure devices: fully unlocks. On secure devices
-   * (PIN/pattern): transitions to the credential entry screen, bypassing swipe-only lock.
-   * Shell has CONTROL_KEYGUARD as an install-time grant.
-   */
+
   public boolean dismissKeyguard() throws android.os.RemoteException;
-  // ── WiFi (READ_WIFI_CREDENTIAL — install permission) ─────────────────────
-  /**
-   * List saved WiFi networks including pre-shared keys (passwords).
-   * Shell has READ_WIFI_CREDENTIAL as an install-time grant — this was specifically
-   * added to allow ADB to read credentials for testing automation.
-   * Bundle keys: ssid, bssid, key_mgmt, psk (password), frequency.
-   */
+
   public java.util.List<android.os.Bundle> getSavedWifiNetworks() throws android.os.RemoteException;
-  // ── Clipboard (READ_CLIPBOARD_IN_BACKGROUND — install permission) ─────────
-  /**
-   * Read the current system clipboard content.
-   * Shell has READ_CLIPBOARD_IN_BACKGROUND — bypasses the Android 12+ foreground
-   * restriction that prevents background apps from reading the clipboard.
-   */
+
   public java.lang.String getClipboard() throws android.os.RemoteException;
-  /**
-   * Write plain text to the system clipboard.
-   * Uses direct IClipboard binder IPC — no Context required.
-   * Shell's uid 2000 is always permitted to write to the clipboard without
-   * being in the foreground (it is in the shell package whitelist).
-   * Returns false if the IClipboard service is unavailable.
-   */
+
   public boolean setClipboard(java.lang.String text) throws android.os.RemoteException;
-  // ── Notifications (DUMP — install permission) ─────────────────────────────
-  /**
-   * Get all current notifications with full content via 'dumpsys notification --noredact'.
-   * The --noredact flag suppresses the normally-applied content masking.
-   * Shell has DUMP as an install-time grant.
-   */
+
   public java.lang.String getNotifications() throws android.os.RemoteException;
-  /** @hide */
+
   static class _Parcel {
     static private <T> T readTypedObject(
         android.os.Parcel parcel,
