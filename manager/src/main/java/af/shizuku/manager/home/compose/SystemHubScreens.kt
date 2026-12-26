@@ -106,9 +106,6 @@ fun ServerMetricsScreen(
     var serverUid by remember { mutableIntStateOf(-1) }
     var seContext by remember { mutableStateOf<String?>(null) }
 
-    // Uptime ticks locally every second from the last sampled value, so the server is only polled
-    // every 2 s - and all binder work runs off the main thread (it used to make up to six IPCs a
-    // second on Main, including ones whose answers never change while the server is up).
     var uptimeBaseMs by remember { mutableStateOf(-1L) }
     var uptimeSampledAt by remember { mutableStateOf(0L) }
     val memoryHistory = remember { androidx.compose.runtime.mutableStateListOf<Float>() }
@@ -194,7 +191,7 @@ fun ServerMetricsScreen(
         if (oneHandedTop > 0.dp) {
             Spacer(modifier = Modifier.height(oneHandedTop))
         }
-        // Server State Banner
+
         when {
             isServerRunning == false -> {
                 Card(
@@ -244,7 +241,7 @@ fun ServerMetricsScreen(
                     shape = MaterialTheme.shapes.extraLarge,
                     colors =
                         CardDefaults.cardColors(
-                            // Live status: same role as the Settings status banner.
+
                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
                         ),
                     modifier = Modifier.fillMaxWidth(),
@@ -331,8 +328,7 @@ fun ServerMetricsScreen(
                 }
             }
         } else if (isServerRunning == true) {
-            // Metrics Diagnostic Cards
-            // Two glanceable tiles side by side with synchronized height (IntrinsicSize.Max)
+
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
@@ -391,7 +387,7 @@ fun ServerMetricsScreen(
                             modifier = Modifier.fillMaxWidth(),
                             color = MaterialTheme.colorScheme.primary,
                             trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                            // Animations off or scale 0: draw the wave but keep it still.
+
                             waveSpeed = if (ShizukuSettings.scaledAnimationDuration(200) > 0) 10.dp else 0.dp,
                         )
                     } else {
@@ -498,10 +494,6 @@ fun ActivityLogScreen(
     var showClearDialog by remember { mutableStateOf(false) }
     val expandedKeys = remember { mutableStateListOf<String>() }
 
-    // Pre-resolve app labels for filtering / sorting
-    // Published as a new immutable map once resolved: the filter/sort/group steps below are
-    // remember()-keyed on it, and mutating one map in place never changed the key, so labels that
-    // arrived later were never used for search, sort-by-app or group-by-app.
     var appLabels by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     LaunchedEffect(rawLogs) {
         val pm = context.packageManager
@@ -527,10 +519,9 @@ fun ActivityLogScreen(
         appLabels = known + resolved
     }
 
-    // Process logs: Filter -> Group/Stack -> Sort
     val processedGroups =
         remember(rawLogs, selectedTypes, currentSort, stackRepetitive, searchQuery, appLabels, isConnectedAppsOnly) {
-            // 1. Filter by event type
+
             var filtered =
                 if (selectedTypes.isEmpty()) {
                     rawLogs
@@ -538,12 +529,10 @@ fun ActivityLogScreen(
                     rawLogs.filter { it.eventType in selectedTypes }
                 }
 
-            // 1b. Filter connected client apps only
             if (isConnectedAppsOnly) {
                 filtered = filtered.filter { it.packageName != context.packageName }
             }
 
-            // 2. Filter by search query
             if (searchQuery.isNotBlank()) {
                 val q = searchQuery.trim().lowercase()
                 filtered =
@@ -556,7 +545,6 @@ fun ActivityLogScreen(
                     }
             }
 
-            // 3. Stacking
             val groups: List<LogGroup> =
                 if (stackRepetitive) {
                     val map = linkedMapOf<String, MutableList<ActivityLogRecord>>()
@@ -583,7 +571,6 @@ fun ActivityLogScreen(
                     }
                 }
 
-            // 4. Sort
             when (currentSort) {
                 ActivityLogSort.NEWEST -> groups.sortedByDescending { it.primaryRecord.timestamp }
                 ActivityLogSort.OLDEST -> groups.sortedBy { it.primaryRecord.timestamp }
@@ -690,7 +677,7 @@ fun ActivityLogScreen(
                     .fillMaxSize()
                     .padding(top = if (showTopBar) 0.dp else oneHandedTop),
         ) {
-            // Search Bar
+
             AnimatedVisibility(visible = isSearchActive) {
                 OutlinedTextField(
                     value = searchQuery,
@@ -725,7 +712,6 @@ fun ActivityLogScreen(
                 )
             }
 
-            // Filter & Control Chips Row (Morphe style)
             Row(
                 modifier =
                     Modifier
@@ -733,7 +719,7 @@ fun ActivityLogScreen(
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Scrollable filters and toggles on the left
+
                 Row(
                     modifier =
                         Modifier
@@ -742,7 +728,7 @@ fun ActivityLogScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // Search toggle chip
+
                     FilterChip(
                         selected = isSearchActive,
                         onClick = {
@@ -760,7 +746,6 @@ fun ActivityLogScreen(
                         },
                     )
 
-                    // Connected Apps Filter Pill
                     FilterChip(
                         selected = isConnectedAppsOnly,
                         onClick = {
@@ -781,7 +766,6 @@ fun ActivityLogScreen(
                         },
                     )
 
-                    // Grouping Dropdown Chip
                     Box {
                         FilterChip(
                             selected = currentGrouping != ActivityLogGrouping.NONE,
@@ -815,7 +799,6 @@ fun ActivityLogScreen(
                         }
                     }
 
-                    // Stacking Chip (Morphe style)
                     FilterChip(
                         selected = stackRepetitive,
                         onClick = {
@@ -825,7 +808,6 @@ fun ActivityLogScreen(
                         label = { Text(stringResource(R.string.activity_log_stack_activities)) },
                     )
 
-                    // Export Logs Chip
                     FilterChip(
                         selected = false,
                         onClick = {
@@ -856,7 +838,6 @@ fun ActivityLogScreen(
                         },
                     )
 
-                    // Clear Logs Chip
                     FilterChip(
                         selected = false,
                         onClick = {
@@ -874,7 +855,6 @@ fun ActivityLogScreen(
                         },
                     )
 
-                    // "All" Chip
                     FilterChip(
                         selected = selectedTypes.isEmpty(),
                         onClick = {
@@ -884,7 +864,6 @@ fun ActivityLogScreen(
                         label = { Text(stringResource(R.string.activity_log_filter_all)) },
                     )
 
-                    // Multi-select Event Type Chips
                     ActivityEventType.values().forEach { type ->
                         val labelRes =
                             when (type) {
@@ -914,7 +893,6 @@ fun ActivityLogScreen(
                     }
                 }
 
-                // Vertical divider line separating scrollable chips from static sort chip
                 Box(
                     modifier =
                         Modifier
@@ -924,7 +902,6 @@ fun ActivityLogScreen(
                             .background(MaterialTheme.colorScheme.outlineVariant),
                 )
 
-                // Static Sort Dropdown Chip on the right for one-handed reachability
                 Box {
                     FilterChip(
                         selected = false,
@@ -959,7 +936,6 @@ fun ActivityLogScreen(
                 }
             }
 
-            // Main Timeline Content
             if (processedGroups.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
@@ -1268,7 +1244,7 @@ private fun ActivityLogTimelineRow(
                 .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.Top,
     ) {
-        // Vertical connecting timeline rail matching Morphe timeline design
+
         Canvas(
             modifier =
                 Modifier
@@ -1279,7 +1255,6 @@ private fun ActivityLogTimelineRow(
             val nodeY = 22.dp.toPx()
             val railStroke = 2.dp.toPx()
 
-            // Continuous connecting rail
             val startY = if (isFirst) nodeY else 0f
             val endY = if (isLast) nodeY else size.height
             if (endY > startY) {
@@ -1291,7 +1266,6 @@ private fun ActivityLogTimelineRow(
                 )
             }
 
-            // Outer glowing halo (matching Changelog TimelineRailView 10dp * scale)
             val haloRadius = 10.dp.toPx() * if (isLatest) pulseScale else 1f
             drawCircle(
                 color = typeColor.copy(alpha = if (isLatest) 0.32f else 0.16f),
@@ -1299,16 +1273,14 @@ private fun ActivityLogTimelineRow(
                 center = Offset(cx, nodeY),
             )
 
-            // Outer colored border / ring (6dp outer ring)
             drawCircle(
                 color = typeColor,
                 radius = 6.dp.toPx(),
                 center = Offset(cx, nodeY),
             )
 
-            // Inner center dot / nested indicator for stacked events
             if (isStacked) {
-                // Nested concentric indicator for repetitive activity stack
+
                 drawCircle(
                     color = Color.White.copy(alpha = 0.85f),
                     radius = 3.dp.toPx(),
@@ -1325,7 +1297,6 @@ private fun ActivityLogTimelineRow(
 
         Spacer(modifier = Modifier.width(6.dp))
 
-        // M3E expressive Card with interactive elevation & animated expansion
         val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
         Card(
             border =
@@ -1393,7 +1364,6 @@ private fun ActivityLogTimelineRow(
                     }
                     Spacer(modifier = Modifier.width(6.dp))
 
-                    // Occurrence badge if stacked (e.g. 5x)
                     if (isStacked) {
                         Surface(
                             shape = CircleShape,
@@ -1410,7 +1380,6 @@ private fun ActivityLogTimelineRow(
                         Spacer(modifier = Modifier.width(6.dp))
                     }
 
-                    // Event type status badge
                     Surface(
                         shape = CircleShape,
                         color = containerPair(typeColor).first,
@@ -1425,7 +1394,6 @@ private fun ActivityLogTimelineRow(
                     }
                     Spacer(modifier = Modifier.width(6.dp))
 
-                    // Interactive chevron indicator
                     Icon(
                         painter = painterResource(R.drawable.ic_outline_expand_more_24),
                         contentDescription = null,
@@ -1445,7 +1413,6 @@ private fun ActivityLogTimelineRow(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
 
-                // Expandable details (package name, copy button, stacked occurrences)
                 AnimatedVisibility(visible = isExpanded) {
                     Column(
                         modifier =
@@ -1491,7 +1458,6 @@ private fun ActivityLogTimelineRow(
                             }
                         }
 
-                        // Exact time
                         Text(
                             text = dateFormat.format(Date(record.timestamp)),
                             style = MaterialTheme.typography.labelSmall,
@@ -1499,7 +1465,6 @@ private fun ActivityLogTimelineRow(
                             modifier = Modifier.padding(top = 2.dp),
                         )
 
-                        // If stacked repetitive events: show accordion sub-timeline of occurrences
                         if (isStacked) {
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
@@ -1544,7 +1509,7 @@ private fun ActivityLogTimelineRow(
 }
 
 private fun formatRelativeTime(timestamp: Long): String =
-    // Platform-localized ("5 min. ago", "Yesterday", …) instead of hardcoded English.
+
     android.text.format.DateUtils
         .getRelativeTimeSpanString(
             timestamp,
@@ -1600,10 +1565,9 @@ private class ServerSample(
     val stats: android.os.Bundle? = null,
 )
 
-/** One poll of the server; call on a background dispatcher. */
 private fun collectServerSample(fetchStaticInfo: Boolean): ServerSample {
     if (!runCatching { Shizuku.pingBinder() }.getOrDefault(false)) return ServerSample(alive = false)
-    // uid / patch / SELinux context can't change while this server instance is up: fetch once.
+
     var uid: Int? = null
     var patch: Int? = null
     var se: String? = null
@@ -1617,8 +1581,7 @@ private fun collectServerSample(fetchStaticInfo: Boolean): ServerSample {
     val service =
         moe.shizuku.server.IShizukuService.Stub
             .asInterface(binder)
-    // Read-only: never flip server feature flags from here. The server exempts the manager from
-    // the ai_core_plus gate; an older server that still returns null just shows no stats.
+
     val ai: af.shizuku.server.IAICorePlus? = runCatching { service.aiCorePlus }.getOrNull()
     return ServerSample(true, uid, patch, se, runCatching { ai?.serverStats }.getOrNull())
 }
@@ -1704,7 +1667,6 @@ private fun StatTile(
     }
 }
 
-/** Heap usage over the last ~2 minutes (one point per 2 s poll), scaled 0-100%. */
 @Composable
 private fun MemorySparkline(
     values: List<Float>,
@@ -1740,10 +1702,6 @@ private fun MemorySparkline(
     }
 }
 
-/**
- * The container / on-container pair for a scheme role used as an accent (badges, type chips),
- * instead of the role at low alpha, which drifts with whatever sits underneath.
- */
 @Composable
 private fun containerPair(role: Color): Pair<Color, Color> {
     val cs = MaterialTheme.colorScheme
