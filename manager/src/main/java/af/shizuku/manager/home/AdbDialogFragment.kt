@@ -53,14 +53,13 @@ class AdbDialogFragment : DialogFragment() {
                 setNegativeButton(android.R.string.cancel, null)
                 setPositiveButton(R.string.development_settings, null)
 
-                // Samsung Specific: Launch in Pop-up mode
                 if (EnvironmentUtils.isSamsung()) {
                     setNeutralButton(R.string.adb_dialog_popup_settings) { _, _ ->
                         val intent =
                             SettingsPage.Developer.WirelessDebugging.buildIntent(context).apply {
-                                // Samsung specific flags for Pop-up window
+
                                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
-                                putExtra("android.intent.extra.WINDOW_MODE", 5) // WINDOW_MODE_FREEFORM
+                                putExtra("android.intent.extra.WINDOW_MODE", 5)
                                 putExtra("com.samsung.android.intent.extra.LAUNCH_MODE", 4)
                             }
                         try {
@@ -147,8 +146,6 @@ class AdbDialogFragment : DialogFragment() {
             AdbPairDialogFragment().show(parentFragmentManager, null)
         }
 
-        // Active loopback probe: checks local TCP port (5555, lastPort, etc.)
-        // without waiting for mDNS, allowing instantaneous connection on 5G/cellular.
         binding.probeStatusText.isVisible = true
         binding.probeStatusText.setText(R.string.dialog_adb_probing_loopback)
         probeJob =
@@ -197,15 +194,9 @@ class AdbDialogFragment : DialogFragment() {
     }
 
     companion object {
-        // In the arguments rather than a field so a recreated dialog keeps its origin.
+
         private const val ARG_USER_GESTURE = "user_gesture"
 
-        /**
-         * A discovery dialog opened by a tap on the Home card's Start button: the start it makes
-         * once a port resolves is that tap's, so it carries [StarterActivity.EXTRA_USER_GESTURE].
-         * Every other route (start_service_via_wadb, the launcher
-         * shortcut, onboarding) uses the plain constructor and stays unconfirmed.
-         */
         fun forUserGesture(): AdbDialogFragment =
             AdbDialogFragment().apply {
                 arguments = Bundle().apply { putBoolean(ARG_USER_GESTURE, true) }
