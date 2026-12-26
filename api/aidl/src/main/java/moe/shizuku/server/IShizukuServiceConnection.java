@@ -1,15 +1,7 @@
-/*
- * This file is auto-generated.  DO NOT MODIFY.
- * Using: aidl -p/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/framework.aidl -o/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/out_aidl -I/storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl /storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl/moe/shizuku/server/IShizukuServiceConnection.aidl
- *
- * DO NOT CHECK THIS FILE INTO A CODE TREE (e.g. git, etc..).
- * ALWAYS GENERATE THIS FILE FROM UPDATED AIDL COMPILER
- * AS A BUILD INTERMEDIATE ONLY. THIS IS NOT SOURCE CODE.
- */
 package moe.shizuku.server;
 public interface IShizukuServiceConnection extends android.os.IInterface
 {
-  /** Default implementation for IShizukuServiceConnection. */
+
   public static class Default implements moe.shizuku.server.IShizukuServiceConnection
   {
     @Override public void connected(android.os.IBinder service) throws android.os.RemoteException
@@ -23,19 +15,16 @@ public interface IShizukuServiceConnection extends android.os.IInterface
       return null;
     }
   }
-  /** Local-side IPC implementation stub class. */
+
   public static abstract class Stub extends android.os.Binder implements moe.shizuku.server.IShizukuServiceConnection
   {
-    /** Construct the stub and attach it to the interface. */
+
     @SuppressWarnings("this-escape")
     public Stub()
     {
       this.attachInterface(this, DESCRIPTOR);
     }
-    /**
-     * Cast an IBinder object into an moe.shizuku.server.IShizukuServiceConnection interface,
-     * generating a proxy if needed.
-     */
+
     public static moe.shizuku.server.IShizukuServiceConnection asInterface(android.os.IBinder obj)
     {
       if ((obj==null)) {
@@ -124,7 +113,7 @@ public interface IShizukuServiceConnection extends android.os.IInterface
     static final int TRANSACTION_connected = (android.os.IBinder.FIRST_CALL_TRANSACTION + 0);
     static final int TRANSACTION_died = (android.os.IBinder.FIRST_CALL_TRANSACTION + 1);
   }
-  /** @hide */
+
   public static final java.lang.String DESCRIPTOR = "moe.shizuku.server.IShizukuServiceConnection";
   public void connected(android.os.IBinder service) throws android.os.RemoteException;
   public void died() throws android.os.RemoteException;
