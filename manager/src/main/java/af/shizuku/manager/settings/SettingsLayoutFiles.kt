@@ -6,7 +6,6 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 
-/** Export and import of layout files through the system file picker. Imports are validated and saved, never applied directly. */
 object SettingsLayoutFiles {
     fun export(
         context: Context,
@@ -26,11 +25,11 @@ object SettingsLayoutFiles {
         uri: Uri,
         onChanged: () -> Unit,
     ) {
-        // The picker can hand back a slow (cloud) file, so read and decode off the main thread.
+
         Thread {
             val raw =
                 try {
-                    // Read one byte past the cap so an oversized file is rejected without loading all of it.
+
                     context.contentResolver
                         .openInputStream(uri)
                         ?.use { it.readCapped(SettingsLayoutRules.MAX_IMPORT_BYTES + 1) }
