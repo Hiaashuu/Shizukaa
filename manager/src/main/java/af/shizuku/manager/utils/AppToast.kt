@@ -6,13 +6,8 @@ import android.content.Context
 import android.widget.Toast
 import timber.log.Timber
 
-/**
- * A toast that only shows over the app's own screens, unless the user allowed messages over other
- * apps. A toast posted from the background lands on whatever app is open, where it reads as that
- * app's message.
- */
 object AppToast {
-    /** Shows [text], or returns false when it was held back (the caller may notify instead). */
+
     fun show(
         context: Context,
         text: CharSequence,
