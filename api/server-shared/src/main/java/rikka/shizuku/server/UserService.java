@@ -63,7 +63,6 @@ public class UserService {
 
             DdmHandleAppName.setAppName(name != null ? name : pkg + ":user_service", userId);
 
-            //noinspection InstantiationOfUtilityClass
             UserHandle userHandle = Refine.unsafeCast(
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
                             ? UserHandleHidden.of(userId)
@@ -81,8 +80,7 @@ public class UserService {
                 mInitialApplication.setAccessible(true);
                 mInitialApplication.set(activityThread, application);
             } catch (Throwable e) {
-                // Catch any errors initializing the application, and use the old Context method as a fallback instead
-                // Especially relevant for MediaTek devices, see GitHub issue 1171
+
                 Log.w(TAG, "Failed to initialize Application, using Context as fallback", e);
                 application = null;
             }
