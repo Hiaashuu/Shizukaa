@@ -7,13 +7,6 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import timber.log.Timber
 
-/**
- * Builds a Room database, preferring device-protected storage so it survives direct boot; falls
- * back to regular app storage if that context isn't usable (some devices map
- * createDeviceProtectedStorageContext() back to credential-encrypted storage that isn't yet
- * accessible), then to an in-memory database as a last resort so storage issues never crash the
- * app outright. Shared by [ActivityLogDatabase] and [ScriptSnippetDatabase].
- */
 internal fun <T : RoomDatabase> buildRoomDatabaseWithStorageFallback(
     context: Context,
     databaseName: String,
