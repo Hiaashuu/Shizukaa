@@ -6,13 +6,8 @@ import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
 import timber.log.Timber
 
-/**
- * Installs an APK bundled in assets through the Shizuku+ server, the way the Compat Hub card does:
- * the bytes are piped to the server's stdin and written to /data/local/tmp, because the shell user
- * can't read this app's own storage (#446).
- */
 object BundledApkInstaller {
-    /** Returns null on success, or what went wrong (pm's own message when it refuses). */
+
     @Suppress("DEPRECATION")
     suspend fun install(
         context: Context,
@@ -28,7 +23,7 @@ object BundledApkInstaller {
                 }
             if (!Shizuku.pingBinder()) return@withContext "Shizukaa isn't running"
             val tmp = "/data/local/tmp/$asset"
-            // rm first: a failed earlier attempt can leave a file the redirect can't overwrite.
+
             val script = "rm -f $tmp; cat > $tmp && chmod 644 $tmp && pm install -r $tmp 2>&1; echo EXIT:\$?; rm -f $tmp"
             val process =
                 try {
