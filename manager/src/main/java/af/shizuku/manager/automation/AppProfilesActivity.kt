@@ -17,14 +17,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-/**
- * Per-app Binder Firewall automation profiles.
- *
- * Each app can be set to one of three states:
- *  - DEFAULT: no override — the user's global Binder Firewall setting applies
- *  - BLOCK:   binder_firewall=true when this app is in the foreground (restricts Shizukaa access)
- *  - ALLOW:   binder_firewall=false when this app is in the foreground (permits Shizukaa access)
- */
 class AppProfilesActivity : AppActivity() {
     enum class ProfileState { DEFAULT, BLOCK, ALLOW }
 
