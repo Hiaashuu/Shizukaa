@@ -19,14 +19,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
-/**
- * Enforces the user's TCP network-protection policy (#518).
- *
- * Default is warn-only: on an untrusted network with the ADB TCP port open, post a notification
- * with a "Close port" action. Closing restarts adbd, so doing it unprompted is a separate opt-in
- * ([NetworkTrust.isAutoCloseEnabled]). [enforce] is cheap and idempotent; it runs from the network
- * callback while the process is alive and from the 15-minute watchdog alarm after a freeze.
- */
 object TcpNetworkGuard {
     private const val TAG = "TcpNetworkGuard"
     const val NOTIFICATION_ID = 7518
@@ -45,7 +37,6 @@ object TcpNetworkGuard {
 
     private var appContext: Context? = null
 
-    /** Registers the default-network callback once, only when protection is enabled. */
     @Synchronized
     fun sync(context: Context) {
         val ctx = context.applicationContext
@@ -68,8 +59,6 @@ object TcpNetworkGuard {
         appContext?.let { enforce(it) }
     }
 
-    // Network changes fire enforce() repeatedly: a newer run replaces the one in flight, and a
-    // throw (the shell paths below can fail) is logged instead of killing the process.
     private val enforceScope =
         CoroutineScope(
             SupervisorJob() + Dispatchers.IO +
@@ -83,7 +72,7 @@ object TcpNetworkGuard {
         enforceJob?.cancel()
         enforceJob =
             enforceScope.launch {
-                // Off the main thread: reading the network name may go through the shell.
+
                 if (!NetworkTrust.shouldBlockTcp(ctx)) {
                     dismiss(ctx)
                     return@launch
@@ -123,7 +112,6 @@ object TcpNetworkGuard {
         dismiss(context)
     }
 
-    // Older versions posted this as a pop-up notification of its own; that one is removed too.
     private fun dismiss(context: Context) {
         context.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
         ShizukuIssues.clear(context, ShizukuIssues.KEY_TCP_OPEN)
@@ -149,7 +137,7 @@ object TcpNetworkGuard {
                     else -> R.string.tcp_guard_reason_untrusted
                 },
             )
-        // Urgent: a debugging port open to strangers is worth an alert, though never a pop-up.
+
         ShizukuIssues.report(
             context,
             ShizukuIssues.Issue(
@@ -158,7 +146,7 @@ object TcpNetworkGuard {
                 context.getString(R.string.tcp_guard_title),
                 context.getString(R.string.tcp_guard_text, port, reason),
                 listOf(ShizukuIssues.Action(context.getString(R.string.tcp_guard_close), closeIntent)),
-                // Turning helper notifications off mustn't hide that anyone nearby can get a shell.
+
                 security = true,
             ),
         )
