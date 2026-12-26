@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun SystemHubScreen(
     onBackClick: () -> Unit,
-    // M3: no back arrow while System Hub is a tab on the floating nav bar.
+
     showBack: Boolean = true,
 ) {
     val pagerState = rememberPagerState(pageCount = { 2 })
@@ -83,7 +83,6 @@ fun SystemHubScreen(
                         )
                     }
 
-                    // Shifting Segmented Pill Tab Switcher
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
