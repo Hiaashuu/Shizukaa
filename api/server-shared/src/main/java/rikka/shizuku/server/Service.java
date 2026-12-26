@@ -141,8 +141,7 @@ public abstract class Service<
         enforceCallingPermission("transactRemote");
 
         IBinder targetBinder = data.readStrongBinder();
-        // Caller can write a null strong binder into the transact payload; fail with a
-        // clear error instead of an opaque NPE on getInterfaceDescriptor() below.
+
         if (targetBinder == null) {
             throw new IllegalArgumentException("transactRemote: null target binder");
         }
@@ -162,23 +161,18 @@ public abstract class Service<
             targetFlags = flags;
         }
 
-        // Every Shizuku API call goes through here. getInterfaceDescriptor() on a remote binder is
-        // a full extra IPC round-trip, so only resolve it when a feature that needs it is on, and
-        // cache it per binder (a binder's descriptor never changes).
         boolean logging = checkPlusFeatureEnabled("binder_logging");
         boolean firewall = checkPlusFeatureEnabled("binder_firewall");
         boolean shadow = checkPlusFeatureEnabled("shadow_binder");
         boolean profiler = checkPlusFeatureEnabled("binder_profiler");
         String descriptor = (logging || firewall || shadow || profiler) ? descriptorOf(targetBinder) : null;
 
-        // AIDL Logging (Issue #199)
         if (logging) {
             LOGGER.i("AIDL: uid=%d pkg=%s descriptor=%s code=%d",
                 callingUid, (clientRecord != null ? clientRecord.packageName : "unknown"),
                 descriptor, targetCode);
         }
 
-        // Binder Firewall (Issue #199)
         if (firewall) {
             if (isBinderCallBlocked(callingUid, descriptor, targetCode)) {
                 LOGGER.w("Firewall: Blocked transaction %s code %d from uid %d", descriptor, targetCode, callingUid);
@@ -186,7 +180,6 @@ public abstract class Service<
             }
         }
 
-        // Shadow Binder (Issue #199) - optional interception point
         if (shadow) {
             if (handleShadowBinderTransaction(targetBinder, targetCode, data, reply, targetFlags)) {
                 return;
@@ -207,7 +200,7 @@ public abstract class Service<
         try {
             targetBinder.transact(targetCode, newData, reply, targetFlags);
         } finally {
-            // Restore even if the target throws, so nothing after this runs as the server.
+
             Binder.restoreCallingIdentity(id);
             newData.recycle();
             if (profiler) {
@@ -216,10 +209,8 @@ public abstract class Service<
         }
     }
 
-    // Identity-keyed (BinderProxy doesn't override equals) and weak, so dead binders drop out.
     private final Map<IBinder, String> descriptorCache = Collections.synchronizedMap(new WeakHashMap<>());
 
-    /** Cached {@link IBinder#getInterfaceDescriptor()}; saves an IPC round-trip per call after the first. */
     protected final String descriptorOf(IBinder binder) throws RemoteException {
         String descriptor = descriptorCache.get(binder);
         if (descriptor == null) {
@@ -229,32 +220,20 @@ public abstract class Service<
         return descriptor;
     }
 
-    /**
-     * System Health & Binder Profiler (Issue #211)
-     */
     protected void recordTransactionMetrics(ClientRecord clientRecord, String descriptor, int code, long durationNs) {
         String pkg = clientRecord != null ? clientRecord.packageName : "unknown";
         LOGGER.i("PROFILER: pkg=%s desc=%s code=%d latency_ms=%.2f", pkg, descriptor, code, durationNs / 1000000.0f);
     }
 
-    /**
-     * Shadow Binder (Issue #199)
-     * Allows intercepting and mocking system binder calls.
-     */
     protected boolean handleShadowBinderTransaction(IBinder target, int code, Parcel data, Parcel reply, int flags) {
-        // To be implemented by subclasses if shadow binder is active
+
         return false;
     }
 
-    /**
-     * Binder Firewall (Issue #199)
-     * Checks if a binder transaction should be blocked based on UID and descriptor.
-     */
     protected boolean isBinderCallBlocked(int uid, String descriptor, int code) {
-        // Example: Block apps from turning off Bluetooth or WiFi via Shizuku if they aren't authorized
+
         if (descriptor == null) return false;
-        
-        // Stub for dynamic policy checking
+
         return false;
     }
 
@@ -334,7 +313,6 @@ public abstract class Service<
         return userServiceManager.addUserService(conn, options, callingApiVersion);
     }
 
-    /** Hook for subclasses to observe per-app IPC events (activity log). No-op by default. */
     protected void onClientEvent(String packageName, String action) {
     }
 
@@ -413,10 +391,7 @@ public abstract class Service<
         try {
             process = Runtime.getRuntime().exec(cmd, env, dir != null ? new File(dir) : null);
         } catch (IOException e) {
-            // Returning null here propagates as null on the client side, which crashes apps that
-            // don't null-check (aShell NPE on cl2.c, SamFonts, etc.). Return a dead-process stub
-            // so callers always get a non-null IRemoteProcess: waitFor() exits immediately with
-            // code 1, getErrorStream() carries the IOException message, and alive() is false.
+
             LOGGER.w("newProcess: exec failed for %s: %s", Arrays.toString(cmd), e.getMessage());
             return new FailedProcess(e.getMessage());
         }
@@ -504,7 +479,7 @@ public abstract class Service<
             data.enforceInterface("moe.shizuku.server.IShizukuService");
             isKnownDescriptor = true;
         } catch (SecurityException e) {
-            // Not a Shizuku interface transaction (e.g. rish uses rikka.rish.IRishService)
+
         }
 
         if (isKnownDescriptor) {
@@ -513,21 +488,16 @@ public abstract class Service<
                 return true;
             }
 
-            // v12 and below callers: handle manually to avoid descriptor mismatch in super.onTransact.
-            // Codes not in this switch fall through to the v13+ block below.
-            // Note: case 14 (v12-era attachApplication: IBinder + String) is intentionally absent —
-            // code 14 is now requestPermission(int) per current AIDL, and all pre-2020 v12 clients
-            // are no longer in circulation.
             switch (code) {
-                case 2: // getVersion
+                case 2:
                     reply.writeNoException();
                     reply.writeInt(getVersion());
                     return true;
-                case 3: // getUid
+                case 3:
                     reply.writeNoException();
                     reply.writeInt(getUid());
                     return true;
-                case 4: // checkPermission (standard) or getUid (shifted/Swift Backup)
+                case 4:
                     reply.writeNoException();
                     if (data.dataAvail() > 0) {
                         reply.writeInt(checkPermission(data.readString()));
@@ -535,7 +505,7 @@ public abstract class Service<
                         reply.writeInt(getUid());
                     }
                     return true;
-                case 7: // newProcess (standard)
+                case 7:
                     String[] cmd = data.createStringArray();
                     String[] env = data.createStringArray();
                     String dir = data.readString();
@@ -543,7 +513,7 @@ public abstract class Service<
                     reply.writeNoException();
                     reply.writeStrongBinder(process != null ? process.asBinder() : null);
                     return true;
-                case 8: // getSELinuxContext (standard) or newProcess (shifted/Swift Backup)
+                case 8:
                     if (data.dataAvail() > 0) {
                         String[] cmd8 = data.createStringArray();
                         String[] env8 = data.createStringArray();
@@ -557,19 +527,12 @@ public abstract class Service<
                     }
                     return true;
             }
-            // v13+ codes: requestPermission (14) and attachApplication (17 standard, 18 shifted).
-            // Previously in a dead else-branch: code 17 fell through to super.onTransact() with
-            // data already past the interface token, causing enforceInterface() to read the binder
-            // argument as a descriptor string and throw — leaving clientRecord null for all API
-            // v13+ callers. That null record caused a 4-byte misalignment in transactRemote (flags
-            // field skipped), forwarding malformed data to PM; IPackageManager.packageInstaller
-            // returned null → NPE in installer apps (#406).
-            // Note: Swift Backup / legacy shifted AIDL clients invoke attachApplication with code 18.
-            if (code == 14 /* requestPermission */) {
+
+            if (code == 14 ) {
                 requestPermission(data.readInt());
                 reply.writeNoException();
                 return true;
-            } else if (code == 17 || code == 18 /* attachApplication v13+ (17) / shifted (18) */) {
+            } else if (code == 17 || code == 18 ) {
                 IBinder binder = data.readStrongBinder();
                 Bundle args = data.readInt() != 0 ? Bundle.CREATOR.createFromParcel(data) : null;
                 attachApplication(IShizukuApplication.Stub.asInterface(binder), args);
@@ -578,9 +541,6 @@ public abstract class Service<
             }
         }
 
-        // readInterfaceTokenCompat() above advanced data past the interface token.
-        // Reset to position 0 so rishService and super.onTransact() can call their
-        // own enforceInterface() from the correct position.
         data.setDataPosition(0);
         if (rishService.onTransact(code, data, reply, flags)) {
             return true;
