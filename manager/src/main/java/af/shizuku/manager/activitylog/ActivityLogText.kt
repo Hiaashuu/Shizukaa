@@ -6,14 +6,6 @@ import af.shizuku.manager.utils.VendorBatteryRestrictions
 import android.content.Context
 import androidx.annotation.StringRes
 
-/**
- * Turns a stored activity-log action into text for the current language.
- *
- * The log keeps the English action: [af.shizuku.manager.database.ActivityEventType.fromAction]
- * classifies entries by its wording every time the log loads, the server sends English it can't
- * localize, and exports stay readable in bug reports. Anything not listed here (per-app server
- * events, `su` commands, entries from older builds) is shown as stored.
- */
 object ActivityLogText {
     private val exact: Map<String, Int> =
         mapOf(
@@ -47,7 +39,6 @@ object ActivityLogText {
             "Permission: Denied by user" to R.string.log_entry_permission_denied,
         )
 
-    /** Templates whose captured groups become the string's arguments, in order. */
     private val templates: List<Pair<Regex, Int>> =
         listOf(
             Regex("Service started via ADB on port (\\d+)") to R.string.log_entry_started_adb,
@@ -62,7 +53,6 @@ object ActivityLogText {
             Regex("Watchdog: restart #(\\d+) never came back, trying once more") to R.string.log_entry_watchdog_retrying,
         )
 
-    /** App-list action tokens logged after "Swipe: " / "Long-press: ", and the labels they show as. */
     private val actionLabels: Map<String, Int> =
         mapOf(
             "none" to R.string.settings_action_none,
@@ -77,11 +67,9 @@ object ActivityLogText {
             "unfreeze" to R.string.backup_action_unfreeze,
         )
 
-    /** Label for an app-list swipe/long-press action token ("open_app", ...), or null if unknown. */
     @androidx.annotation.StringRes
     fun actionLabelRes(action: String): Int? = actionLabels[action]
 
-    /** English action logged when a permission is toggled by tapping a row in the Apps list. */
     const val TOGGLE_GRANT = "Toggle permission: Grant permission"
     const val TOGGLE_REVOKE = "Toggle permission: Revoke permission"
     private val REPEAT_SUFFIX_REGEX = Regex("^(.*) \\(×(\\d+)\\)$")
