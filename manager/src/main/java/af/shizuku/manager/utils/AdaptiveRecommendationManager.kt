@@ -14,12 +14,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/**
- * Manages adaptive settings recommendations across the app with a persistent
- * "Don't show this recommendation again" checkbox per recommendation ID.
- *
- * Users can reset all dismissed recommendations anytime in Settings -> Developer Options.
- */
 object AdaptiveRecommendationManager {
     const val KEY_DISMISSED_RECOMMENDATIONS = "dismissed_adaptive_recommendations"
 
@@ -30,9 +24,8 @@ object AdaptiveRecommendationManager {
     const val ID_BATTERY_SAVER = "battery_saver"
 
     private const val KEY_LAST_PROMPT_PREFIX = "adaptive_last_prompt_"
-    private const val COOLDOWN_MS = 3 * 24 * 60 * 60 * 1000L // 3-day cooldown between automatic prompts
+    private const val COOLDOWN_MS = 3 * 24 * 60 * 60 * 1000L
 
-    // In-memory session guard so we don't prompt the same recommendation twice in one process session
     private val shownThisSession = mutableSetOf<String>()
 
     @JvmStatic
@@ -54,7 +47,6 @@ object AdaptiveRecommendationManager {
         return isDismissedById(id)
     }
 
-    /** Whether [id] itself was dismissed, ignoring the master switch. */
     @JvmStatic
     fun isDismissedById(id: String): Boolean {
         val sp = ShizukuSettings.getPreferences() ?: return false
@@ -96,10 +88,6 @@ object AdaptiveRecommendationManager {
         editor.apply()
     }
 
-    /**
-     * Shows a Material 3 recommendation dialog with a "Don't show this recommendation again"
-     * checkbox if [id] has not been permanently dismissed.
-     */
     @JvmStatic
     fun showRecommendationDialog(
         context: Context,
@@ -115,8 +103,7 @@ object AdaptiveRecommendationManager {
     ): Boolean {
         if (isDismissed(id)) return false
         if (respectSessionGuard && isCoolingDown(id)) return false
-        // Callers often post this from async state callbacks; a dialog on a finishing or
-        // destroyed activity throws BadTokenException.
+
         val activity = context as? android.app.Activity
         if (activity != null && (activity.isFinishing || activity.isDestroyed)) return false
         if (respectSessionGuard && !shownThisSession.add(id)) return false
@@ -185,10 +172,6 @@ object AdaptiveRecommendationManager {
         }
     }
 
-    /**
-     * Proactively recommends TCP Mode (Port 5555) + Force Start Wireless ADB when the user is
-     * using Wireless ADB without TCP Mode enabled.
-     */
     @JvmStatic
     fun maybeRecommendTcpMode(
         context: Context,
@@ -210,11 +193,6 @@ object AdaptiveRecommendationManager {
         )
     }
 
-    /**
-     * Proactively recommends enabling TCP Mode (Port 5555) when the device is connected
-     * via USB or started via ADB, so that disconnecting the USB cable does not terminate the
-     * server session or prevent loopback reconnection.
-     */
     @JvmStatic
     fun maybeRecommendUsbTcpMode(
         context: Context,
@@ -275,10 +253,6 @@ object AdaptiveRecommendationManager {
         }
     }
 
-    /**
-     * Recommends enabling Open & Public Wi-Fi Protection when the user enables TCP Mode while
-     * Network Protection is currently Off.
-     */
     @JvmStatic
     fun maybeRecommendTcpNetworkGuard(
         context: Context,
@@ -311,10 +285,6 @@ object AdaptiveRecommendationManager {
         )
     }
 
-    /**
-     * Battery Saver defers the alarms and jobs that bring a stopped service back, so a Watchdog or
-     * Start on Boot that is on can still miss a restart. Suggest only; the user opens the settings.
-     */
     @JvmStatic
     fun maybeRecommendBatterySaver(context: Context): Boolean {
         if (!ShizukuSettings.isAdaptiveRecommendationsEnabled()) return false
