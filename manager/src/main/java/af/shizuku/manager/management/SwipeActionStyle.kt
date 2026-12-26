@@ -7,11 +7,6 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import com.google.android.material.R as MaterialR
 
-/**
- * The one table of what each app-list swipe action looks like. The list's swipe drawing, the
- * settings preview and the action picker all read it, so the preview shows exactly what a real
- * swipe shows.
- */
 object SwipeActionStyle {
     enum class Role(
         val containerAttr: Int,
@@ -30,7 +25,7 @@ object SwipeActionStyle {
                 SECONDARY -> cs.secondaryContainer
                 TERTIARY -> cs.tertiaryContainer
                 ERROR -> cs.errorContainer
-                // surfaceVariant is (nearly) black on AMOLED themes, like the sheet behind it.
+
                 NEUTRAL -> cs.controlContainer
             }
 
@@ -54,7 +49,6 @@ object SwipeActionStyle {
 
     const val NONE = "none"
 
-    /** Share of the row width a swipe must pass to trigger, used by the list and the preview. */
     const val THRESHOLD = 0.38f
 
     val all: List<Spec> =
