@@ -1,11 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Optional floating navigation bar (#498). Added to an activity's content root by
-     FloatingNavBar, never inflated from an activity layout, so it can't affect the
-     AppBarActivity/getLayoutId rules. A rounded translucent card around a stock
-     BottomNavigationView keeps the pill indicator, 48dp+ touch targets and TalkBack semantics.
-     itemGravity="center": FloatingNavBar sets the bar's height (64/80dp), and items keep their
-     default top gravity otherwise, so icons sat high in the bar, most visibly with labels off or
-     on unselected tabs. -->
+
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -19,8 +13,6 @@
     app:strokeColor="?attr/colorOutlineVariant"
     app:strokeWidth="1dp">
 
-    <!-- Real frosted glass when "Frosted glass effect" is on (API 31+, render-thread blur of the
-         BlurTarget FloatingNavBar wraps the screen in). Otherwise a plain FrameLayout. -->
     <eightbitlab.com.blurview.BlurView
         android:id="@+id/floating_nav_blur"
         android:layout_width="match_parent"
