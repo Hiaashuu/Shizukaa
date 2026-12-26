@@ -34,7 +34,7 @@ class SettingsFragment : BaseSettingsFragment() {
         findPreference<Preference>("nav_about")?.setCustomSummary(
             getString(
                 R.string.settings_main_nav_about_version,
-                // VERSION_NAME is "Shizuku+ 13.7.0.rNNNN"; the row title already names the app.
+
                 BuildConfig.VERSION_NAME.substringAfter(' ', BuildConfig.VERSION_NAME),
             ),
         )
@@ -66,7 +66,6 @@ class SettingsFragment : BaseSettingsFragment() {
         ShizukuStateMachine.removeListener(stateListener)
     }
 
-    /** Top-level rows show what is set right now, not a list of everything inside them. */
     private fun updateLiveSummaries() {
         val ctx = context ?: return
 
@@ -117,8 +116,7 @@ class SettingsFragment : BaseSettingsFragment() {
 
         banner.icon = ContextCompat.getDrawable(context, R.drawable.ic_server_ok_24)
         banner.title = getString(R.string.settings_status_banner_running_title, appName)
-        // Shizuku.getUid() is a binder call - keep it off the main thread (DeadObjectException /
-        // jank when the server is busy or dying).
+
         lifecycleScope.launch {
             val uid =
                 withContext(Dispatchers.IO) {
