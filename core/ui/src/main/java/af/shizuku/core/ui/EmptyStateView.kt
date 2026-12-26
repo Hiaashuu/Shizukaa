@@ -9,10 +9,6 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import af.shizuku.core.ui.databinding.EmptyStateViewBinding
 
-/**
- * A reusable empty state view that displays an icon, title, description, and optional action button.
- * Theme-aware: works in both light and dark modes.
- */
 class EmptyStateView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
