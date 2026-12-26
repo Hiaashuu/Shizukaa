@@ -1,32 +1,24 @@
-/*
- * This file is auto-generated.  DO NOT MODIFY.
- * Using: aidl -p/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/framework.aidl -o/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/out_aidl -I/storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl /storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl/af/shizuku/server/IContinuityBridge.aidl
- *
- * DO NOT CHECK THIS FILE INTO A CODE TREE (e.g. git, etc..).
- * ALWAYS GENERATE THIS FILE FROM UPDATED AIDL COMPILER
- * AS A BUILD INTERMEDIATE ONLY. THIS IS NOT SOURCE CODE.
- */
 package af.shizuku.server;
 public interface IContinuityBridge extends android.os.IInterface
 {
-  /** Default implementation for IContinuityBridge. */
+
   public static class Default implements af.shizuku.server.IContinuityBridge
   {
-    /** Sync a piece of data to another device running Shizuku+. */
+
     @Override public boolean syncData(java.lang.String targetDeviceId, java.lang.String key, android.os.Bundle data) throws android.os.RemoteException
     {
       return false;
     }
-    /** Register a listener for incoming continuity events. */
+
     @Override public void registerContinuityListener(android.os.IBinder listener) throws android.os.RemoteException
     {
     }
-    /** List nearby devices running Shizuku+ that are eligible for handoff. */
+
     @Override public java.util.List<java.lang.String> listEligibleDevices() throws android.os.RemoteException
     {
       return null;
     }
-    /** Request a secure handoff of a task to another device. */
+
     @Override public boolean requestHandoff(java.lang.String targetDeviceId, android.os.Bundle taskState) throws android.os.RemoteException
     {
       return false;
@@ -36,19 +28,16 @@ public interface IContinuityBridge extends android.os.IInterface
       return null;
     }
   }
-  /** Local-side IPC implementation stub class. */
+
   public static abstract class Stub extends android.os.Binder implements af.shizuku.server.IContinuityBridge
   {
-    /** Construct the stub and attach it to the interface. */
+
     @SuppressWarnings("this-escape")
     public Stub()
     {
       this.attachInterface(this, DESCRIPTOR);
     }
-    /**
-     * Cast an IBinder object into an af.shizuku.server.IContinuityBridge interface,
-     * generating a proxy if needed.
-     */
+
     public static af.shizuku.server.IContinuityBridge asInterface(android.os.IBinder obj)
     {
       if ((obj==null)) {
@@ -137,7 +126,7 @@ public interface IContinuityBridge extends android.os.IInterface
       {
         return DESCRIPTOR;
       }
-      /** Sync a piece of data to another device running Shizuku+. */
+
       @Override public boolean syncData(java.lang.String targetDeviceId, java.lang.String key, android.os.Bundle data) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -158,7 +147,7 @@ public interface IContinuityBridge extends android.os.IInterface
         }
         return _result;
       }
-      /** Register a listener for incoming continuity events. */
+
       @Override public void registerContinuityListener(android.os.IBinder listener) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -174,7 +163,7 @@ public interface IContinuityBridge extends android.os.IInterface
           _data.recycle();
         }
       }
-      /** List nearby devices running Shizuku+ that are eligible for handoff. */
+
       @Override public java.util.List<java.lang.String> listEligibleDevices() throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -192,7 +181,7 @@ public interface IContinuityBridge extends android.os.IInterface
         }
         return _result;
       }
-      /** Request a secure handoff of a task to another device. */
+
       @Override public boolean requestHandoff(java.lang.String targetDeviceId, android.os.Bundle taskState) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -218,17 +207,17 @@ public interface IContinuityBridge extends android.os.IInterface
     static final int TRANSACTION_listEligibleDevices = (android.os.IBinder.FIRST_CALL_TRANSACTION + 2);
     static final int TRANSACTION_requestHandoff = (android.os.IBinder.FIRST_CALL_TRANSACTION + 3);
   }
-  /** @hide */
+
   public static final java.lang.String DESCRIPTOR = "af.shizuku.server.IContinuityBridge";
-  /** Sync a piece of data to another device running Shizuku+. */
+
   public boolean syncData(java.lang.String targetDeviceId, java.lang.String key, android.os.Bundle data) throws android.os.RemoteException;
-  /** Register a listener for incoming continuity events. */
+
   public void registerContinuityListener(android.os.IBinder listener) throws android.os.RemoteException;
-  /** List nearby devices running Shizuku+ that are eligible for handoff. */
+
   public java.util.List<java.lang.String> listEligibleDevices() throws android.os.RemoteException;
-  /** Request a secure handoff of a task to another device. */
+
   public boolean requestHandoff(java.lang.String targetDeviceId, android.os.Bundle taskState) throws android.os.RemoteException;
-  /** @hide */
+
   static class _Parcel {
     static private <T> T readTypedObject(
         android.os.Parcel parcel,
