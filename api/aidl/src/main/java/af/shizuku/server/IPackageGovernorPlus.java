@@ -1,105 +1,66 @@
-/*
- * This file is auto-generated.  DO NOT MODIFY.
- * Using: aidl -p/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/framework.aidl -o/data/user/0/com.agy/files/.gemini/antigravity-app/brain/41b41f73-775d-4cfb-820d-5c084c3ba8e9/scratch/out_aidl -I/storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl /storage/emulated/0/AndroidCSProjects/ShizukaaX/api/aidl/src/main/aidl/af/shizuku/server/IPackageGovernorPlus.aidl
- *
- * DO NOT CHECK THIS FILE INTO A CODE TREE (e.g. git, etc..).
- * ALWAYS GENERATE THIS FILE FROM UPDATED AIDL COMPILER
- * AS A BUILD INTERMEDIATE ONLY. THIS IS NOT SOURCE CODE.
- */
 package af.shizuku.server;
-/**
- * Privileged package operations accessible to the ADB/shell process (uid 2000).
- * All methods that take a packageName operate on the current user (user 0 or the
- * calling user) unless otherwise noted.
- */
+
 public interface IPackageGovernorPlus extends android.os.IInterface
 {
-  /** Default implementation for IPackageGovernorPlus. */
+
   public static class Default implements af.shizuku.server.IPackageGovernorPlus
   {
-    /**
-     * Grant a declared runtime permission to an app without a user prompt.
-     * The permission must be listed in the app's manifest; this call cannot
-     * grant permissions the app did not declare.
-     */
+
     @Override public boolean grantPermission(java.lang.String packageName, java.lang.String permission) throws android.os.RemoteException
     {
       return false;
     }
-    /** Revoke a runtime permission from an app. */
+
     @Override public boolean revokePermission(java.lang.String packageName, java.lang.String permission) throws android.os.RemoteException
     {
       return false;
     }
-    /** Return the list of runtime permissions currently granted to a package. */
+
     @Override public java.util.List<java.lang.String> getGrantedPermissions(java.lang.String packageName) throws android.os.RemoteException
     {
       return null;
     }
-    /**
-     * Remove a package for the current user only (soft-debloat).
-     * System apps are removed only for the user; user-installed apps are
-     * fully uninstalled. Reversible via restoreSystemApp() for system apps.
-     */
+
     @Override public boolean uninstallForUser(java.lang.String packageName) throws android.os.RemoteException
     {
       return false;
     }
-    /**
-     * Re-enable a system app that was previously removed for this user via
-     * uninstallForUser(). Has no effect on user-installed apps.
-     */
+
     @Override public boolean restoreSystemApp(java.lang.String packageName) throws android.os.RemoteException
     {
       return false;
     }
-    /**
-     * Suspend an app for the current user. The app appears greyed-out in the
-     * launcher and cannot be launched. Unlike disabling, all app data is preserved.
-     */
+
     @Override public boolean suspendApp(java.lang.String packageName) throws android.os.RemoteException
     {
       return false;
     }
-    /** Unsuspend an app, restoring it to normal operation. */
+
     @Override public boolean unsuspendApp(java.lang.String packageName) throws android.os.RemoteException
     {
       return false;
     }
-    /** Check whether an app is currently suspended for the current user. */
+
     @Override public boolean isAppSuspended(java.lang.String packageName) throws android.os.RemoteException
     {
       return false;
     }
-    /**
-     * Silently install an APK from a file path accessible to the server process.
-     * Grants all declared permissions automatically (-g flag).
-     * Returns false if the path is null/blank or install fails.
-     */
+
     @Override public boolean installApk(java.lang.String apkPath) throws android.os.RemoteException
     {
       return false;
     }
-    /**
-     * Check if an app is debuggable (android:debuggable="true" in its manifest).
-     * Debuggable apps can be accessed via run-as, enabling full data directory read.
-     */
+
     @Override public boolean isAppDebuggable(java.lang.String packageName) throws android.os.RemoteException
     {
       return false;
     }
-    /**
-     * Check if an app has android:allowBackup="true" in its manifest.
-     * Apps with backup allowed can be backed up via BackupManager.
-     */
+
     @Override public boolean isBackupAllowed(java.lang.String packageName) throws android.os.RemoteException
     {
       return false;
     }
-    /**
-     * Return the primary data directory path for a package (e.g. /data/data/com.example.app).
-     * Returns null if the package is not installed.
-     */
+
     @Override public java.lang.String getAppDataDir(java.lang.String packageName) throws android.os.RemoteException
     {
       return null;
@@ -109,19 +70,16 @@ public interface IPackageGovernorPlus extends android.os.IInterface
       return null;
     }
   }
-  /** Local-side IPC implementation stub class. */
+
   public static abstract class Stub extends android.os.Binder implements af.shizuku.server.IPackageGovernorPlus
   {
-    /** Construct the stub and attach it to the interface. */
+
     @SuppressWarnings("this-escape")
     public Stub()
     {
       this.attachInterface(this, DESCRIPTOR);
     }
-    /**
-     * Cast an IBinder object into an af.shizuku.server.IPackageGovernorPlus interface,
-     * generating a proxy if needed.
-     */
+
     public static af.shizuku.server.IPackageGovernorPlus asInterface(android.os.IBinder obj)
     {
       if ((obj==null)) {
@@ -283,11 +241,7 @@ public interface IPackageGovernorPlus extends android.os.IInterface
       {
         return DESCRIPTOR;
       }
-      /**
-       * Grant a declared runtime permission to an app without a user prompt.
-       * The permission must be listed in the app's manifest; this call cannot
-       * grant permissions the app did not declare.
-       */
+
       @Override public boolean grantPermission(java.lang.String packageName, java.lang.String permission) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -307,7 +261,7 @@ public interface IPackageGovernorPlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Revoke a runtime permission from an app. */
+
       @Override public boolean revokePermission(java.lang.String packageName, java.lang.String permission) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -327,7 +281,7 @@ public interface IPackageGovernorPlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Return the list of runtime permissions currently granted to a package. */
+
       @Override public java.util.List<java.lang.String> getGrantedPermissions(java.lang.String packageName) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -346,11 +300,7 @@ public interface IPackageGovernorPlus extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Remove a package for the current user only (soft-debloat).
-       * System apps are removed only for the user; user-installed apps are
-       * fully uninstalled. Reversible via restoreSystemApp() for system apps.
-       */
+
       @Override public boolean uninstallForUser(java.lang.String packageName) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -369,10 +319,7 @@ public interface IPackageGovernorPlus extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Re-enable a system app that was previously removed for this user via
-       * uninstallForUser(). Has no effect on user-installed apps.
-       */
+
       @Override public boolean restoreSystemApp(java.lang.String packageName) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -391,10 +338,7 @@ public interface IPackageGovernorPlus extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Suspend an app for the current user. The app appears greyed-out in the
-       * launcher and cannot be launched. Unlike disabling, all app data is preserved.
-       */
+
       @Override public boolean suspendApp(java.lang.String packageName) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -413,7 +357,7 @@ public interface IPackageGovernorPlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Unsuspend an app, restoring it to normal operation. */
+
       @Override public boolean unsuspendApp(java.lang.String packageName) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -432,7 +376,7 @@ public interface IPackageGovernorPlus extends android.os.IInterface
         }
         return _result;
       }
-      /** Check whether an app is currently suspended for the current user. */
+
       @Override public boolean isAppSuspended(java.lang.String packageName) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -451,11 +395,7 @@ public interface IPackageGovernorPlus extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Silently install an APK from a file path accessible to the server process.
-       * Grants all declared permissions automatically (-g flag).
-       * Returns false if the path is null/blank or install fails.
-       */
+
       @Override public boolean installApk(java.lang.String apkPath) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -474,10 +414,7 @@ public interface IPackageGovernorPlus extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Check if an app is debuggable (android:debuggable="true" in its manifest).
-       * Debuggable apps can be accessed via run-as, enabling full data directory read.
-       */
+
       @Override public boolean isAppDebuggable(java.lang.String packageName) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -496,10 +433,7 @@ public interface IPackageGovernorPlus extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Check if an app has android:allowBackup="true" in its manifest.
-       * Apps with backup allowed can be backed up via BackupManager.
-       */
+
       @Override public boolean isBackupAllowed(java.lang.String packageName) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -518,10 +452,7 @@ public interface IPackageGovernorPlus extends android.os.IInterface
         }
         return _result;
       }
-      /**
-       * Return the primary data directory path for a package (e.g. /data/data/com.example.app).
-       * Returns null if the package is not installed.
-       */
+
       @Override public java.lang.String getAppDataDir(java.lang.String packageName) throws android.os.RemoteException
       {
         android.os.Parcel _data = android.os.Parcel.obtain();
@@ -554,57 +485,30 @@ public interface IPackageGovernorPlus extends android.os.IInterface
     static final int TRANSACTION_isBackupAllowed = (android.os.IBinder.FIRST_CALL_TRANSACTION + 10);
     static final int TRANSACTION_getAppDataDir = (android.os.IBinder.FIRST_CALL_TRANSACTION + 11);
   }
-  /** @hide */
+
   public static final java.lang.String DESCRIPTOR = "af.shizuku.server.IPackageGovernorPlus";
-  /**
-   * Grant a declared runtime permission to an app without a user prompt.
-   * The permission must be listed in the app's manifest; this call cannot
-   * grant permissions the app did not declare.
-   */
+
   public boolean grantPermission(java.lang.String packageName, java.lang.String permission) throws android.os.RemoteException;
-  /** Revoke a runtime permission from an app. */
+
   public boolean revokePermission(java.lang.String packageName, java.lang.String permission) throws android.os.RemoteException;
-  /** Return the list of runtime permissions currently granted to a package. */
+
   public java.util.List<java.lang.String> getGrantedPermissions(java.lang.String packageName) throws android.os.RemoteException;
-  /**
-   * Remove a package for the current user only (soft-debloat).
-   * System apps are removed only for the user; user-installed apps are
-   * fully uninstalled. Reversible via restoreSystemApp() for system apps.
-   */
+
   public boolean uninstallForUser(java.lang.String packageName) throws android.os.RemoteException;
-  /**
-   * Re-enable a system app that was previously removed for this user via
-   * uninstallForUser(). Has no effect on user-installed apps.
-   */
+
   public boolean restoreSystemApp(java.lang.String packageName) throws android.os.RemoteException;
-  /**
-   * Suspend an app for the current user. The app appears greyed-out in the
-   * launcher and cannot be launched. Unlike disabling, all app data is preserved.
-   */
+
   public boolean suspendApp(java.lang.String packageName) throws android.os.RemoteException;
-  /** Unsuspend an app, restoring it to normal operation. */
+
   public boolean unsuspendApp(java.lang.String packageName) throws android.os.RemoteException;
-  /** Check whether an app is currently suspended for the current user. */
+
   public boolean isAppSuspended(java.lang.String packageName) throws android.os.RemoteException;
-  /**
-   * Silently install an APK from a file path accessible to the server process.
-   * Grants all declared permissions automatically (-g flag).
-   * Returns false if the path is null/blank or install fails.
-   */
+
   public boolean installApk(java.lang.String apkPath) throws android.os.RemoteException;
-  /**
-   * Check if an app is debuggable (android:debuggable="true" in its manifest).
-   * Debuggable apps can be accessed via run-as, enabling full data directory read.
-   */
+
   public boolean isAppDebuggable(java.lang.String packageName) throws android.os.RemoteException;
-  /**
-   * Check if an app has android:allowBackup="true" in its manifest.
-   * Apps with backup allowed can be backed up via BackupManager.
-   */
+
   public boolean isBackupAllowed(java.lang.String packageName) throws android.os.RemoteException;
-  /**
-   * Return the primary data directory path for a package (e.g. /data/data/com.example.app).
-   * Returns null if the package is not installed.
-   */
+
   public java.lang.String getAppDataDir(java.lang.String packageName) throws android.os.RemoteException;
 }
