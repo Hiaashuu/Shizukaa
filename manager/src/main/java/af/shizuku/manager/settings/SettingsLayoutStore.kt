@@ -5,21 +5,14 @@ import af.shizuku.manager.ShizukuSettings
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * Per-user edits to the settings layout, stored as a delta over the XML screens: only what the
- * user changed is saved, keyed by preference key. Settings added by a later update still show in
- * their default place, and keys that no longer exist are ignored.
- */
 object SettingsLayoutStore {
     const val PREF_KEY = "settings_layout_overrides"
     const val SHORTCUT_PREFIX = "shortcut:"
     const val SECTION_PREFIX = "custom:"
     const val ARG_SHOW_ALL = "layout_show_all"
 
-    /** Rows that can never be renamed, moved or re-iconed, so the editor can't lock anyone out. */
     val lockedKeys get() = SettingsLayoutRules.lockedKeys
 
-    /** Curated icons, stored by name so saved layouts survive resource id changes between builds. */
     val icons: LinkedHashMap<String, Int> =
         linkedMapOf(
             "sparkle" to R.drawable.ic_sparkle_24,
@@ -58,7 +51,6 @@ object SettingsLayoutStore {
     private const val ACTIVE_KEY = "settings_layout_active_profile"
     private const val MAX_PROFILES = 30
 
-    /** The layout in use. Edits go here; saved profiles are snapshots of it. */
     fun load(): SettingsLayout {
         val raw = ShizukuSettings.getPreferences().getString(PREF_KEY, null) ?: return SettingsLayout.EMPTY
         return decodeLocal(raw) ?: SettingsLayout.EMPTY
@@ -72,7 +64,6 @@ object SettingsLayoutStore {
 
     fun update(change: (SettingsLayout) -> SettingsLayout) = save(change(load()))
 
-    /** Back to the app's own layout; no profile is active afterwards. */
     fun reset() {
         save(SettingsLayout.EMPTY)
         ShizukuSettings
@@ -82,7 +73,6 @@ object SettingsLayoutStore {
             .apply()
     }
 
-    /** Forget every edit made to one row. */
     fun resetItem(key: String) =
         update { l ->
             l.copy(
@@ -98,7 +88,6 @@ object SettingsLayoutStore {
     private fun decodeLocal(raw: String): SettingsLayout? =
         (SettingsLayoutCodec.decode(raw, icons.keys, maxBytes = Int.MAX_VALUE) as? LayoutDecode.Ok)?.layout
 
-    /** What a restore of these raw values can't fully bring back, for the restore summary. */
     fun inspectRestored(
         layoutRaw: String?,
         profilesRaw: String?,
@@ -136,8 +125,6 @@ object SettingsLayoutStore {
         return LayoutRestoreNotes(newer, dropped, skipped)
     }
 
-    // ---- Saved profiles --------------------------------------------------------------------
-
     fun profiles(): List<LayoutProfile> {
         val raw = ShizukuSettings.getPreferences().getString(PROFILES_KEY, null) ?: return emptyList()
         return try {
@@ -173,10 +160,8 @@ object SettingsLayoutStore {
         return (profiles() + SettingsLayoutPresets.all).firstOrNull { it.id == id }
     }
 
-    /** True when the layout in use differs from its saved copy (or was never saved) - ask before replacing it. */
     fun hasUnsavedChanges(): Boolean = SettingsLayoutCodec.hasUnsavedChanges(load(), activeProfile())
 
-    /** Snapshots the layout in use. Overwrites [overwriteId] when given, otherwise adds a new profile. */
     fun saveProfile(
         name: String,
         overwriteId: String? = null,
@@ -196,7 +181,6 @@ object SettingsLayoutStore {
         return profile
     }
 
-    /** Adds an imported layout to the saved list without applying it or touching the layout in use. */
     fun saveImported(
         name: String,
         layout: SettingsLayout,
@@ -212,7 +196,6 @@ object SettingsLayoutStore {
         return profile
     }
 
-    /** Makes a saved profile the layout in use. */
     fun applyProfile(profile: LayoutProfile) {
         save(profile.layout)
         ShizukuSettings
@@ -222,7 +205,6 @@ object SettingsLayoutStore {
             .apply()
     }
 
-    /** Replace swaps the whole layout; base keeps the user's own edits on top of the preset's. */
     fun applyPreset(
         preset: LayoutProfile,
         keepMyEdits: Boolean,
@@ -235,7 +217,7 @@ object SettingsLayoutStore {
                 .remove(ACTIVE_KEY)
                 .apply()
         } else {
-            // A preset's section defaults only show where the user hasn't tapped a section open or closed, so forget those taps.
+
             val edit = ShizukuSettings.getPreferences().edit()
             preset.layout.collapsed.keys
                 .forEach { edit.remove(it) }
@@ -251,7 +233,6 @@ object SettingsLayoutStore {
     }
 }
 
-/** Layout parts a restore could not bring back as-is; see [SettingsLayoutStore.inspectRestored]. */
 data class LayoutRestoreNotes(
     val newerSchema: Boolean,
     val droppedEntries: Int,
