@@ -20,16 +20,10 @@ public class ShizukuUserServiceManager extends UserServiceManager {
     private final java.util.function.IntPredicate shellScopeDisabled;
     private final Object scopeLock;
 
-    /** @param shellScopeDisabled whether the calling uid has "shell" or any tool scope turned off. */
     public ShizukuUserServiceManager(java.util.function.IntPredicate shellScopeDisabled) {
         this(shellScopeDisabled, new Object());
     }
 
-    /**
-     * @param shellScopeDisabled whether the calling uid has "shell" or any tool scope turned off.
-     * @param scopeLock lock shared with {@link ShizukuService#setPlusSetting} so a scope disable
-     *     and {@link #addUserService} cannot race.
-     */
     public ShizukuUserServiceManager(java.util.function.IntPredicate shellScopeDisabled, Object scopeLock) {
         super();
         this.shellScopeDisabled = shellScopeDisabled;
@@ -52,10 +46,6 @@ public class ShizukuUserServiceManager extends UserServiceManager {
             UserServiceRecord record, String key, String token, String packageName,
             String classname, String processNameSuffix, int callingUid, boolean use32Bits, boolean debug) {
 
-        // A client that doesn't name its process passes no suffix (null). The Kotlin starter below
-        // can't take null, and with R8's null checks stripped it crashed in CharSequence.length()
-        // instead of starting the service (seen from Duo Fold Live). Upstream ended up with the
-        // literal "pkg:null"; a short "p" suffix keeps the process name sensible.
         if (processNameSuffix == null || processNameSuffix.isEmpty()) processNameSuffix = "p";
         if (token == null) token = "";
 
