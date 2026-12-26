@@ -24,11 +24,6 @@ import androidx.compose.ui.unit.dp
 import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
 
-/**
- * Live preview for the Wavy progress toggle: a linear bar and a spinner drawn flat or wavy as the
- * switch flips. The View indicators elsewhere in the app only change after screens are rebuilt;
- * this row is Compose, so it reacts immediately.
- */
 class WavyProgressPreviewPreference
     @JvmOverloads
     constructor(
@@ -80,7 +75,7 @@ private fun WavyProgressPreview(
     wavy: Boolean,
     animated: Boolean,
 ) {
-    // Animations off or scale 0: draw the wave but keep it still.
+
     val speed = if (animated) 10.dp else 0.dp
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
