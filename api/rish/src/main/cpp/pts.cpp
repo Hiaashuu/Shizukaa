@@ -64,11 +64,10 @@ void transfer(int in, int out, bool close_in, bool close_out, const std::functio
     int len;
     while ((len = TEMP_FAILURE_RETRY(read(in, buf, 8192))) > 0) {
         if (write_full(out, buf, len) == -1) {
-            //PLOGE("write");
+
             break;
         }
     }
-    //PLOGE("read");
 
     if (close_in) close(in);
     if (close_out) close(out);
