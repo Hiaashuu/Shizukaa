@@ -20,7 +20,6 @@ object KnowledgebaseHelper {
         }
     }
 
-    /** Help for one Service Doctor check: its own wiki section, not the broad topic. */
     fun showForCheck(
         context: Context,
         checkId: String?,
